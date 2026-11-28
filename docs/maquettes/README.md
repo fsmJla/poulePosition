@@ -419,6 +419,23 @@ mesures que les planches 7 à 21), avec une capture `.png` par planche. Exemple 
 | 42 bis | Smartphone : saisie d'une rencontre | [`equipes/42bis-smartphone-saisie-rencontre.png`](equipes/42bis-smartphone-saisie-rencontre.png) | `equipes/MobileSaisieRencontre.html` | 390 × 844 | Deux colonnes d'équipe (gauche rouge, droite verte), dizaines puis unités, rappel de vérifier avec la feuille, « Envoyer à la table » (US-152) |
 | 43 | Feuille de rencontre (A4) | [`equipes/43-feuille-rencontre.png`](equipes/43-feuille-rencontre.png) | `equipes/FeuilleRencontre.html` | 794 × 1123 | Équipes et numéros à écrire (1 à 3, 4 à 6), ordre des 9 relais avec le score cumulé à atteindre, score final, vainqueur, signatures (US-153) |
 
+## Maquette « Mode arbitrage » (validée le 2026-11-28)
+
+Prototype jouable sur smartphone (`arbitrage/ModeArbitrage.html`, canevas : https://claude.ai/artifact/ML7qTLgD4R5qQC5dAenLEA),
+une capture `.png` par planche, 390 × 844. Inspiration fonctionnelle et visuelle : l'application « SPUC Escrime »
+(dépôt `fsmJla/fencing`), sans lien entre les deux applications. Mode facultatif : l'écran de saisie actuel ne change pas.
+
+| N° | Planche | Capture | Contenu |
+|---|---|---|---|
+| 44 | Saisie actuelle et bouton « Mode arbitrage » | [`arbitrage/44-saisie-bouton-arbitrage.png`](arbitrage/44-saisie-bouton-arbitrage.png) | Planche 14 inchangée, plus un bouton neutre « Mode arbitrage » (icône chrono) au-dessus de « Retour » et « Envoyer à la table », sur smartphone seulement (US-162) |
+| 45 | Arbitrage d'un match | [`arbitrage/45-arbitrage-poule.png`](arbitrage/45-arbitrage-poule.png) | Bande (touches, temps, arme), rappel « 1 min sans touche : non-combativité ? » ; deux cadres de côté (gauche rouge, droite vert) : nom, cartons reçus, score en grand, « − » et « +1 », cartons à donner (jaune, rouge, noir) ; entre les cadres « ⇄ » et, à l'épée, « Coup double » vertical ; chrono (« Halte » / « Allez », appui long pour corriger) avec le compteur « Sans touche » ; « Retour à la saisie » (US-162, US-164, US-165) |
+| 46 | Périodes et repos | [`arbitrage/46-periodes-repos.png`](arbitrage/46-periodes-repos.png) | « Période 1 / 3 », repos en ambre (suspendre, passer) (US-163) |
+| 47 | Cartons | [`arbitrage/47-cartons.png`](arbitrage/47-cartons.png) | Cartons reçus sous le nom ; confirmation du carton noir en feuille du bas (US-164) |
+| 48 | Égalité et priorité | [`arbitrage/48-priorite.png`](arbitrage/48-priorite.png) | « Égalité 4 – 4 », « Tirer au sort la priorité » (lumière alternée qui ralentit), puis « Minute supplémentaire » et pastille « Priorité » (US-166) |
+| 49 | Fin et envoi | [`arbitrage/49-fin-envoi.png`](arbitrage/49-fin-envoi.png) | « Victoire de DUBOIS, 5 à 3 », « Reprendre » et « Envoyer à la table », puis « en attente » et « Enregistré par la table » (US-162) |
+| 50 | Équipes : alternance et ordre | [`arbitrage/50-equipes-alternance.png`](arbitrage/50-equipes-alternance.png) | Équipe qui prend 1 à 3 (choix ou tirage au sort), ordre des tireurs (monter, descendre), « Commencer la rencontre » (US-167) |
+| 51 | Équipes : relais | [`arbitrage/51-equipes-relais.png`](arbitrage/51-equipes-relais.png) | « Relais 4 / 9 », « jusqu'à 20 », numéro et nom du tireur de chaque équipe, score cumulé, « Relais » (liste des 9 relais) (US-167) |
+
 ## Règle pour les nouvelles US
 
 Une US qui crée ou modifie un écran :
