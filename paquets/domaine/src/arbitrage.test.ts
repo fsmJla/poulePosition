@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   arreter,
+  basculerRepos,
+  passerRepos,
+  periodePrecedente,
+  reposRestant,
   avancer,
   basculerChrono,
   corrigerTemps,
@@ -23,7 +27,7 @@ const touches = (etat: EtatArbitrage, regles: ReglesArbitrage, suite: (0 | 1)[])
 
 describe('US-162 mode arbitrage : règles et chrono', () => {
   it('CA-2 : les règles viennent de l’arme, des touches et du temps de la phase', () => {
-    expect(poule).toEqual({ touches: 5, coupDouble: true, dureeMs: 180_000, periodes: 1 });
+    expect(poule).toEqual({ touches: 5, coupDouble: true, dureeMs: 180_000, periodes: 1, reposMs: 0, pauseA: null });
     expect(tableau.coupDouble).toBe(false);
     expect(nouvelArbitrage(poule)).toEqual({
       scores: [0, 0],
@@ -32,6 +36,9 @@ describe('US-162 mode arbitrage : règles et chrono', () => {
       marcheDepuis: null,
       phase: 'combat',
       fin: null,
+      reposResteMs: 0,
+      reposDepuis: null,
+      pauseFaite: false,
     });
   });
 
@@ -112,5 +119,71 @@ describe('US-162 mode arbitrage : règles et chrono', () => {
     expect(reprendre(nouvelArbitrage(poule), poule)).toEqual(nouvelArbitrage(poule));
     const egaliteAuTemps = avancer(basculerChrono(nouvelArbitrage(poule), 0), poule, 999_999);
     expect(reprendre(egaliteAuTemps, poule).scores).toEqual([0, 0]);
+  });
+});
+
+describe('US-163 périodes et minute de repos', () => {
+  const sabre = reglesArbitrage('sabre', 15, { minutes: 3, periodes: 3, repos: 1 }, { tableau: true });
+
+  it('CA-1 : les règles portent les périodes, le repos et la pause à 8 touches (sabre, 15 touches, tableau)', () => {
+    expect(sabre).toMatchObject({ periodes: 3, reposMs: 60_000, pauseA: 8 });
+    expect(reglesArbitrage('sabre', 15, { minutes: 3, periodes: 3, repos: 1 }).pauseA).toBeNull();
+    expect(reglesArbitrage('sabre', 10, { minutes: 3, periodes: 2, repos: 1 }, { tableau: true }).pauseA).toBeNull();
+    expect(reglesArbitrage('epee', 15, { minutes: 3, periodes: 3, repos: 1 }, { tableau: true }).pauseA).toBeNull();
+  });
+
+  it('CA-2 : à 0, le repos commence et s’écoule ; on peut le suspendre ; à sa fin, la période suivante', () => {
+    const fleuret = reglesArbitrage('fleuret', 15, { minutes: 3, periodes: 3, repos: 1 }, { tableau: true });
+    let e = basculerChrono(nouvelArbitrage(fleuret), 0);
+    const repos = avancer(e, fleuret, 180_000);
+    expect(tempsEcoule(e, repos)).toBe(true);
+    expect(repos).toMatchObject({ phase: 'repos', periode: 1, reposResteMs: 60_000, reposDepuis: 180_000 });
+    expect(reposRestant(repos, 200_000)).toBe(40_000);
+    e = basculerRepos(repos, 200_000);
+    expect(e).toMatchObject({ reposResteMs: 40_000, reposDepuis: null });
+    expect(avancer(e, fleuret, 999_999)).toBe(e);
+    e = basculerRepos(e, 300_000);
+    const suite = avancer(e, fleuret, 340_000);
+    expect(tempsEcoule(e, suite)).toBe(true);
+    expect(suite).toMatchObject({ phase: 'combat', periode: 2, resteMs: 180_000, marcheDepuis: null });
+    expect(basculerRepos(suite, 0)).toBe(suite);
+    // Pendant le repos, ni touche ni chrono.
+    expect(marquer(repos, fleuret, 0, 1, 0)).toBe(repos);
+    expect(basculerChrono(repos, 0)).toBe(repos);
+  });
+
+  it('CA-2 : passer le repos ; revenir à la période précédente', () => {
+    const fleuret = reglesArbitrage('fleuret', 15, { minutes: 3, periodes: 3, repos: 1 }, { tableau: true });
+    const repos = avancer(basculerChrono(nouvelArbitrage(fleuret), 0), fleuret, 180_000);
+    const deux = passerRepos(repos, fleuret);
+    expect(deux).toMatchObject({ phase: 'combat', periode: 2 });
+    expect(passerRepos(deux, fleuret)).toBe(deux);
+    expect(periodePrecedente(deux)).toMatchObject({ periode: 1, resteMs: 0, phase: 'combat' });
+    expect(periodePrecedente(nouvelArbitrage(fleuret)).periode).toBe(1);
+  });
+
+  it('CA-3 : au sabre, la première période s’arrête à 8 touches ; une seule fois', () => {
+    let e = touches(nouvelArbitrage(sabre), sabre, [0, 0, 0, 0, 1, 0, 0, 0]);
+    expect(e.scores).toEqual([7, 1]);
+    e = marquer(e, sabre, 0, 1, 50_000);
+    expect(e).toMatchObject({ phase: 'repos', pauseFaite: true, scores: [8, 1] });
+    e = passerRepos(e, sabre);
+    e = marquer(e, sabre, 1, 1, 0);
+    expect(e).toMatchObject({ phase: 'combat', periode: 2 });
+  });
+
+  it('CA-4 : à 0 de la dernière période, fin au temps ou égalité', () => {
+    const fleuret = reglesArbitrage('fleuret', 15, { minutes: 3, periodes: 2, repos: 1 }, { tableau: true });
+    let e = basculerChrono({ ...nouvelArbitrage(fleuret), periode: 2, scores: [3, 3] }, 0);
+    expect(avancer(e, fleuret, 180_000).phase).toBe('egalite');
+    e = basculerChrono({ ...nouvelArbitrage(fleuret), periode: 2, scores: [4, 3] }, 0);
+    expect(avancer(e, fleuret, 180_000)).toMatchObject({ phase: 'fin', fin: { vainqueur: 0, mode: 'temps' } });
+  });
+
+  it('« Halte » fige aussi le repos (rechargement de la page)', () => {
+    const fleuret = reglesArbitrage('fleuret', 15, { minutes: 3, periodes: 3, repos: 1 }, { tableau: true });
+    const repos = avancer(basculerChrono(nouvelArbitrage(fleuret), 0), fleuret, 180_000);
+    expect(arreter(repos, 190_000)).toMatchObject({ reposResteMs: 50_000, reposDepuis: null });
+    expect(reprendre(repos, fleuret)).toBe(repos);
   });
 });

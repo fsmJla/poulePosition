@@ -1,9 +1,11 @@
 // Mode arbitrage sur smartphone (US-162, planches 44, 45 et 49) : depuis la saisie d'un match de poule, l'arbitre
 // bascule sur l'écran d'arbitrage (score touche après touche, chrono), revient à la saisie préremplie, retrouve son match
-// après un rechargement, puis envoie le score de fin à la table. L'horloge du téléphone est celle de Playwright.
+// après un rechargement, puis envoie le score de fin à la table. US-163 : périodes et repos d'un match du tableau. L'horloge du téléphone est celle de Playwright.
 import { expect, test, type Page } from '@playwright/test';
+import { seConnecter } from './compte';
 import { ouvrirPoules } from './poules-outils';
 import { entrerArbitre, poulesLancees, telephone } from './saisie-outils';
+import { importerEpreuve, ordreDesQualifiees, poulesJouees } from './tableau-outils';
 
 async function ouvrirSaisie(arbitre: Page) {
   const maintenant = arbitre.getByRole('region', { name: /^À saisir maintenant · match \d+$/ });
@@ -132,6 +134,76 @@ test('US-162 CA-4 : à 0, le match se termine au temps (victoire au temps)', asy
     await expect(arbitre.getByRole('timer')).toContainText(/^0:05\.\d$/);
     await arbitre.clock.runFor(6_000);
     await expect(arbitre.getByText(new RegExp(`^Victoire au temps de ${b}, 1 à 0\\.$`))).toBeVisible();
+  } finally {
+    await contexte.close();
+  }
+});
+
+/** PC pilote : 6 qualifiées au sabre, le quart 4-5 appelé sur la piste 1 ; renvoie le lien des arbitres. */
+async function tableauAppele(page: Page) {
+  await seConnecter(page);
+  const poules = poulesJouees({ nombre: 6 });
+  const adresse = await importerEpreuve(page, [
+    ...poules,
+    { type: 'TableauCree', donnees: { qualifies: ordreDesQualifiees(poules) } },
+    { type: 'MatchTableauAppele', donnees: { match: '8-2', piste: 1 } },
+  ]);
+  await page.locator('[data-reprise]').getByRole('button', { name: 'Prendre la main et envoyer' }).click();
+  await expect(page.locator('[data-retour="reprise"]')).toContainText('Main prise', { timeout: 20_000 });
+  await page.goto(`${adresse}/parametres`);
+  const acces = page.getByRole('region', { name: 'Accès par QR code' });
+  await expect(acces.getByLabel('Lien des arbitres')).toHaveText(/#j=/, { timeout: 20_000 });
+  return (await acces.getByLabel('Lien des arbitres').textContent()) as string;
+}
+
+test('US-163 CA-1 à CA-5 : périodes du tableau, minute de repos, pause à 8 touches au sabre', async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== 'pc', 'Le PC pilote et le téléphone sont deux contextes : projet « pc » seulement');
+  test.setTimeout(240_000);
+  const arbitres = await tableauAppele(page);
+  const { contexte, page: arbitre } = await telephone(browser, baseURL);
+  try {
+    await arbitre.clock.install();
+    await entrerArbitre(arbitre, arbitres, 'Martin', 1);
+    const tableau = arbitre.getByRole('region', { name: 'Tableau' });
+    await tableau.getByRole('button', { name: /^Saisir le score : / }).click({ timeout: 20_000 });
+    await arbitre.getByRole('button', { name: 'Mode arbitrage' }).click();
+
+    // CA-1 : « Période 1 / 3 », avec le temps et le repos de la formule (défauts FIE).
+    await expect(arbitre.getByText('Période 1 / 3')).toBeVisible();
+    await expect(arbitre.getByText('3 min · repos 1 min')).toBeVisible();
+
+    // CA-2 : à 0, la minute de repos s'écoule ; on la suspend, puis on la passe.
+    await chrono(arbitre).click();
+    await arbitre.clock.runFor(181_000);
+    await expect(arbitre.getByText('Minute de repos · avant la période 2')).toBeVisible();
+    await arbitre.clock.runFor(20_000);
+    await expect(arbitre.locator('[data-repos]')).toHaveText(/^0:(39|40)$/);
+    const capture = await arbitre.screenshot({ path: 'test-results/mode-arbitrage-46.png' });
+    await info.attach('planche-46', { body: capture, contentType: 'image/png' });
+    await arbitre.getByRole('button', { name: 'Toucher pour suspendre le repos' }).click();
+    await arbitre.clock.runFor(30_000);
+    await expect(arbitre.locator('[data-repos]')).toHaveText(/^0:(39|40)$/);
+    await arbitre.getByRole('button', { name: 'Passer le repos' }).click();
+    await expect(arbitre.getByText('Période 2 / 3')).toBeVisible();
+    await expect(arbitre.getByRole('timer')).toHaveText('3:00');
+
+    // Cas limite : revenir à la période précédente (menu « ⋯ »).
+    await arbitre.getByRole('button', { name: 'Autres actions' }).click();
+    await arbitre.getByRole('button', { name: 'Revenir à la période précédente' }).click();
+    await expect(arbitre.getByText('Période 1 / 3')).toBeVisible();
+
+    // CA-3 : au sabre, la première période s'arrête à 8 touches : le repos commence.
+    const a = await nomDu(arbitre, 'A');
+    for (let i = 0; i < 8; i += 1) await plusUn(arbitre, a).click();
+    await expect(arbitre.getByText('Minute de repos · avant la période 2')).toBeVisible();
+    // Fin du repos : la période suivante, chrono arrêté, à temps plein.
+    await arbitre.clock.runFor(61_000);
+    await expect(arbitre.getByText('Période 2 / 3')).toBeVisible();
+    await expect(chrono(arbitre)).toContainText('Halte');
   } finally {
     await contexte.close();
   }
