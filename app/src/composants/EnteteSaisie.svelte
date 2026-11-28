@@ -1,7 +1,9 @@
 <script lang="ts">
   // Entête des écrans de saisie par smartphone (planches 12 à 18) : la marque, l'épreuve, et l'état de la table (le PC
-  // pilote), dit par un texte et pas seulement par la couleur (US-097 CA-5).
+  // pilote), dit par un texte et pas seulement par la couleur (US-097 CA-5). Le choix du thème (clair, sombre, auto),
+  // gardé sur le téléphone, vaut aussi pour la saisie d'un score et le mode arbitrage.
   import { textes } from '../lib/textes';
+  import SelecteurTheme from './SelecteurTheme.svelte';
 
   interface Proprietes {
     /** « M13 Dames · Sabre », ou rien tant que la vue n'est pas reçue. */
@@ -23,6 +25,7 @@
     <span class="point" aria-hidden="true"></span>
     {table ? t.tableConnectee : t.tableDeconnectee}
   </span>
+  <SelecteurTheme surMarque />
 </header>
 
 <style>
@@ -46,6 +49,13 @@
     font-family: var(--police-titre);
     font-weight: 700;
     font-size: 1.0625rem;
+  }
+
+  .nom,
+  .epreuve {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .epreuve {

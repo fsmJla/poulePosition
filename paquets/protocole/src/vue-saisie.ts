@@ -11,6 +11,7 @@ import {
   type PlaceVue,
   type PouleVue,
   type TableauVue,
+  type MembresVue,
   type TempsMatchs,
   type TireurVue,
   type VueSaisie,
@@ -102,6 +103,17 @@ function lireMatchTableau(brut: unknown): MatchTableauVue | null {
   return { ...(o as unknown as MatchTableauVue), haut, bas };
 }
 
+/** US-167 CA-6 : les titulaires d'une équipe, sinon null. */
+export function lireMembres(brut: unknown): MembresVue | null {
+  const o = aExactementLesChamps(brut, ['equipeId', 'titulaires']);
+  if (!o || !estTexte(o.equipeId)) return null;
+  const titulaires = toutes(o.titulaires, (t) => {
+    const lu = aExactementLesChamps(t, ['nom', 'prenom']);
+    return lu && estTexte(lu.nom) && estTexte(lu.prenom) ? { nom: lu.nom, prenom: lu.prenom } : null;
+  });
+  return titulaires && titulaires.length <= 4 ? { equipeId: o.equipeId, titulaires } : null;
+}
+
 /** US-161 CA-3 : les temps de match de la vue, sinon null. */
 export function lireTemps(brut: unknown): TempsMatchs | null {
   const o = aExactementLesChamps(brut, ['poules', 'periode', 'periodes', 'repos', 'relais']);
@@ -127,6 +139,13 @@ export function lireTableau(brut: unknown): TableauVue | null | undefined {
 
 /** CA-4 : une vue de saisie bien formée, sinon null. US-112 : `tableau` est absent d'une vue publiée avant US-112. */
 export function analyserVueSaisie(brut: unknown): VueSaisie | null {
+  // US-167 : `membres`, facultatif, les titulaires de chaque équipe.
+  if (brut !== null && typeof brut === 'object' && 'membres' in brut) {
+    const { membres, ...reste } = brut as Record<string, unknown>;
+    const lus = toutes(membres, lireMembres);
+    const vue = lus ? analyserVueSaisie(reste) : null;
+    return vue && lus ? { ...vue, membres: lus } : null;
+  }
   // US-161 : `temps`, facultatif, les temps de match de la formule.
   if (brut !== null && typeof brut === 'object' && 'temps' in brut) {
     const { temps, ...reste } = brut as Record<string, unknown>;

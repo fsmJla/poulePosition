@@ -3,7 +3,16 @@
 // ADR-0014 : des tireurs, seuls le nom, le prénom, le club et la poule ; le réglage « Prénom N. » vise le public, pas
 // les arbitres ni les tireurs de l'épreuve.
 import type { Arme, CorrectionScore, Sexe } from './epreuve';
-import { contexteTableau, parEquipes, participantsDe, poulesDe, tableauDe, type Epreuve } from './journal';
+import {
+  contexteTableau,
+  equipesDe,
+  parEquipes,
+  participantsDe,
+  poulesDe,
+  tableauDe,
+  tireursDe,
+  type Epreuve,
+} from './journal';
 import { avancementPoules, matchsDePoule, resultatsPoule, type MotifRetrait } from './poules';
 import { structureTableau, tousLesMatchs, type EtatMatch, type MatchTableau } from './tableau';
 import { periodesParDefaut, TEMPS_PAR_DEFAUT, tempsDe, type TempsMatchs } from './temps';
@@ -129,6 +138,17 @@ export interface VueSaisie {
   equipes?: true;
   /** US-161 CA-3 : temps de match de la formule (minutes) ; absent d'une vue publiée avant US-161 (lire avec `tempsDeLaVue`). */
   temps?: TempsMatchs;
+  /**
+   * US-167 CA-6 : par équipes, les titulaires de chaque équipe dans l'ordre (nom et prénom seulement, ADR-0014), pour
+   * le mode arbitrage des relais ; absent en individuel et d'une vue publiée avant US-167.
+   */
+  membres?: MembresVue[];
+}
+
+/** US-167 CA-6 : les titulaires d'une équipe. */
+export interface MembresVue {
+  equipeId: string;
+  titulaires: { nom: string; prenom: string }[];
 }
 
 /** CA-1 : la vue de saisie d'une épreuve, telle que le pilote la publie. */
@@ -188,10 +208,26 @@ export function vueSaisie(epreuve: Epreuve, competition: string | null = null): 
     lancees: etat.lancees,
     poules,
     tableau: tableauVue(epreuve),
-    ...(equipes && { equipes: true as const }),
+    ...(equipes && { equipes: true as const, membres: membresDesEquipes(epreuve) }),
     temps: tempsDe(epreuve.formule),
   };
 }
+
+/** US-167 CA-6 : les titulaires de chaque équipe, dans l'ordre. */
+function membresDesEquipes(epreuve: Epreuve): MembresVue[] {
+  const tireurs = new Map(tireursDe(epreuve).map((t) => [t.id, t]));
+  return equipesDe(epreuve).map((equipe) => ({
+    equipeId: equipe.id,
+    titulaires: equipe.titulaires.map((id) => ({
+      nom: tireurs.get(id)?.nom ?? '',
+      prenom: tireurs.get(id)?.prenom ?? '',
+    })),
+  }));
+}
+
+/** US-167 CA-6 : les titulaires d'une équipe de la vue, ou null (vue d'un pilote plus ancien). */
+export const titulairesDeLaVue = (vue: Pick<VueSaisie, 'membres'>, equipeId: string) =>
+  vue.membres?.find((m) => m.equipeId === equipeId)?.titulaires ?? null;
 
 /** US-161 CA-3 : les temps de la vue, ou ceux par défaut pour une vue d'un pilote d'avant US-161. */
 export function tempsDeLaVue(vue: Pick<VueSaisie, 'temps' | 'tableau'>): TempsMatchs {

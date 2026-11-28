@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F8 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-162
 - **Branche / PR :** `us/US-164-cartons-arbitrage`
 
@@ -73,3 +73,4 @@ Sans objet au-delà d'US-162. Testé : unitaires (effets des cartons).
 | 2026-11-28 | Créée (mode arbitrage demandé par l'utilisateur). |
 | 2026-11-28 | Maquette « Mode arbitrage » (planches 44 à 51) validée. |
 | 2026-11-28 | Implémentée (`donnerCarton`, `retirerCarton`, cartons reçus et à donner, confirmation du noir) ; en revue. |
+| 2026-11-29 | Terminée : recette rapide sur la preview (assauts enchaînés corrigés, thème clair ajouté à la saisie smartphone) ; recette détaillée reportée sur `dev` à la demande de l'utilisateur. Mergée dans `dev`. |

@@ -428,7 +428,7 @@
     "ecran-geant",
     "direct-spectateur"
   ],
-  "paquets/domaine/src/vue-saisie.ts": ["vue-saisie", "matchs-piste", "equipes"],
+  "paquets/domaine/src/vue-saisie.ts": ["vue-saisie", "matchs-piste", "equipes", "mode-arbitrage"],
   "paquets/protocole/src/vue-saisie.ts": ["vue-saisie", "equipes"],
   "app/src/lib/connexion.ts": ["presence-pilote", "prise-de-main", "hors-ligne", "vue-saisie"],
   "app/src/lib/journal.ts": ["importer-epreuve", "prise-de-main"],
@@ -597,10 +597,10 @@
   "app/src/composants/EcranAccueil.svelte": ["ecran-accueil"],
   "app/src/lib/complement-direct.ts": ["ecran-accueil", "ecran-geant"],
   "tests/e2e/ecran-accueil.spec.ts": ["ecran-accueil"],
-  "app/src/composants/ModeArbitrage.svelte": ["mode-arbitrage"],
+  "app/src/composants/ModeArbitrage.svelte": ["mode-arbitrage", "equipes"],
   "app/src/lib/memoire-arbitrage.ts": ["mode-arbitrage"],
   "app/src/lib/alerte-arbitrage.ts": ["mode-arbitrage"],
   "app/src/lib/ecran-telephone.ts": ["mode-arbitrage"],
-  "paquets/domaine/src/arbitrage.ts": ["mode-arbitrage"],
+  "paquets/domaine/src/arbitrage.ts": ["mode-arbitrage", "equipes"],
   "paquets/domaine/src/temps.ts": ["formule", "mode-arbitrage"]
 }

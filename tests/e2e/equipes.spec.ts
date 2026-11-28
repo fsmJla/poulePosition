@@ -321,6 +321,95 @@ test('US-152 CA-1 et CA-2 : l’arbitre saisit sur son smartphone une rencontre 
   }
 });
 
+test('US-167 CA-1 à CA-7 : en mode arbitrage, l’arbitre conduit les relais d’une rencontre, puis envoie le score', async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== 'pc', 'Équipes : projet « pc » seulement');
+  test.setTimeout(240_000);
+  await seConnecter(page);
+  const adresse = await epreuveAvecPresentes(page, 9, 9, 'equipes3');
+  await page.goto(`${adresse}/inscriptions`);
+  await page.getByRole('tab', { name: /^Équipes/ }).click();
+  await creerEquipe(page, 'Fortes', [nomComplet(0), nomComplet(1), nomComplet(2)]);
+  await creerEquipe(page, 'Moyennes', [nomComplet(3), nomComplet(4), nomComplet(5)]);
+  await creerEquipe(page, 'Faibles', [nomComplet(6), nomComplet(7), nomComplet(8)]);
+  await page.goto(`${adresse}/formule`);
+  await page.getByRole('radio', { name: 'Poules puis tableau' }).check({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Enregistrer la formule' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Poules puis tableau' })).toBeVisible();
+  await repartir(page, adresse);
+  await page.getByRole('button', { name: 'Lancer les poules' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Lancer les poules' }).click();
+  await expect(page.getByRole('heading', { level: 3, name: /^Feuille de la poule 1/ })).toBeVisible();
+  await page.goto(`${adresse}/parametres`);
+  const acces = page.getByRole('region', { name: 'Accès par QR code' });
+  await expect(acces.getByLabel('Lien des arbitres')).toHaveText(/#j=/, { timeout: 20_000 });
+  const arbitres = (await acces.getByLabel('Lien des arbitres').textContent()) as string;
+  await page.goto(`${adresse}/poules`);
+
+  const { contexte, page: arbitre } = await telephone(browser, baseURL);
+  try {
+    await arbitre.clock.install();
+    await entrerArbitre(arbitre, arbitres, 'Paul', 1);
+    const maintenant = arbitre.getByRole('region', { name: /^À saisir maintenant · match \d+$/ });
+    await expect(maintenant).toBeVisible({ timeout: 20_000 });
+    await maintenant.getByRole('button', { name: 'Saisir le score' }).click();
+    await arbitre.getByRole('button', { name: 'Mode arbitrage' }).click();
+
+    // CA-1 : l'alternance, tirée au sort (ou choisie) ; CA-6 : les titulaires viennent de la vue.
+    await expect(arbitre.getByRole('heading', { name: 'Quelle équipe prend les numéros 1 à 3 ?' })).toBeVisible();
+    const commencer = arbitre.getByRole('button', { name: 'Commencer la rencontre' });
+    await expect(commencer).toBeDisabled();
+    await arbitre.getByRole('button', { name: 'Tirer au sort' }).click();
+    await arbitre.clock.runFor(5_100);
+    await expect(arbitre.locator('.choix-equipes [aria-pressed="true"]')).toHaveCount(1);
+    await expect(arbitre.locator('.choix-equipes').getByText('4 · 5 · 6')).toBeVisible();
+    // CA-2 : l'ordre des tireurs (monter, descendre).
+    const listes = arbitre.locator('ol.ordre');
+    await expect(listes.first().getByRole('listitem')).toHaveCount(3);
+    const deuxieme = (await listes.first().getByRole('listitem').nth(1).locator('span').textContent())!;
+    await listes
+      .first()
+      .getByRole('button', { name: `Monter ${deuxieme}` })
+      .click();
+    await expect(listes.first().getByRole('listitem').first()).toContainText(deuxieme);
+    const capture = await arbitre.screenshot({ path: 'test-results/mode-arbitrage-50.png', fullPage: true });
+    await info.attach('planche-50', { body: capture, contentType: 'image/png' });
+    await commencer.click();
+
+    // CA-3 : le relais 1 (3 contre 6), jusqu'à 5, 3 min ; à 5, le relais 2, score cumulé.
+    await expect(arbitre.getByText('Relais 1 / 9')).toBeVisible();
+    await expect(arbitre.getByText('jusqu’à 5', { exact: true })).toBeVisible();
+    const cadreA = arbitre.locator('[data-tireur="A"]');
+    const equipeA = (await cadreA.getAttribute('aria-label'))!;
+    await expect(arbitre.locator('.num').first()).toHaveText(/^[36]$/);
+    const plus = arbitre.getByRole('button', { name: `Touche pour ${equipeA}` });
+    for (let i = 0; i < 5; i += 1) await plus.click();
+    await expect(arbitre.getByText('Relais 2 / 9')).toBeVisible();
+    await expect(arbitre.getByText('jusqu’à 10', { exact: true })).toBeVisible();
+    await expect(cadreA.locator('[data-score]')).toHaveText('5');
+    await expect(arbitre.getByRole('timer')).toHaveText('3:00');
+    const relais = await arbitre.screenshot({ path: 'test-results/mode-arbitrage-51.png' });
+    await info.attach('planche-51', { body: relais, contentType: 'image/png' });
+    // CA-5 : la liste des relais, avec le score à la fin de chacun.
+    await arbitre.getByRole('button', { name: 'Relais', exact: true }).click();
+    const lignes = arbitre.getByRole('dialog').getByRole('row');
+    await expect(lignes).toHaveCount(10);
+    await expect(lignes.nth(1)).toContainText(/5–0|0–5/);
+    await arbitre.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+
+    // CA-4 : la rencontre se termine aux touches ; l'envoi passe par la saisie.
+    for (let i = 0; i < 40; i += 1) await plus.click();
+    await expect(arbitre.getByText(`Victoire de ${equipeA}, 45 à 0.`)).toBeVisible();
+    await arbitre.getByRole('button', { name: 'Envoyer à la table' }).click();
+    await expect(arbitre.getByText(/^Enregistré par la table à \d+ h \d{2}$/)).toBeVisible({ timeout: 15_000 });
+  } finally {
+    await contexte.close();
+  }
+});
+
 test('US-153 CA-1 à CA-3 et US-154 CA-1 et CA-2 : feuilles de rencontre et feuille de présence par équipes', async ({
   page,
 }, info) => {

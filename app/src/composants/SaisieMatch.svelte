@@ -18,10 +18,12 @@
     type TireurVue,
     type VueSaisie,
     tempsDeLaVue,
+    titulairesDeLaVue,
   } from '@poule-position/domaine';
   import type { Accuse } from '@poule-position/protocole';
   import { textes } from '../lib/textes';
   import { suivreTelephone } from '../lib/ecran-telephone';
+  import { effacerArbitrage } from '../lib/memoire-arbitrage';
   import Icone from './Icone.svelte';
   import ModeArbitrage, { type FinArbitre } from './ModeArbitrage.svelte';
   import PaveScore, { coteDePiste, ordreDePiste } from './PaveScore.svelte';
@@ -103,6 +105,10 @@
       heure = `${maintenant.getHours()} h ${String(maintenant.getMinutes()).padStart(2, '0')}`;
     }
   });
+  // US-162 CA-8 : le score accepté par la table, l'arbitrage gardé sur le téléphone n'a plus lieu d'être.
+  $effect(() => {
+    if (etape === 'acceptee') effacerArbitrage(cleArbitrage);
+  });
 
   /** US-101 CA-5 : une correction identique au score actuel ne part pas. */
   const inchange = $derived(
@@ -175,11 +181,26 @@
   let telephone = $state(false);
   $effect(() => suivreTelephone((oui) => (telephone = oui)));
   let enArbitrage = $state(false);
-  const arbitrable = $derived(telephone && !correction && vue.equipes !== true);
+  const arbitrable = $derived(telephone && !correction);
+  // US-167 : par équipes, la rencontre se tire en relais (durée d'un relais, titulaires de la vue).
+  const titulaires = $derived([titulairesDeLaVue(vue, match.tireurA), titulairesDeLaVue(vue, match.tireurB)] as [
+    { nom: string; prenom: string }[] | null,
+    { nom: string; prenom: string }[] | null,
+  ]);
   const regles = $derived(
-    arbitrage.reglesArbitrage(vue.arme, touches, { minutes: tempsDeLaVue(vue).poules, periodes: 1 }),
+    vue.equipes
+      ? arbitrage.reglesArbitrage(
+          vue.arme,
+          touches,
+          { minutes: tempsDeLaVue(vue).relais, periodes: 1 },
+          { equipes: titulaires[0]?.length === 2 ? 2 : 3 },
+        )
+      : arbitrage.reglesArbitrage(vue.arme, touches, { minutes: tempsDeLaVue(vue).poules, periodes: 1 }),
   );
-  const cleArbitrage = $derived(`${vue.epreuveId}:poule-${match.poule}-${match.numero}`);
+  // La clé nomme aussi les tireurs : un autre assaut au même numéro (poules relancées) ne reprend pas cet arbitrage.
+  const cleArbitrage = $derived(
+    `${vue.epreuveId}:poule-${match.poule}-${match.numero}:${match.tireurA}-${match.tireurB}`,
+  );
   /** US-162 CA-7 : la saisie reprend le score de l'arbitrage. */
   function quitterArbitrage([a, b]: [number, number]) {
     enArbitrage = false;
@@ -236,6 +257,7 @@
     envoye={etape !== 'saisie'}
     envoyer={envoyerArbitrage}
     retour={quitterArbitrage}
+    {titulaires}
   >
     {#snippet suite()}{@render apresEnvoi()}{/snippet}
   </ModeArbitrage>
