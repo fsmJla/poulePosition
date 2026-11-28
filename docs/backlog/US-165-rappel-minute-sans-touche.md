@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F8 (exigences §3)
 - **Priorité :** P3
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-162
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-165-rappel-minute-sans-touche`
 
 ## Récit
 
@@ -61,3 +61,4 @@ Sans objet au-delà d'US-162. Testé : unitaires (décompte).
 |---|---|
 | 2026-11-28 | Créée (mode arbitrage demandé par l'utilisateur). |
 | 2026-11-28 | Maquette « Mode arbitrage » (planches 44 à 51) validée. |
+| 2026-11-28 | Implémentée (`sansTouche`, `rappelSansTouche`, `fermerRappel`, compteur sous le chrono, bandeau, vibration) ; en revue. |

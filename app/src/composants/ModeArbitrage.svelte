@@ -22,7 +22,7 @@
   import type { Snippet } from 'svelte';
   import { onMount } from 'svelte';
   import { arbitrage } from '@poule-position/domaine';
-  import { alerterFinDuTemps, garderEcranAllume } from '../lib/alerte-arbitrage';
+  import { alerterFinDuTemps, garderEcranAllume, vibrer } from '../lib/alerte-arbitrage';
   import { effacerArbitrage, lireArbitrage, ecrireArbitrage } from '../lib/memoire-arbitrage';
   import { textes } from '../lib/textes';
   import Icone from './Icone.svelte';
@@ -78,8 +78,19 @@
 
   onMount(() => {
     let precedent = 0;
+    let dernierSans = arbitrage.sansTouche(etat, Date.now());
     const tic = setInterval(() => {
       maintenant = Date.now();
+      // US-165 CA-1 : une vibration au passage de la minute sans touche.
+      const sans = arbitrage.sansTouche(etat, maintenant);
+      if (
+        etat.marcheDepuis !== null &&
+        dernierSans < arbitrage.RAPPEL_SANS_TOUCHE_MS &&
+        sans >= arbitrage.RAPPEL_SANS_TOUCHE_MS
+      ) {
+        vibrer();
+      }
+      dernierSans = sans;
       const avance = arbitrage.avancer(etat, regles, maintenant);
       if (avance !== etat) {
         if (arbitrage.tempsEcoule(etat, avance)) alerterFinDuTemps();
@@ -191,6 +202,13 @@
   }
   const affiche = $derived(formater(reste));
   const afficheRepos = $derived(formater(repos));
+  /** US-165 : le temps de match depuis la dernière touche, et le rappel à 1 min. */
+  const sans = $derived(arbitrage.sansTouche(etat, maintenant));
+  const rappel = $derived(!envoye && arbitrage.rappelSansTouche(etat, maintenant));
+  const minSec = (ms: number) => {
+    const s = Math.floor(ms / 1_000);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  };
   const minutes = $derived(Math.round(regles.dureeMs / 60_000));
 </script>
 
@@ -302,6 +320,18 @@
     {/if}
   </div>
 
+  {#if rappel}
+    <div class="rappel" role="status">
+      <span>{t.rappelSansTouche}</span>
+      <button
+        type="button"
+        aria-label={t.fermerRappel}
+        title={t.fermerRappel}
+        onclick={() => changer(arbitrage.fermerRappel(etat))}><Icone nom="croix" /></button
+      >
+    </div>
+  {/if}
+
   <div class="duel">
     {@render cadre(ordreDePiste(inverse)[0] as 0 | 1)}
     <div class="milieu">
@@ -339,6 +369,9 @@
       <span class="etat">{enMarche ? t.allez : t.halte}</span>
       <span class="temps" role="timer" data-temps
         >{affiche.principal}{#if affiche.dixiemes}<small>{affiche.dixiemes}</small>{/if}</span
+      >
+      <span class="sans" class:alerte={sans >= arbitrage.RAPPEL_SANS_TOUCHE_MS} data-sans
+        >{t.sansTouche(minSec(sans))}</span
       >
     </button>
     <p class="aide">{t.aideChrono}</p>
@@ -699,6 +732,57 @@
     background: var(--accent-fond);
     color: var(--sur-accent);
     box-shadow: none;
+  }
+
+  .sans {
+    border-radius: 999px;
+    padding: 2px 10px;
+    background: var(--surface-2);
+    color: var(--texte-discret);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chrono.tourne .sans {
+    background: transparent;
+    color: inherit;
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+
+  .sans.alerte,
+  .chrono.tourne .sans.alerte {
+    background: var(--etat-attente-fond);
+    color: var(--sur-etat-attente-fond);
+    box-shadow: inset 0 0 0 1px var(--etat-attente-bordure);
+  }
+
+  .rappel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 4px 4px 12px;
+    border: 1px solid var(--etat-attente-bordure);
+    border-radius: var(--rayon);
+    background: var(--etat-attente-fond);
+    color: var(--sur-etat-attente-fond);
+    font-weight: 600;
+  }
+
+  .rappel span {
+    flex: 1;
+  }
+
+  .rappel button {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: var(--rayon);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
   }
 
   .chrono.repos {
