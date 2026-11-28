@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F15, F8 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-162, US-166, US-153, US-152
 - **Branche / PR :** `us/US-167-arbitrage-rencontre-equipes`
 
@@ -87,3 +87,4 @@ Comme US-162 : tout se passe sur le téléphone, seul l'envoi dépend du réseau
 | 2026-11-28 | Créée (mode arbitrage demandé par l'utilisateur). |
 | 2026-11-28 | Maquette « Mode arbitrage » (planches 44 à 51) validée. |
 | 2026-11-28 | Implémentée (phase `preparation`, relais d'`arbitrage.ts`, `membres` de la vue de saisie, planches 50 et 51) ; en revue. |
+| 2026-11-29 | Terminée : recette rapide sur la preview (assauts enchaînés corrigés, thème clair ajouté à la saisie smartphone) ; recette détaillée reportée sur `dev` à la demande de l'utilisateur. Mergée dans `dev`. |

@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F8 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-161, US-099, US-106, US-117, US-118, US-159
 - **Branche / PR :** `us/US-162-mode-arbitrage-match`
 
@@ -107,3 +107,4 @@ actuel de la saisie (« pas de réseau », renvoi). Testé : E2E hors ligne (arb
 | 2026-11-28 | Créée (mode arbitrage demandé par l'utilisateur). |
 | 2026-11-28 | Maquette « Mode arbitrage » (planches 44 à 51) validée. |
 | 2026-11-28 | Implémentée (domaine `arbitrage.ts`, `ModeArbitrage.svelte`, poule et tableau) ; en revue. Entre deux périodes, la suivante commence directement (le repos vient avec US-163) ; l'égalité attend la priorité (US-166). |
+| 2026-11-29 | Terminée : recette rapide sur la preview (assauts enchaînés corrigés, thème clair ajouté à la saisie smartphone) ; recette détaillée reportée sur `dev` à la demande de l'utilisateur. Mergée dans `dev`. |
