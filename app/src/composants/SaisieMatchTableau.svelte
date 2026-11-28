@@ -12,8 +12,10 @@
   // Saisie d'un match du tableau sur smartphone (US-106, planche 15 ; US-118) : l'afficheur et le pavé à la demande,
   // comme la poule (US-099), en 15 touches : un pavé 0 à N−1 et « V » en quatre colonnes. Une égalité ferme le pavé et
   // demande le vainqueur par priorité. Sous la saisie, l'extrait du tableau : ce match, son voisin et le match suivant,
-  // où le vainqueur s'inscrit.
+  // où le vainqueur s'inscrit. US-162 : sur un smartphone, « Mode arbitrage » ouvre l'écran d'arbitrage (score, chrono,
+  // périodes), qui envoie le score par cette saisie.
   import {
+    arbitrage,
     boutonsDuScore,
     choisirSurPave,
     controleScoreTableau,
@@ -28,10 +30,13 @@
     type PlaceVue,
     type TireurVue,
     type VueSaisie,
+    tempsDeLaVue,
   } from '@poule-position/domaine';
   import type { Accuse } from '@poule-position/protocole';
   import { textes } from '../lib/textes';
+  import { suivreTelephone } from '../lib/ecran-telephone';
   import Icone from './Icone.svelte';
+  import ModeArbitrage, { type FinArbitre } from './ModeArbitrage.svelte';
   import PaveScore, { coteDePiste, ordreDePiste } from './PaveScore.svelte';
 
   interface Proprietes {
@@ -147,6 +152,34 @@
     prenom: tireurs.get(place.tireurId ?? '')?.prenom ?? '',
     detail: t.tete(place.rang, coteDePiste(index, inverse) === 'gauche' ? tm.gauche : tm.droite),
   });
+  // US-162 : le mode arbitrage, sur smartphone, pour un match individuel (US-167 : par équipes) hors correction.
+  let telephone = $state(false);
+  $effect(() => suivreTelephone((oui) => (telephone = oui)));
+  let enArbitrage = $state(false);
+  const arbitrable = $derived(telephone && !correction && vue.equipes !== true);
+  const regles = $derived.by(() => {
+    const temps = tempsDeLaVue(vue);
+    return arbitrage.reglesArbitrage(vue.arme, touches, { minutes: temps.periode, periodes: temps.periodes });
+  });
+  /** US-162 CA-7 : la saisie reprend le score de l'arbitrage. */
+  function quitterArbitrage([a, b]: [number, number]) {
+    enArbitrage = false;
+    refus = null;
+    priorite = null;
+    pave = a === 0 && b === 0 ? paveVierge() : paveDuScore(...boutonsDuScore(a, b, touches));
+  }
+  /** US-162 CA-6 : le score de fin part par la saisie existante. */
+  function envoyerArbitrage(fin: FinArbitre) {
+    pave = paveDuScore(...boutonsDuScore(fin.touchesA, fin.touchesB, touches));
+    envoyee = envoyer({ ...fin, priorite: null });
+  }
+  const tireurArbitre = (place: PlaceVue) => ({
+    nom: nom(place),
+    prenom: tireurs.get(place.tireurId ?? '')?.prenom ?? '',
+    detail: place.rang ? t.teteCourte(place.rang) : '',
+  });
+  const titreMatch = $derived(match.tour === 0 ? t.troisieme : t.titre(match.numero, tt.nomDuTour(match.tour)));
+
   /** L'extrait du tableau montre le score en cours de saisie. */
   const cotes = $derived([{ score: scoreA }, { score: scoreB }]);
 
@@ -186,77 +219,8 @@
   </div>
 {/snippet}
 
-<header class="entete">
-  <button type="button" class="retour" aria-label={tm.retourAuxMatchs} title={tm.retour} onclick={retour}>
-    <Icone nom="flecheGauche" />
-  </button>
-  <div class="titres">
-    <span class="titre"
-      >{correction
-        ? t.titreCorrection(match.numero, tt.nomDuTour(match.tour))
-        : match.tour === 0
-          ? t.troisieme
-          : t.titre(match.numero, tt.nomDuTour(match.tour))}</span
-    >
-    <span class="sous-titre">{t.sousTitre(match.piste, vue.nom, touches)}</span>
-  </div>
-  <span
-    class="point"
-    class:connectee={table}
-    role="status"
-    aria-label={table ? textes.saisie.tableConnectee : textes.saisie.tableDeconnectee}
-    title={table ? textes.saisie.tableConnectee : textes.saisie.tableDeconnectee}
-  ></span>
-</header>
-
-<main class="saisie">
-  <PaveScore
-    format="telephone"
-    tireurs={[tireurPave(places[0], 0), tireurPave(places[1], 1)]}
-    {touches}
-    etat={pave}
-    vEnChiffre
-    desactive={etape !== 'saisie'}
-    {inverse}
-    inverser={() => (inverse = !inverse)}
-    {choisir}
-    ouvrir={(cote) => {
-      pave = ouvrirCotePave(pave, cote);
-      refus = null;
-      priorite = null;
-    }}
-  >
-    {#snippet ferme()}
-      {#if etape === 'saisie' && egalite}
-        <p class="egalite">{textes.pave.priorite}</p>
-        <div class="priorite" role="group" aria-label={t.priorite}>
-          {#each ordreDePiste(inverse) as k (k)}
-            {@const cote = k === 0 ? 'A' : 'B'}
-            <button
-              type="button"
-              class="pour {coteDePiste(k, inverse)}"
-              aria-pressed={priorite === cote}
-              onclick={() => (priorite = cote)}>{nomComplet(places[k])}</button
-            >
-          {/each}
-        </div>
-      {:else if etape === 'saisie'}
-        <p class="invite">{textes.pave.corriger}</p>
-      {/if}
-    {/snippet}
-  </PaveScore>
-
-  <p class="message" class:erreur={message.erreur} role="status">{etape === 'saisie' ? message.texte : ''}</p>
-
-  {#if etape === 'saisie'}
-    <div class="actions">
-      <button type="button" class="neutre" onclick={retour}>{tm.retour}</button>
-      <button type="button" class="principal" disabled={!controle?.ok || !table || inchange} onclick={envoyerScore}
-        >{correction ? tm.envoyerCorrection : tm.envoyer}</button
-      >
-    </div>
-    {#if !table}<p class="note">{tm.suspendue}</p>{/if}
-  {:else if etape === 'attente'}
+{#snippet apresEnvoi()}
+  {#if etape === 'attente'}
     <div class="bandeau" role="status"><Icone nom="avion" /><span>{tm.enAttente}</span></div>
   {:else if etape === 'acceptee'}
     <div class="bandeau ok" role="status"><Icone nom="coche" /><span>{tm.enregistre(heure)}</span></div>
@@ -268,26 +232,139 @@
     </div>
     <button type="button" class="neutre" onclick={retour}>{tm.retourMatchs}</button>
   {/if}
+{/snippet}
 
-  <section class="extrait" aria-labelledby="titre-extrait">
-    <h2 id="titre-extrait">{t.dansLeTableau}</h2>
-    <div class="colonnes-extrait">
-      <div class="colonne-extrait">
-        <h3>{match.tour === 0 ? t.troisieme : tt.nomDuTour(match.tour)}</h3>
-        {@render extrait(match, true)}
-        {#if voisin}{@render extrait(voisin, false)}{/if}
-      </div>
-      {#if suivant}
-        <div class="colonne-extrait">
-          <h3>{tt.nomDuTour(suivant.tour)}</h3>
-          {@render extrait(suivant, false)}
-        </div>
-      {/if}
+{#if enArbitrage}
+  <ModeArbitrage
+    titre={titreMatch}
+    sousTitre={t.sousTitre(match.piste, vue.nom, touches)}
+    {table}
+    tireurs={[tireurArbitre(places[0]), tireurArbitre(places[1])]}
+    {regles}
+    cle={`${vue.epreuveId}:tableau-${match.id}`}
+    {inverse}
+    inverser={() => (inverse = !inverse)}
+    envoye={etape !== 'saisie'}
+    envoyer={envoyerArbitrage}
+    retour={quitterArbitrage}
+  >
+    {#snippet suite()}{@render apresEnvoi()}{/snippet}
+  </ModeArbitrage>
+{:else}
+  <header class="entete">
+    <button type="button" class="retour" aria-label={tm.retourAuxMatchs} title={tm.retour} onclick={retour}>
+      <Icone nom="flecheGauche" />
+    </button>
+    <div class="titres">
+      <span class="titre"
+        >{correction
+          ? t.titreCorrection(match.numero, tt.nomDuTour(match.tour))
+          : match.tour === 0
+            ? t.troisieme
+            : t.titre(match.numero, tt.nomDuTour(match.tour))}</span
+      >
+      <span class="sous-titre">{t.sousTitre(match.piste, vue.nom, touches)}</span>
     </div>
-  </section>
-</main>
+    <span
+      class="point"
+      class:connectee={table}
+      role="status"
+      aria-label={table ? textes.saisie.tableConnectee : textes.saisie.tableDeconnectee}
+      title={table ? textes.saisie.tableConnectee : textes.saisie.tableDeconnectee}
+    ></span>
+  </header>
+
+  <main class="saisie">
+    <PaveScore
+      format="telephone"
+      tireurs={[tireurPave(places[0], 0), tireurPave(places[1], 1)]}
+      {touches}
+      etat={pave}
+      vEnChiffre
+      desactive={etape !== 'saisie'}
+      {inverse}
+      inverser={() => (inverse = !inverse)}
+      {choisir}
+      ouvrir={(cote) => {
+        pave = ouvrirCotePave(pave, cote);
+        refus = null;
+        priorite = null;
+      }}
+    >
+      {#snippet ferme()}
+        {#if etape === 'saisie' && egalite}
+          <p class="egalite">{textes.pave.priorite}</p>
+          <div class="priorite" role="group" aria-label={t.priorite}>
+            {#each ordreDePiste(inverse) as k (k)}
+              {@const cote = k === 0 ? 'A' : 'B'}
+              <button
+                type="button"
+                class="pour {coteDePiste(k, inverse)}"
+                aria-pressed={priorite === cote}
+                onclick={() => (priorite = cote)}>{nomComplet(places[k])}</button
+              >
+            {/each}
+          </div>
+        {:else if etape === 'saisie'}
+          <p class="invite">{textes.pave.corriger}</p>
+        {/if}
+      {/snippet}
+    </PaveScore>
+
+    <p class="message" class:erreur={message.erreur} role="status">{etape === 'saisie' ? message.texte : ''}</p>
+
+    {#if etape === 'saisie' && arbitrable}
+      <button type="button" class="ouvrir-arbitrage" onclick={() => (enArbitrage = true)}>
+        <Icone nom="chrono" />{textes.saisie.arbitrage.ouvrir}
+      </button>
+    {/if}
+    {#if etape === 'saisie'}
+      <div class="actions">
+        <button type="button" class="neutre" onclick={retour}>{tm.retour}</button>
+        <button type="button" class="principal" disabled={!controle?.ok || !table || inchange} onclick={envoyerScore}
+          >{correction ? tm.envoyerCorrection : tm.envoyer}</button
+        >
+      </div>
+      {#if !table}<p class="note">{tm.suspendue}</p>{/if}
+    {:else}
+      {@render apresEnvoi()}
+    {/if}
+
+    <section class="extrait" aria-labelledby="titre-extrait">
+      <h2 id="titre-extrait">{t.dansLeTableau}</h2>
+      <div class="colonnes-extrait">
+        <div class="colonne-extrait">
+          <h3>{match.tour === 0 ? t.troisieme : tt.nomDuTour(match.tour)}</h3>
+          {@render extrait(match, true)}
+          {#if voisin}{@render extrait(voisin, false)}{/if}
+        </div>
+        {#if suivant}
+          <div class="colonne-extrait">
+            <h3>{tt.nomDuTour(suivant.tour)}</h3>
+            {@render extrait(suivant, false)}
+          </div>
+        {/if}
+      </div>
+    </section>
+  </main>
+{/if}
 
 <style>
+  .ouvrir-arbitrage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    border: 1px dashed var(--accent);
+    border-radius: var(--rayon);
+    background: var(--accent-teinte);
+    color: var(--accent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
   .entete {
     display: flex;
     align-items: center;

@@ -305,7 +305,7 @@
   ],
   "app/src/composants/RetraitTableau.svelte": ["tableau-retrait"],
   "app/src/composants/MatchsTableau.svelte": ["saisie-tableau"],
-  "app/src/composants/SaisieMatchTableau.svelte": ["saisie-tableau"],
+  "app/src/composants/SaisieMatchTableau.svelte": ["saisie-tableau", "mode-arbitrage"],
   "app/src/composants/ClassementFinal.svelte": [
     "tableau-classement-final",
     "saisie-tableau",
@@ -381,7 +381,8 @@
     "correction-score",
     "mes-matchs-tireur",
     "saisies-recues",
-    "equipes"
+    "equipes",
+    "mode-arbitrage"
   ],
   "app/src/lib/table-saisies.ts": ["saisie-match", "saisies-recues"],
   "app/src/composants/SaisiesRecues.svelte": ["saisies-recues", "tableau-saisir", "saisie-tableau"],
@@ -595,5 +596,11 @@
   "tests/e2e/cotes-piste.spec.ts": ["cotes-piste"],
   "app/src/composants/EcranAccueil.svelte": ["ecran-accueil"],
   "app/src/lib/complement-direct.ts": ["ecran-accueil", "ecran-geant"],
-  "tests/e2e/ecran-accueil.spec.ts": ["ecran-accueil"]
+  "tests/e2e/ecran-accueil.spec.ts": ["ecran-accueil"],
+  "app/src/composants/ModeArbitrage.svelte": ["mode-arbitrage"],
+  "app/src/lib/memoire-arbitrage.ts": ["mode-arbitrage"],
+  "app/src/lib/alerte-arbitrage.ts": ["mode-arbitrage"],
+  "app/src/lib/ecran-telephone.ts": ["mode-arbitrage"],
+  "paquets/domaine/src/arbitrage.ts": ["mode-arbitrage"],
+  "paquets/domaine/src/temps.ts": ["formule", "mode-arbitrage"]
 }

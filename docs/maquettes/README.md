@@ -116,6 +116,7 @@ pas d'émoji. Une icône garde **le même sens partout**.
 | Téléverser | Importer une épreuve depuis un fichier (menu « ⋯ » de la liste, US-035) | Avec libellé |
 | Flèches croisées | Répartir les poules (automatique), répartir à nouveau (planches 8 et 9) | Avec libellé |
 | Échange (deux flèches opposées) | Intervertir les deux tireurs d'un match, entre les cases de score (US-159) | Seule, avec nom accessible et infobulle |
+| Chrono (cadran et poussoir) | « Mode arbitrage » sur la saisie smartphone (US-162, planche 44) | Avec libellé |
 | Poignée (six points) | Glisser pour déplacer un tireur (planche 9) | Seule, avec nom accessible |
 | Lecture (triangle) | Lancer les poules (planche 9) | Avec libellé |
 | Smartphone | Saisies reçues des smartphones (planche 10) | Avec libellé |

@@ -1,8 +1,10 @@
 <script lang="ts">
   // Saisie d'un match de poule sur smartphone (US-099, planche 14 ; US-118) : l'afficheur et le pavé à la demande, une
   // case par tireur (gauche en rouge, droite en vert, et dit en toutes lettres), un pavé 0 à N−1 puis « V ». Le score s'envoie à la table, qui l'enregistre ou le
-  // refuse avec un motif. La feuille de la poule reste visible sous la saisie, la case du match encadrée.
+  // refuse avec un motif. La feuille de la poule reste visible sous la saisie, la case du match encadrée. US-162 : sur un
+  // smartphone, « Mode arbitrage » ouvre l'écran d'arbitrage (score et chrono), qui envoie le score par cette saisie.
   import {
+    arbitrage,
     boutonsDuScore,
     choisirSurPave,
     ouvrirCotePave,
@@ -15,10 +17,13 @@
     type PouleVue,
     type TireurVue,
     type VueSaisie,
+    tempsDeLaVue,
   } from '@poule-position/domaine';
   import type { Accuse } from '@poule-position/protocole';
   import { textes } from '../lib/textes';
+  import { suivreTelephone } from '../lib/ecran-telephone';
   import Icone from './Icone.svelte';
+  import ModeArbitrage, { type FinArbitre } from './ModeArbitrage.svelte';
   import PaveScore, { coteDePiste, ordreDePiste } from './PaveScore.svelte';
 
   interface Proprietes {
@@ -166,72 +171,37 @@
       victoire: mienne > autre,
     };
   }
+  // US-162 : le mode arbitrage, sur smartphone, pour un match individuel (US-167 : par équipes) hors correction.
+  let telephone = $state(false);
+  $effect(() => suivreTelephone((oui) => (telephone = oui)));
+  let enArbitrage = $state(false);
+  const arbitrable = $derived(telephone && !correction && vue.equipes !== true);
+  const regles = $derived(
+    arbitrage.reglesArbitrage(vue.arme, touches, { minutes: tempsDeLaVue(vue).poules, periodes: 1 }),
+  );
+  const cleArbitrage = $derived(`${vue.epreuveId}:poule-${match.poule}-${match.numero}`);
+  /** US-162 CA-7 : la saisie reprend le score de l'arbitrage. */
+  function quitterArbitrage([a, b]: [number, number]) {
+    enArbitrage = false;
+    refus = null;
+    pave = a === 0 && b === 0 ? paveVierge() : paveDuScore(...boutonsDuScore(a, b, touches));
+  }
+  /** US-162 CA-6 : le score de fin part par la saisie existante. */
+  function envoyerArbitrage(fin: FinArbitre) {
+    pave = paveDuScore(...boutonsDuScore(fin.touchesA, fin.touchesB, touches));
+    envoyee = envoyer(fin);
+  }
+  const tireurArbitre = (id: string) => {
+    const tireur = tireurs.get(id);
+    return { nom: tireur?.nom ?? '', prenom: tireur?.prenom ?? '', detail: tireur?.club ?? '' };
+  };
+
   const classementDe = (id: string) => poule.classement.find(({ tireurId }) => tireurId === id);
   const paireSuivante = $derived(suivant ? `${nomDe(suivant.tireurA)} – ${nomDe(suivant.tireurB)}` : '');
 </script>
 
-<header class="entete">
-  <button type="button" class="retour" aria-label={t.retourAuxMatchs} title={t.retour} onclick={retour}>
-    <Icone nom="flecheGauche" />
-  </button>
-  <div class="titres">
-    <span class="titre">{correction ? t.titreCorrection(match.numero) : t.titre(match.numero, match.poule)}</span>
-    <span class="sous-titre">{t.sousTitre(piste, vue.nom, touches)}</span>
-  </div>
-  <span
-    class="point"
-    class:connectee={table}
-    role="status"
-    aria-label={table ? textes.saisie.tableConnectee : textes.saisie.tableDeconnectee}
-    title={table ? textes.saisie.tableConnectee : textes.saisie.tableDeconnectee}
-  ></span>
-</header>
-
-<main class="saisie">
-  <PaveScore
-    format="telephone"
-    tireurs={[tireurPave(match.tireurA, 0), tireurPave(match.tireurB, 1)]}
-    {touches}
-    etat={pave}
-    desactive={etape !== 'saisie'}
-    {inverse}
-    inverser={() => (inverse = !inverse)}
-    {choisir}
-    ouvrir={(cote) => {
-      pave = ouvrirCotePave(pave, cote);
-      refus = null;
-    }}
-  />
-
-  <p class="message" class:erreur={refus !== null || (score !== null && !score.ok && !egalite)} role="status">
-    {etape === 'saisie' ? message : ''}
-  </p>
-  {#if egalite && etape === 'saisie'}
-    <div class="priorite" role="group" aria-label={tp.prioriteGroupe}>
-      {#each ordreDePiste(inverse) as k (k)}
-        {@const id = k === 0 ? match.tireurA : match.tireurB}
-        <button
-          type="button"
-          class="pour {coteDePiste(k, inverse)}"
-          aria-pressed={priorite === id}
-          onclick={() => (priorite = id)}>{nomDe(id)}</button
-        >
-      {/each}
-    </div>
-  {/if}
-
-  {#if etape === 'saisie'}
-    <div class="actions">
-      <button type="button" class="neutre" onclick={retour}>{t.retour}</button>
-      <button
-        type="button"
-        class="principal"
-        disabled={!(score?.ok || (egalite && priorite)) || !table || inchange}
-        onclick={envoyerScore}>{correction ? t.envoyerCorrection : t.envoyer}</button
-      >
-    </div>
-    {#if !table}<p class="note">{t.suspendue}</p>{/if}
-  {:else if etape === 'attente'}
+{#snippet apresEnvoi()}
+  {#if etape === 'attente'}
     <div class="bandeau" role="status"><Icone nom="avion" /><span>{t.enAttente}</span></div>
   {:else if etape === 'acceptee'}
     <div class="bandeau ok" role="status"><Icone nom="coche" /><span>{t.enregistre(heure)}</span></div>
@@ -245,43 +215,147 @@
     </div>
     <button type="button" class="neutre" onclick={retour}>{t.retourMatchs}</button>
   {/if}
+{/snippet}
 
-  <section class="feuille" aria-labelledby="titre-feuille">
-    <h2 id="titre-feuille">{t.feuille(match.poule, match.numero)}</h2>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col"><span class="invisible">Tireur</span></th>
-          {#each poule.tireurs as tireur, i (tireur.id)}<th scope="col">{i + 1}</th>{/each}
-          <th scope="col" title="Victoires">V</th>
-          <th scope="col" title="Indice">Ind</th>
-          <th scope="col" title="Rang">Rg</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each poule.tireurs as ligne, i (ligne.id)}
-          {@const c = classementDe(ligne.id)}
-          <tr>
-            <th scope="row"><span class="nom-court">{ligne.nom}</span> <span class="ordre">{i + 1}</span></th>
-            {#each poule.tireurs as colonne (colonne.id)}
-              {#if colonne.id === ligne.id}
-                <td class="diagonale"></td>
-              {:else}
-                {@const cellule = caseDe(ligne.id, colonne.id)}
-                <td class:encadree={cellule.encadree} class:victoire={cellule.victoire}>{cellule.texte}</td>
-              {/if}
-            {/each}
-            <td>{c?.victoires ?? 0}</td>
-            <td>{c ? (c.indice > 0 ? `+${c.indice}` : c.indice) : 0}</td>
-            <td>{c?.rang ?? ''}</td>
-          </tr>
+{#if enArbitrage}
+  <ModeArbitrage
+    titre={t.titre(match.numero, match.poule)}
+    sousTitre={t.sousTitre(piste, vue.nom, touches)}
+    {table}
+    tireurs={[tireurArbitre(match.tireurA), tireurArbitre(match.tireurB)]}
+    {regles}
+    cle={cleArbitrage}
+    {inverse}
+    inverser={() => (inverse = !inverse)}
+    envoye={etape !== 'saisie'}
+    envoyer={envoyerArbitrage}
+    retour={quitterArbitrage}
+  >
+    {#snippet suite()}{@render apresEnvoi()}{/snippet}
+  </ModeArbitrage>
+{:else}
+  <header class="entete">
+    <button type="button" class="retour" aria-label={t.retourAuxMatchs} title={t.retour} onclick={retour}>
+      <Icone nom="flecheGauche" />
+    </button>
+    <div class="titres">
+      <span class="titre">{correction ? t.titreCorrection(match.numero) : t.titre(match.numero, match.poule)}</span>
+      <span class="sous-titre">{t.sousTitre(piste, vue.nom, touches)}</span>
+    </div>
+    <span
+      class="point"
+      class:connectee={table}
+      role="status"
+      aria-label={table ? textes.saisie.tableConnectee : textes.saisie.tableDeconnectee}
+      title={table ? textes.saisie.tableConnectee : textes.saisie.tableDeconnectee}
+    ></span>
+  </header>
+
+  <main class="saisie">
+    <PaveScore
+      format="telephone"
+      tireurs={[tireurPave(match.tireurA, 0), tireurPave(match.tireurB, 1)]}
+      {touches}
+      etat={pave}
+      desactive={etape !== 'saisie'}
+      {inverse}
+      inverser={() => (inverse = !inverse)}
+      {choisir}
+      ouvrir={(cote) => {
+        pave = ouvrirCotePave(pave, cote);
+        refus = null;
+      }}
+    />
+
+    <p class="message" class:erreur={refus !== null || (score !== null && !score.ok && !egalite)} role="status">
+      {etape === 'saisie' ? message : ''}
+    </p>
+    {#if egalite && etape === 'saisie'}
+      <div class="priorite" role="group" aria-label={tp.prioriteGroupe}>
+        {#each ordreDePiste(inverse) as k (k)}
+          {@const id = k === 0 ? match.tireurA : match.tireurB}
+          <button
+            type="button"
+            class="pour {coteDePiste(k, inverse)}"
+            aria-pressed={priorite === id}
+            onclick={() => (priorite = id)}>{nomDe(id)}</button
+          >
         {/each}
-      </tbody>
-    </table>
-  </section>
-</main>
+      </div>
+    {/if}
+
+    {#if etape === 'saisie' && arbitrable}
+      <button type="button" class="ouvrir-arbitrage" onclick={() => (enArbitrage = true)}>
+        <Icone nom="chrono" />{textes.saisie.arbitrage.ouvrir}
+      </button>
+    {/if}
+    {#if etape === 'saisie'}
+      <div class="actions">
+        <button type="button" class="neutre" onclick={retour}>{t.retour}</button>
+        <button
+          type="button"
+          class="principal"
+          disabled={!(score?.ok || (egalite && priorite)) || !table || inchange}
+          onclick={envoyerScore}>{correction ? t.envoyerCorrection : t.envoyer}</button
+        >
+      </div>
+      {#if !table}<p class="note">{t.suspendue}</p>{/if}
+    {:else}
+      {@render apresEnvoi()}
+    {/if}
+
+    <section class="feuille" aria-labelledby="titre-feuille">
+      <h2 id="titre-feuille">{t.feuille(match.poule, match.numero)}</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col"><span class="invisible">Tireur</span></th>
+            {#each poule.tireurs as tireur, i (tireur.id)}<th scope="col">{i + 1}</th>{/each}
+            <th scope="col" title="Victoires">V</th>
+            <th scope="col" title="Indice">Ind</th>
+            <th scope="col" title="Rang">Rg</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each poule.tireurs as ligne, i (ligne.id)}
+            {@const c = classementDe(ligne.id)}
+            <tr>
+              <th scope="row"><span class="nom-court">{ligne.nom}</span> <span class="ordre">{i + 1}</span></th>
+              {#each poule.tireurs as colonne (colonne.id)}
+                {#if colonne.id === ligne.id}
+                  <td class="diagonale"></td>
+                {:else}
+                  {@const cellule = caseDe(ligne.id, colonne.id)}
+                  <td class:encadree={cellule.encadree} class:victoire={cellule.victoire}>{cellule.texte}</td>
+                {/if}
+              {/each}
+              <td>{c?.victoires ?? 0}</td>
+              <td>{c ? (c.indice > 0 ? `+${c.indice}` : c.indice) : 0}</td>
+              <td>{c?.rang ?? ''}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </section>
+  </main>
+{/if}
 
 <style>
+  .ouvrir-arbitrage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    border: 1px dashed var(--accent);
+    border-radius: var(--rayon);
+    background: var(--accent-teinte);
+    color: var(--accent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
   .priorite {
     display: flex;
     flex-wrap: wrap;
