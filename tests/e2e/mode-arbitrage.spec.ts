@@ -107,6 +107,17 @@ test('US-162 CA-1 à CA-9 et hors ligne : arbitrer un match de poule, puis envoy
     await arbitre.getByRole('button', { name: 'Envoyer à la table' }).click();
     await expect(arbitre.getByText(/^Enregistré par la table à \d+ h \d{2}$/)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('region', { name: 'Match 2 sur 15' })).toBeVisible({ timeout: 10_000 });
+    // CA-8 : le score accepté, le téléphone oublie l'arbitrage de ce match.
+    const gardes = () =>
+      arbitre.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('poulePosition.arbitrage.')).length);
+    expect(await gardes()).toBe(0);
+
+    // Le match suivant, en mode arbitrage, repart de zéro (score et temps).
+    await arbitre.getByRole('button', { name: /^Match suivant : / }).click();
+    await arbitre.getByRole('button', { name: 'Mode arbitrage' }).click();
+    await expect(cadre(arbitre, 'A').locator('[data-score]')).toHaveText('0');
+    await expect(cadre(arbitre, 'B').locator('[data-score]')).toHaveText('0');
+    await expect(arbitre.getByRole('timer')).toHaveText('3:00');
   } finally {
     await contexte.close();
   }

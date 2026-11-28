@@ -23,6 +23,7 @@
   import type { Accuse } from '@poule-position/protocole';
   import { textes } from '../lib/textes';
   import { suivreTelephone } from '../lib/ecran-telephone';
+  import { effacerArbitrage } from '../lib/memoire-arbitrage';
   import Icone from './Icone.svelte';
   import ModeArbitrage, { type FinArbitre } from './ModeArbitrage.svelte';
   import PaveScore, { coteDePiste, ordreDePiste } from './PaveScore.svelte';
@@ -103,6 +104,10 @@
       const maintenant = new Date();
       heure = `${maintenant.getHours()} h ${String(maintenant.getMinutes()).padStart(2, '0')}`;
     }
+  });
+  // US-162 CA-8 : le score accepté par la table, l'arbitrage gardé sur le téléphone n'a plus lieu d'être.
+  $effect(() => {
+    if (etape === 'acceptee') effacerArbitrage(cleArbitrage);
   });
 
   /** US-101 CA-5 : une correction identique au score actuel ne part pas. */
@@ -192,7 +197,10 @@
         )
       : arbitrage.reglesArbitrage(vue.arme, touches, { minutes: tempsDeLaVue(vue).poules, periodes: 1 }),
   );
-  const cleArbitrage = $derived(`${vue.epreuveId}:poule-${match.poule}-${match.numero}`);
+  // La clé nomme aussi les tireurs : un autre assaut au même numéro (poules relancées) ne reprend pas cet arbitrage.
+  const cleArbitrage = $derived(
+    `${vue.epreuveId}:poule-${match.poule}-${match.numero}:${match.tireurA}-${match.tireurB}`,
+  );
   /** US-162 CA-7 : la saisie reprend le score de l'arbitrage. */
   function quitterArbitrage([a, b]: [number, number]) {
     enArbitrage = false;

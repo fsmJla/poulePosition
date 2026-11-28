@@ -36,6 +36,7 @@
   import type { Accuse } from '@poule-position/protocole';
   import { textes } from '../lib/textes';
   import { suivreTelephone } from '../lib/ecran-telephone';
+  import { effacerArbitrage } from '../lib/memoire-arbitrage';
   import Icone from './Icone.svelte';
   import ModeArbitrage, { type FinArbitre } from './ModeArbitrage.svelte';
   import PaveScore, { coteDePiste, ordreDePiste } from './PaveScore.svelte';
@@ -121,6 +122,14 @@
       heure = `${maintenant.getHours()} h ${String(maintenant.getMinutes()).padStart(2, '0')}`;
     }
   });
+  // US-162 CA-8 : le score accepté par la table, l'arbitrage gardé sur le téléphone n'a plus lieu d'être.
+  $effect(() => {
+    if (etape === 'acceptee') effacerArbitrage(cleArbitrage);
+  });
+  // La clé nomme aussi les tireurs : un autre assaut sur ce match (tableau refait) ne reprend pas cet arbitrage.
+  const cleArbitrage = $derived(
+    `${vue.epreuveId}:tableau-${match.id}:${places[0].tireurId ?? ''}-${places[1].tireurId ?? ''}`,
+  );
   const inchange = $derived(correction && depart !== null && scoreA === depart[0] && scoreB === depart[1]);
 
   function envoyerScore() {
@@ -261,7 +270,7 @@
     {table}
     tireurs={[tireurArbitre(places[0]), tireurArbitre(places[1])]}
     {regles}
-    cle={`${vue.epreuveId}:tableau-${match.id}`}
+    cle={cleArbitrage}
     {inverse}
     inverser={() => (inverse = !inverse)}
     envoye={etape !== 'saisie'}
