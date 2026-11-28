@@ -105,6 +105,17 @@ describe('vue de saisie dans le protocole (US-095)', () => {
     expect(analyserVueSaisie({ ...vue(), temps: null })).toBeNull();
   });
 
+  it('US-167 CA-6 : une vue par équipes porte, ou non, les titulaires de chaque équipe', () => {
+    const membres = [{ equipeId: 'p', titulaires: [{ nom: 'MARTIN', prenom: 'Léa' }] }];
+    expect(analyserVueSaisie({ ...vue(), equipes: true, membres })).toEqual({ ...vue(), equipes: true, membres });
+    expect(analyserVueSaisie({ ...vue(), membres: [] })).toEqual({ ...vue(), membres: [] });
+    expect(analyserVueSaisie({ ...vue(), membres: [{ equipeId: 'p', titulaires: [{ nom: 'X' }] }] })).toBeNull();
+    expect(analyserVueSaisie({ ...vue(), membres: [{ equipeId: 3, titulaires: [] }] })).toBeNull();
+    const cinq = Array.from({ length: 5 }, () => ({ nom: 'A', prenom: 'B' }));
+    expect(analyserVueSaisie({ ...vue(), membres: [{ equipeId: 'p', titulaires: cinq }] })).toBeNull();
+    expect(analyserVueSaisie({ ...vue(), membres: 'non' })).toBeNull();
+  });
+
   it('CA-4 : une vue mal formée est refusée', () => {
     const casses: unknown[] = [
       null,

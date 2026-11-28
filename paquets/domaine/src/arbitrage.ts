@@ -3,6 +3,7 @@
 // tireur 0 est le tireurA du match (le premier appelé), le tireur 1 le tireurB. Rien de cet état n'est envoyé à la
 // table : seul le score final l'est, par la saisie existante (`scoreAEnvoyer`).
 import type { Arme } from './epreuve';
+import { relaisDeRencontre, type RelaisImprime } from './impressions';
 
 /** Ce que le contexte du match impose (formule US-161, arme, phase). */
 export interface ReglesArbitrage {
@@ -16,6 +17,15 @@ export interface ReglesArbitrage {
   reposMs: number;
   /** US-163 CA-3 : au sabre en 15 touches au tableau, la première période s'arrête à 8 touches ; sinon null. */
   pauseA: number | null;
+  /** US-167 : rencontre par équipes : les relais (qui tire, jusqu'à quel score), `dureeMs` étant celle d'un relais. */
+  relais: { taille: 2 | 3; liste: RelaisImprime[] } | null;
+}
+
+/** US-167 : la préparation d'une rencontre : l'équipe (tireur 0 ou 1) qui prend les premiers numéros, et l'ordre des titulaires. */
+export interface EquipesArbitrage {
+  premiere: IndexTireur | null;
+  /** Pour chaque équipe, les indices de ses titulaires dans l'ordre des numéros. */
+  ordres: [number[], number[]];
 }
 
 export type IndexTireur = 0 | 1;
@@ -31,7 +41,7 @@ export interface FinArbitrage {
   mode: ModeFin;
 }
 
-export type PhaseArbitrage = 'combat' | 'repos' | 'egalite' | 'fin';
+export type PhaseArbitrage = 'preparation' | 'combat' | 'repos' | 'egalite' | 'fin';
 
 export interface EtatArbitrage {
   scores: [number, number];
@@ -56,6 +66,10 @@ export interface EtatArbitrage {
   /** US-166 : le tireur qui a la priorité (tirée au sort à l'égalité), et la minute supplémentaire en cours. */
   priorite: IndexTireur | null;
   minuteSupplementaire: boolean;
+  /** US-167 : le relais en cours (0 pour le premier), le score à la fin de chacun, et la préparation ; null en individuel. */
+  relais: number;
+  historique: [number, number][];
+  equipes: EquipesArbitrage | null;
 }
 
 /** US-166 CA-2 : durée de la minute supplémentaire. */
@@ -80,7 +94,7 @@ export function reglesArbitrage(
   arme: Arme,
   touches: number,
   temps: TempsDuMatch,
-  phase: { tableau?: boolean } = {},
+  phase: { tableau?: boolean; equipes?: 2 | 3 } = {},
 ): ReglesArbitrage {
   return {
     touches,
@@ -88,7 +102,9 @@ export function reglesArbitrage(
     dureeMs: temps.minutes * 60_000,
     periodes: temps.periodes,
     reposMs: (temps.repos ?? 0) * 60_000,
-    pauseA: arme === 'sabre' && phase.tableau === true && touches === 15 && temps.periodes > 1 ? 8 : null,
+    pauseA:
+      arme === 'sabre' && phase.tableau === true && !phase.equipes && touches === 15 && temps.periodes > 1 ? 8 : null,
+    relais: phase.equipes ? { taille: phase.equipes, liste: relaisDeRencontre(phase.equipes, touches) } : null,
   };
 }
 
@@ -98,7 +114,7 @@ export function nouvelArbitrage(regles: ReglesArbitrage): EtatArbitrage {
     periode: 1,
     resteMs: regles.dureeMs,
     marcheDepuis: null,
-    phase: 'combat',
+    phase: regles.relais ? 'preparation' : 'combat',
     fin: null,
     reposResteMs: 0,
     reposDepuis: null,
@@ -108,8 +124,15 @@ export function nouvelArbitrage(regles: ReglesArbitrage): EtatArbitrage {
     rappelFerme: false,
     priorite: null,
     minuteSupplementaire: false,
+    relais: 0,
+    historique: [],
+    equipes: regles.relais
+      ? { premiere: null, ordres: [ordreInitial(regles.relais.taille), ordreInitial(regles.relais.taille)] }
+      : null,
   };
 }
+
+const ordreInitial = (taille: 2 | 3) => Array.from({ length: taille }, (_, i) => i);
 
 /** Un état gardé par une version plus ancienne reçoit les champs ajoutés depuis. */
 export const completer = (etat: Partial<EtatArbitrage> & Pick<EtatArbitrage, 'scores'>): EtatArbitrage => ({
@@ -126,6 +149,9 @@ export const completer = (etat: Partial<EtatArbitrage> & Pick<EtatArbitrage, 'sc
   rappelFerme: false,
   priorite: null,
   minuteSupplementaire: false,
+  relais: 0,
+  historique: [],
+  equipes: null,
   ...etat,
 });
 
@@ -211,6 +237,11 @@ function apresTouche(etat: EtatArbitrage, regles: ReglesArbitrage, maintenant: n
   // US-166 CA-2 : dans la minute supplémentaire, la première touche gagne.
   if (etat.minuteSupplementaire && a !== b) {
     return { ...etat, phase: 'fin', fin: { vainqueur: a > b ? 0 : 1, mode: 'minute' } };
+  }
+  // US-167 CA-3 : une équipe atteint le score du relais : le relais suivant (le dernier va jusqu'aux touches du match).
+  const relais = regles.relais?.liste[etat.relais];
+  if (relais && a < regles.touches && b < regles.touches && Math.max(a, b) >= relais.jusqua) {
+    return relaisSuivant(etat, regles);
   }
   if (a >= regles.touches || b >= regles.touches) {
     // Coup double à touches − 1 partout : égalité aux touches du match, départagée par la priorité (US-166).
@@ -311,8 +342,79 @@ export function avancer(etat: EtatArbitrage, regles: ReglesArbitrage, maintenant
   if (etat.minuteSupplementaire && etat.priorite !== null) {
     return { ...arrete, phase: 'fin', fin: { vainqueur: etat.priorite, mode: 'priorite' } };
   }
+  // US-167 CA-3 et CA-4 : à 0, le relais suivant ; au dernier, la fin de la rencontre.
+  if (regles.relais && etat.relais < regles.relais.liste.length - 1) return relaisSuivant(arrete, regles);
   if (etat.periode < regles.periodes) return finDePeriode(arrete, regles, maintenant);
   return finDuTemps(arrete);
+}
+
+/** US-167 CA-3 : le relais suivant : ses tireurs, chrono arrêté et à temps plein, le score cumulé conservé. */
+function relaisSuivant(etat: EtatArbitrage, regles: ReglesArbitrage): EtatArbitrage {
+  return {
+    ...etat,
+    historique: [...etat.historique, [...etat.scores]],
+    relais: etat.relais + 1,
+    resteMs: regles.dureeMs,
+    marcheDepuis: null,
+    sansToucheMs: 0,
+    rappelFerme: false,
+  };
+}
+
+/** US-167 CA-1 : l'équipe (tireur 0 ou 1) qui prend les premiers numéros (choisie, ou tirée au sort par l'appareil). */
+export function choisirPremiere(etat: EtatArbitrage, equipe: IndexTireur): EtatArbitrage {
+  if (etat.phase !== 'preparation' || !etat.equipes) return etat;
+  return { ...etat, equipes: { ...etat.equipes, premiere: equipe } };
+}
+
+/** US-167 CA-2 : monter (−1) ou descendre (+1) un titulaire dans l'ordre de son équipe. */
+export function deplacerTitulaire(etat: EtatArbitrage, equipe: IndexTireur, rang: number, sens: -1 | 1): EtatArbitrage {
+  if (etat.phase !== 'preparation' || !etat.equipes) return etat;
+  const ordre = [...etat.equipes.ordres[equipe]];
+  const cible = rang + sens;
+  if (cible < 0 || cible >= ordre.length || rang < 0 || rang >= ordre.length) return etat;
+  [ordre[rang], ordre[cible]] = [ordre[cible]!, ordre[rang]!];
+  const ordres: [number[], number[]] = [...etat.equipes.ordres];
+  ordres[equipe] = ordre;
+  return { ...etat, equipes: { ...etat.equipes, ordres } };
+}
+
+/** US-167 CA-2 : la rencontre commence (ou reprend après un changement d'ordre), une fois l'alternance fixée. */
+export function commencerRencontre(etat: EtatArbitrage): EtatArbitrage {
+  if (etat.phase !== 'preparation' || etat.equipes?.premiere == null) return etat;
+  return { ...etat, phase: 'combat' };
+}
+
+/** US-167 cas limite : revenir à l'ordre des tireurs en cours de rencontre (chrono arrêté), le score conservé. */
+export function modifierOrdre(etat: EtatArbitrage, maintenant: number): EtatArbitrage {
+  if (etat.phase !== 'combat' || !etat.equipes) return etat;
+  return { ...arreter(etat, maintenant), phase: 'preparation' };
+}
+
+/** US-167 CA-3 : qui tire un relais : pour chaque équipe (tireur 0 et 1), son numéro et l'indice du titulaire. */
+export function tireursDuRelais(
+  etat: EtatArbitrage,
+  regles: ReglesArbitrage,
+  relais = etat.relais,
+): [{ numero: number; titulaire: number }, { numero: number; titulaire: number }] | null {
+  const r = regles.relais?.liste[relais];
+  const equipes = etat.equipes;
+  if (!r || !equipes || equipes.premiere === null || !regles.relais) return null;
+  const taille = regles.relais.taille;
+  const [premiers, seconds] = r.tireurs;
+  const place = (numero: number, equipe: IndexTireur) => ({
+    numero,
+    titulaire: equipes.ordres[equipe][numero <= taille ? numero - 1 : numero - taille - 1] ?? 0,
+  });
+  const premiere = equipes.premiere;
+  const autre: IndexTireur = premiere === 0 ? 1 : 0;
+  const pour: [{ numero: number; titulaire: number }, { numero: number; titulaire: number }] = [
+    place(0, 0),
+    place(0, 0),
+  ];
+  pour[premiere] = place(premiers, premiere);
+  pour[autre] = place(seconds, autre);
+  return pour;
 }
 
 /**

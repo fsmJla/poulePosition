@@ -24,7 +24,7 @@ import { derouleDe, touchesPoulesPermises, type TypeEpreuve } from './epreuve';
 import { etatPoulesVide, matchsDePoule } from './poules';
 import { repartirEnSerpentin } from './repartition';
 import { deciderSaisie, type SaisieScore } from './saisies';
-import { vueSaisie } from './vue-saisie';
+import { titulairesDeLaVue, vueSaisie } from './vue-saisie';
 import { vueDirect } from './vue-direct';
 import { classementFinal, situationDuTableau, structureTableau } from './tableau';
 import { raisonIndisponible, relaisDeRencontre, rencontresDesPoules, rencontresDuTableau } from './impressions';
@@ -439,6 +439,17 @@ describe('saisie smartphone des rencontres (US-152)', () => {
     expect(vue.touches).toBe(45);
     expect(vue.poules[0]!.tireurs.map(({ nom }) => nom)).toEqual(['Équipe p', 'Équipe t', 'Équipe b']);
     expect(vueSaisie(journal('individuelle', ...NEUF).epreuve!).equipes).toBeUndefined();
+  });
+
+  it('US-167 CA-6 : la vue de saisie porte les titulaires de chaque équipe, dans l’ordre (nom et prénom)', () => {
+    const vue = vueSaisie(journal('equipes3', ...base).epreuve!);
+    expect(vue.membres).toHaveLength(3);
+    const p = vue.membres!.find(({ equipeId }) => equipeId === 'p')!;
+    expect(p.titulaires).toHaveLength(3);
+    expect(Object.keys(p.titulaires[0]!)).toEqual(['nom', 'prenom']);
+    expect(titulairesDeLaVue(vue, 'p')).toEqual(p.titulaires);
+    expect(titulairesDeLaVue(vue, 'inconnue')).toBeNull();
+    expect(vueSaisie(journal('individuelle', ...NEUF).epreuve!).membres).toBeUndefined();
   });
 
   it('CA-2 et CA-3 : l’arbitre saisit (égalité par priorité) ; un tireur est refusé', () => {

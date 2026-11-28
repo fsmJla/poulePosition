@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   arreter,
+  choisirPremiere,
+  commencerRencontre,
+  deplacerTitulaire,
+  modifierOrdre,
+  tireursDuRelais,
   annulerPriorite,
   prioriteModifiable,
   tirerPriorite,
@@ -36,7 +41,15 @@ const touches = (etat: EtatArbitrage, regles: ReglesArbitrage, suite: (0 | 1)[])
 
 describe('US-162 mode arbitrage : règles et chrono', () => {
   it('CA-2 : les règles viennent de l’arme, des touches et du temps de la phase', () => {
-    expect(poule).toEqual({ touches: 5, coupDouble: true, dureeMs: 180_000, periodes: 1, reposMs: 0, pauseA: null });
+    expect(poule).toEqual({
+      touches: 5,
+      coupDouble: true,
+      dureeMs: 180_000,
+      periodes: 1,
+      reposMs: 0,
+      pauseA: null,
+      relais: null,
+    });
     expect(tableau.coupDouble).toBe(false);
     expect(nouvelArbitrage(poule)).toEqual({
       scores: [0, 0],
@@ -53,6 +66,9 @@ describe('US-162 mode arbitrage : règles et chrono', () => {
       rappelFerme: false,
       priorite: null,
       minuteSupplementaire: false,
+      relais: 0,
+      historique: [],
+      equipes: null,
     });
   });
 
@@ -323,5 +339,97 @@ describe('US-166 priorité et minute supplémentaire', () => {
     const lance = basculerChrono(e, 0);
     expect(prioriteModifiable(lance)).toBe(false);
     expect(annulerPriorite(nouvelArbitrage(poule))).toEqual(nouvelArbitrage(poule));
+  });
+});
+
+describe('US-167 rencontre par équipes : alternance, ordre et relais', () => {
+  const equipes3 = reglesArbitrage('sabre', 45, { minutes: 3, periodes: 1 }, { equipes: 3 });
+  const pret = () => commencerRencontre(choisirPremiere(nouvelArbitrage(equipes3), 1));
+
+  it('CA-1 : la rencontre commence en préparation ; une fois l’équipe 1-2-3 choisie, elle peut commencer', () => {
+    expect(equipes3.relais?.liste).toHaveLength(9);
+    expect(equipes3.pauseA).toBeNull();
+    const e = nouvelArbitrage(equipes3);
+    expect(e).toMatchObject({
+      phase: 'preparation',
+      equipes: {
+        premiere: null,
+        ordres: [
+          [0, 1, 2],
+          [0, 1, 2],
+        ],
+      },
+    });
+    expect(commencerRencontre(e)).toBe(e);
+    expect(basculerChrono(e, 0)).toBe(e);
+    expect(marquer(e, equipes3, 0, 1, 0)).toBe(e);
+    expect(pret()).toMatchObject({ phase: 'combat', equipes: { premiere: 1 } });
+    expect(choisirPremiere(pret(), 0)).toEqual(pret());
+    expect(choisirPremiere(nouvelArbitrage(poule), 0)).toEqual(nouvelArbitrage(poule));
+  });
+
+  it('CA-2 : l’ordre des titulaires se règle ; chacun reçoit son numéro', () => {
+    let e = choisirPremiere(nouvelArbitrage(equipes3), 0);
+    e = deplacerTitulaire(e, 1, 2, -1);
+    expect(e.equipes?.ordres).toEqual([
+      [0, 1, 2],
+      [0, 2, 1],
+    ]);
+    expect(deplacerTitulaire(e, 1, 0, -1)).toBe(e);
+    expect(deplacerTitulaire(e, 1, 2, 1)).toBe(e);
+    e = commencerRencontre(e);
+    expect(deplacerTitulaire(e, 0, 0, 1)).toBe(e);
+    // Relais 1 : 3 contre 6 : l'équipe 0 (1-2-3) aligne son 3e titulaire, l'équipe 1 (4-5-6) son 3e numéro : l'indice 1.
+    expect(tireursDuRelais(e, equipes3)).toEqual([
+      { numero: 3, titulaire: 2 },
+      { numero: 6, titulaire: 1 },
+    ]);
+    expect(tireursDuRelais(nouvelArbitrage(equipes3), equipes3)).toBeNull();
+  });
+
+  it('CA-3 : à 5 touches, le relais suivant : ses tireurs, chrono arrêté et à temps plein, score cumulé conservé', () => {
+    let e = basculerChrono(pret(), 0);
+    e = marquer(e, equipes3, 0, 1, 10_000);
+    e = touches(e, equipes3, [0, 1, 0, 0, 0]);
+    expect(e).toMatchObject({ relais: 1, scores: [5, 1], historique: [[5, 1]], resteMs: 180_000, marcheDepuis: null });
+    expect(tireursDuRelais(e, equipes3)?.map(({ numero }) => numero)).toEqual([5, 1]);
+    // À 0, le relais suivant aussi, jusqu'au score de son relais.
+    e = avancer(basculerChrono(e, 0), equipes3, 180_000);
+    expect(e).toMatchObject({
+      relais: 2,
+      historique: [
+        [5, 1],
+        [5, 1],
+      ],
+    });
+  });
+
+  it('CA-4 : au dernier relais, la rencontre se termine aux touches ou au temps ; à égalité, la priorité', () => {
+    const dernier = { ...pret(), relais: 8, scores: [44, 40] as [number, number] };
+    expect(marquer(dernier, equipes3, 0, 1, 0)).toMatchObject({ phase: 'fin', fin: { vainqueur: 0, mode: 'touches' } });
+    expect(avancer(basculerChrono(dernier, 0), equipes3, 180_000)).toMatchObject({
+      phase: 'fin',
+      fin: { mode: 'temps' },
+    });
+    const egal = avancer(basculerChrono({ ...dernier, scores: [40, 40] }, 0), equipes3, 180_000);
+    expect(egal.phase).toBe('egalite');
+    expect(tirerPriorite(egal, equipes3, 0)).toMatchObject({ minuteSupplementaire: true, relais: 8 });
+  });
+
+  it('cas limite : une rencontre de poule plus courte s’arrête au total de la formule ; équipes de deux', () => {
+    const courte = reglesArbitrage('epee', 20, { minutes: 3, periodes: 1 }, { equipes: 2 });
+    expect(courte.relais?.liste.map(({ jusqua }) => jusqua)).toEqual([5, 10, 15, 20]);
+    const e = commencerRencontre(choisirPremiere(nouvelArbitrage(courte), 0));
+    expect(tireursDuRelais(e, courte)).toEqual([
+      { numero: 1, titulaire: 0 },
+      { numero: 3, titulaire: 0 },
+    ]);
+  });
+
+  it('cas limite : changer l’ordre en cours de rencontre, le score conservé', () => {
+    const e = modifierOrdre(basculerChrono(touches(pret(), equipes3, [0, 0]), 0), 30_000);
+    expect(e).toMatchObject({ phase: 'preparation', scores: [2, 0], resteMs: 150_000, marcheDepuis: null });
+    expect(commencerRencontre(e).phase).toBe('combat');
+    expect(modifierOrdre(nouvelArbitrage(poule), 0)).toEqual(nouvelArbitrage(poule));
   });
 });

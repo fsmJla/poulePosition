@@ -31,6 +31,7 @@
     type TireurVue,
     type VueSaisie,
     tempsDeLaVue,
+    titulairesDeLaVue,
   } from '@poule-position/domaine';
   import type { Accuse } from '@poule-position/protocole';
   import { textes } from '../lib/textes';
@@ -156,9 +157,22 @@
   let telephone = $state(false);
   $effect(() => suivreTelephone((oui) => (telephone = oui)));
   let enArbitrage = $state(false);
-  const arbitrable = $derived(telephone && !correction && vue.equipes !== true);
+  const arbitrable = $derived(telephone && !correction);
+  // US-167 : par équipes, la rencontre se tire en relais (durée d'un relais, titulaires de la vue).
+  const titulaires = $derived([
+    titulairesDeLaVue(vue, places[0].tireurId ?? ''),
+    titulairesDeLaVue(vue, places[1].tireurId ?? ''),
+  ] as [{ nom: string; prenom: string }[] | null, { nom: string; prenom: string }[] | null]);
   const regles = $derived.by(() => {
     const temps = tempsDeLaVue(vue);
+    if (vue.equipes) {
+      return arbitrage.reglesArbitrage(
+        vue.arme,
+        touches,
+        { minutes: temps.relais, periodes: 1 },
+        { equipes: titulaires[0]?.length === 2 ? 2 : 3 },
+      );
+    }
     return arbitrage.reglesArbitrage(
       vue.arme,
       touches,
@@ -253,6 +267,7 @@
     envoye={etape !== 'saisie'}
     envoyer={envoyerArbitrage}
     retour={quitterArbitrage}
+    {titulaires}
   >
     {#snippet suite()}{@render apresEnvoi()}{/snippet}
   </ModeArbitrage>

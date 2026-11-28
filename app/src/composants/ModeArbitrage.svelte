@@ -49,10 +49,27 @@
     retour: (scores: [number, number]) => void;
     /** Ce que la saisie montre après l'envoi (en attente, enregistré, match suivant). */
     suite: Snippet;
+    /** US-167 : par équipes, les titulaires de chaque équipe (tireurA, tireurB), null s'ils ne sont pas connus. */
+    titulaires?: [Titulaire[] | null, Titulaire[] | null];
   }
 
-  let { titre, sousTitre, table, tireurs, regles, cle, inverse, inverser, envoye, envoyer, retour, suite }: Proprietes =
-    $props();
+  type Titulaire = { nom: string; prenom: string };
+
+  let {
+    titre,
+    sousTitre,
+    table,
+    tireurs,
+    regles,
+    cle,
+    inverse,
+    inverser,
+    envoye,
+    envoyer,
+    retour,
+    suite,
+    titulaires = [null, null],
+  }: Proprietes = $props();
 
   const t = textes.saisie.arbitrage;
   const tm = textes.saisie.match;
@@ -60,7 +77,7 @@
   // svelte-ignore state_referenced_locally
   let etat = $state<arbitrage.EtatArbitrage>(lireArbitrage(cle) ?? arbitrage.nouvelArbitrage(regles));
   let maintenant = $state(Date.now());
-  let feuille = $state<'menu' | 'zero' | 'temps' | 'noir' | 'retirer' | null>(null);
+  let feuille = $state<'menu' | 'zero' | 'temps' | 'noir' | 'retirer' | 'relais' | null>(null);
   /** US-164 : le tireur (et le carton) visé par la feuille « noir » ou « retirer ». */
   let cible = $state<{ tireur: 0 | 1; index: number }>({ tireur: 0, index: 0 });
   let pulse = $state<0 | 1 | 2 | null>(null);
@@ -167,7 +184,9 @@
   // US-166 CA-1 : tirage au sort animé : la lumière passe d'un tireur à l'autre en ralentissant (environ 5 s).
   let eclaire = $state<0 | 1 | null>(null);
   let tirage = $state(false);
-  function tirerAuSort() {
+  function tirerAuSort(
+    fin: (gagnant: 0 | 1) => arbitrage.EtatArbitrage = (g) => arbitrage.tirerPriorite(etat, regles, g),
+  ) {
     if (tirage) return;
     const gagnant = (crypto.getRandomValues(new Uint32Array(1))[0]! % 2) as 0 | 1;
     const delais: number[] = [];
@@ -186,7 +205,7 @@
       if (pas >= delais.length) {
         eclaire = null;
         tirage = false;
-        changer(arbitrage.tirerPriorite(etat, regles, gagnant));
+        changer(fin(gagnant));
         return;
       }
       eclaire = courant;
@@ -195,6 +214,21 @@
     };
     suivant();
   }
+
+  // US-167 : relais par équipes : qui tire, son numéro ; sans les titulaires (vue ancienne), « Tireur n ».
+  const taille = $derived(regles.relais?.taille ?? 3);
+  const nomTitulaire = (equipe: 0 | 1, indice: number) => {
+    const titulaire = titulaires[equipe]?.[indice];
+    return titulaire ? `${titulaire.nom} ${titulaire.prenom}`.trim() : t.tireurNumero(indice + 1);
+  };
+  const nomCourt = (equipe: 0 | 1, indice: number) => titulaires[equipe]?.[indice]?.nom || t.tireurNumero(indice + 1);
+  const enRelais = $derived(arbitrage.tireursDuRelais(etat, regles));
+  const relaisCourant = $derived(regles.relais?.liste[etat.relais] ?? null);
+  const numeros = (equipe: 0 | 1) => {
+    const premiere = etat.equipes?.premiere;
+    if (premiere === null || premiere === undefined) return null;
+    return equipe === premiere ? { de: 1, a: taille } : { de: taille + 1, a: 2 * taille };
+  };
 
   /** US-164 : jaune et rouge tout de suite ; le noir après confirmation. */
   function carton(tireur: 0 | 1, couleur: arbitrage.Carton) {
@@ -259,9 +293,16 @@
     data-tireur={k === 0 ? 'A' : 'B'}
   >
     {#if etat.priorite === k && etat.phase !== 'egalite'}<span class="marque-priorite">{t.priorite}</span>{/if}
-    <div class="nom">
-      {tireur.nom}{#if tireur.prenom}&nbsp;<span>{tireur.prenom}</span>{/if}
-    </div>
+    {#if enRelais}
+      <div class="equipe-nom">{tireur.nom}</div>
+      <div class="nom">
+        <span class="num">{enRelais[k].numero}</span>{nomCourt(k, enRelais[k].titulaire)}
+      </div>
+    {:else}
+      <div class="nom">
+        {tireur.nom}{#if tireur.prenom}&nbsp;<span>{tireur.prenom}</span>{/if}
+      </div>
+    {/if}
     <div class="detail">{t.cote(tireur.detail, cote)}</div>
     <div class="cartons-recus" role="group" aria-label={t.cartonsRecus(tireur.nom)}>
       {#each etat.cartons[k] as recu, i (i)}
@@ -350,9 +391,14 @@
 
 <main class="arbitrage">
   <div class="bande">
-    {#if etat.minuteSupplementaire}
+    {#if regles.relais && etat.phase === 'preparation'}
+      <span class="pastille">{t.relaisA(regles.relais.liste.length, regles.touches)}</span>
+    {:else if etat.minuteSupplementaire}
       <span class="pastille accent">{t.minuteSupplementaire}</span>
       <span class="pastille">{t.premiereTouche}</span>
+    {:else if regles.relais && relaisCourant}
+      <span class="pastille accent">{t.relais(etat.relais + 1, regles.relais.liste.length)}</span>
+      <span class="pastille">{t.jusqua(relaisCourant.jusqua)}</span>
     {:else if regles.periodes > 1}
       <span class="pastille accent">{t.periode(etat.periode, regles.periodes)}</span>
       <span class="pastille">{t.tempsPeriodes(minutes, Math.round(regles.reposMs / 60_000))}</span>
@@ -373,108 +419,180 @@
     </div>
   {/if}
 
-  <div class="duel">
-    {@render cadre(ordreDePiste(inverse)[0] as 0 | 1)}
-    <div class="milieu">
-      <button type="button" class="echange" aria-label={t.inverser} title={t.inverser} onclick={inverser}>
-        <Icone nom="echange" taille={18} />
-      </button>
-      {#if regles.coupDouble}
-        <button
-          type="button"
-          class="double"
-          disabled={!actif || etat.minuteSupplementaire}
-          aria-label={t.coupDoubleAide}
-          title={t.coupDoubleAide}
-          onclick={double}><span>{t.coupDouble}</span></button
-        >
-      {/if}
+  {#if etat.phase === 'preparation' && etat.equipes}
+    {@const prep = etat.equipes}
+    <section class="bloc" aria-labelledby="titre-alternance">
+      <h2 id="titre-alternance">{t.quellePremiere(taille)}</h2>
+      <div class="choix-equipes">
+        {#each [0, 1] as const as k (k)}
+          {@const n = numeros(k)}
+          <button
+            type="button"
+            class:eclaire={eclaire === k}
+            aria-pressed={prep.premiere === k}
+            onclick={() => changer(arbitrage.choisirPremiere(etat, k))}
+            >{tireurs[k].nom}<small>{n ? t.numeros(n.de, n.a) : t.choisir}</small></button
+          >
+        {/each}
+      </div>
+      <button
+        type="button"
+        class="neutre tirer"
+        disabled={tirage}
+        onclick={() => tirerAuSort((g) => arbitrage.choisirPremiere(etat, g))}
+        ><Icone nom="de" />{tirage ? t.tirageEnCours : t.tirerAuSort}</button
+      >
+    </section>
+    {#each [0, 1] as const as k (k)}
+      {@const n = numeros(k)}
+      <section class="bloc" aria-label={t.ordreDe(tireurs[k].nom)}>
+        <h2>
+          {t.ordreDe(tireurs[k].nom)}{#if n}&nbsp;· {t.numeros(n.de, n.a)}{/if}
+        </h2>
+        <ol class="ordre">
+          {#each prep.ordres[k] as indice, rang (indice)}
+            <li>
+              <b>{n ? n.de + rang : '·'}</b>
+              <span>{nomTitulaire(k, indice)}</span>
+              <button
+                type="button"
+                disabled={rang === 0}
+                aria-label={t.monter(nomTitulaire(k, indice))}
+                title={t.monter(nomTitulaire(k, indice))}
+                onclick={() => changer(arbitrage.deplacerTitulaire(etat, k, rang, -1))}><Icone nom="chevron" /></button
+              >
+              <button
+                type="button"
+                class="descendre"
+                disabled={rang === prep.ordres[k].length - 1}
+                aria-label={t.descendre(nomTitulaire(k, indice))}
+                title={t.descendre(nomTitulaire(k, indice))}
+                onclick={() => changer(arbitrage.deplacerTitulaire(etat, k, rang, 1))}><Icone nom="chevron" /></button
+              >
+            </li>
+          {/each}
+        </ol>
+      </section>
+    {/each}
+    <div class="pied">
+      <button type="button" class="neutre" onclick={() => retour(etat.scores)}>{t.retourSaisie}</button>
+      <button
+        type="button"
+        class="principal"
+        disabled={prep.premiere === null}
+        onclick={() => changer(arbitrage.commencerRencontre(etat))}
+        >{etat.scores[0] + etat.scores[1] > 0 ? t.reprendreRencontre : t.commencer}</button
+      >
     </div>
-    {@render cadre(ordreDePiste(inverse)[1] as 0 | 1)}
-  </div>
+  {:else}
+    <div class="duel">
+      {@render cadre(ordreDePiste(inverse)[0] as 0 | 1)}
+      <div class="milieu">
+        <button type="button" class="echange" aria-label={t.inverser} title={t.inverser} onclick={inverser}>
+          <Icone nom="echange" taille={18} />
+        </button>
+        {#if regles.coupDouble}
+          <button
+            type="button"
+            class="double"
+            disabled={!actif || etat.minuteSupplementaire}
+            aria-label={t.coupDoubleAide}
+            title={t.coupDoubleAide}
+            onclick={double}><span>{t.coupDouble}</span></button
+          >
+        {/if}
+      </div>
+      {@render cadre(ordreDePiste(inverse)[1] as 0 | 1)}
+    </div>
 
-  {#if etat.phase === 'combat'}
-    <button
-      type="button"
-      class="chrono"
-      class:tourne={enMarche}
-      class:zero={reste === 0}
-      aria-label={enMarche ? t.chronoEnMarche : t.chronoArrete}
-      onpointerdown={appuyerChrono}
-      onpointerup={relacherChrono}
-      onpointerleave={relacherChrono}
-      onpointercancel={relacherChrono}
-      oncontextmenu={(e) => e.preventDefault()}
-      onclick={toucherChrono}
-    >
-      <span class="etat">{enMarche ? t.allez : t.halte}</span>
-      <span class="temps" role="timer" data-temps
-        >{affiche.principal}{#if affiche.dixiemes}<small>{affiche.dixiemes}</small>{/if}</span
+    {#if etat.phase === 'combat'}
+      <button
+        type="button"
+        class="chrono"
+        class:tourne={enMarche}
+        class:zero={reste === 0}
+        aria-label={enMarche ? t.chronoEnMarche : t.chronoArrete}
+        onpointerdown={appuyerChrono}
+        onpointerup={relacherChrono}
+        onpointerleave={relacherChrono}
+        onpointercancel={relacherChrono}
+        oncontextmenu={(e) => e.preventDefault()}
+        onclick={toucherChrono}
       >
-      {#if !etat.minuteSupplementaire}
-        <span class="sans" class:alerte={sans >= arbitrage.RAPPEL_SANS_TOUCHE_MS} data-sans
-          >{t.sansTouche(minSec(sans))}</span
+        <span class="etat">{enMarche ? t.allez : t.halte}</span>
+        <span class="temps" role="timer" data-temps
+          >{affiche.principal}{#if affiche.dixiemes}<small>{affiche.dixiemes}</small>{/if}</span
         >
-      {/if}
-    </button>
-    <p class="aide">{t.aideChrono}</p>
-  {:else if etat.phase === 'repos'}
-    <button
-      type="button"
-      class="chrono repos"
-      aria-label={etat.reposDepuis !== null ? t.reposSuspendre : t.reposReprendre}
-      onclick={() => changer(arbitrage.basculerRepos(etat, Date.now()))}
-    >
-      <span class="etat">{t.repos(etat.periode + 1)}</span>
-      <span class="temps" role="timer" data-repos
-        >{afficheRepos.principal}{#if afficheRepos.dixiemes}<small>{afficheRepos.dixiemes}</small>{/if}</span
-      >
-      <span class="etat">{etat.reposDepuis !== null ? t.reposSuspendre : t.reposSuspendu}</span>
-    </button>
-    <button type="button" class="neutre passer" onclick={() => changer(arbitrage.passerRepos(etat, regles))}
-      >{t.passerRepos}</button
-    >
-  {:else if etat.phase === 'egalite'}
-    <div class="carte-fin" role="status">
-      <strong>{t.egalite(etat.scores[0], etat.scores[1])}</strong>
-      <span>{t.egaliteAide}</span>
-    </div>
-    {#if !envoye}
-      <button type="button" class="principal tirer" disabled={tirage} onclick={tirerAuSort}>
-        <Icone nom="de" />{tirage ? t.tirageEnCours : t.tirerPriorite}
+        {#if !etat.minuteSupplementaire}
+          <span class="sans" class:alerte={sans >= arbitrage.RAPPEL_SANS_TOUCHE_MS} data-sans
+            >{t.sansTouche(minSec(sans))}</span
+          >
+        {/if}
       </button>
+      <p class="aide">{t.aideChrono}</p>
+    {:else if etat.phase === 'repos'}
+      <button
+        type="button"
+        class="chrono repos"
+        aria-label={etat.reposDepuis !== null ? t.reposSuspendre : t.reposReprendre}
+        onclick={() => changer(arbitrage.basculerRepos(etat, Date.now()))}
+      >
+        <span class="etat">{t.repos(etat.periode + 1)}</span>
+        <span class="temps" role="timer" data-repos
+          >{afficheRepos.principal}{#if afficheRepos.dixiemes}<small>{afficheRepos.dixiemes}</small>{/if}</span
+        >
+        <span class="etat">{etat.reposDepuis !== null ? t.reposSuspendre : t.reposSuspendu}</span>
+      </button>
+      <button type="button" class="neutre passer" onclick={() => changer(arbitrage.passerRepos(etat, regles))}
+        >{t.passerRepos}</button
+      >
+    {:else if etat.phase === 'egalite'}
+      <div class="carte-fin" role="status">
+        <strong>{t.egalite(etat.scores[0], etat.scores[1])}</strong>
+        <span>{t.egaliteAide}</span>
+      </div>
+      {#if !envoye}
+        <button type="button" class="principal tirer" disabled={tirage} onclick={() => tirerAuSort()}>
+          <Icone nom="de" />{tirage ? t.tirageEnCours : t.tirerPriorite}
+        </button>
+      {/if}
+    {:else}
+      <div class="carte-fin" role="status">
+        <span>{t.termine}</span>
+        <strong>{finTexte}</strong>
+      </div>
     {/if}
-  {:else}
-    <div class="carte-fin" role="status">
-      <span>{t.termine}</span>
-      <strong>{finTexte}</strong>
-    </div>
-  {/if}
 
-  {#if envoye}
-    {@render suite()}
-  {:else if etat.fin?.mode === 'exclusion'}
-    <p class="note">{t.exclusionAide}</p>
-    <div class="pied">
-      <button type="button" class="neutre" onclick={() => retour(etat.scores)}>{t.retourSaisie}</button>
-    </div>
-  {:else if etat.phase === 'fin'}
-    <div class="pied">
-      <button type="button" class="neutre" onclick={() => changer(arbitrage.reprendre(etat, regles))}
-        >{t.reprendre}</button
-      >
-      <button type="button" class="principal" disabled={!table} onclick={envoyerScore}>{t.envoyer}</button>
-    </div>
-    {#if !table}<p class="note">{tm.suspendue}</p>{/if}
-  {:else}
-    <div class="pied">
-      <button type="button" class="neutre" onclick={() => retour(etat.scores)}>{t.retourSaisie}</button>
-      {#if etat.phase === 'egalite'}
+    {#if envoye}
+      {@render suite()}
+    {:else if etat.fin?.mode === 'exclusion'}
+      <p class="note">{t.exclusionAide}</p>
+      <div class="pied">
+        <button type="button" class="neutre" onclick={() => retour(etat.scores)}>{t.retourSaisie}</button>
+      </div>
+    {:else if etat.phase === 'fin'}
+      <div class="pied">
         <button type="button" class="neutre" onclick={() => changer(arbitrage.reprendre(etat, regles))}
           >{t.reprendre}</button
         >
-      {/if}
-    </div>
+        <button type="button" class="principal" disabled={!table} onclick={envoyerScore}>{t.envoyer}</button>
+      </div>
+      {#if !table}<p class="note">{tm.suspendue}</p>{/if}
+    {:else}
+      <div class="pied">
+        <button type="button" class="neutre" onclick={() => retour(etat.scores)}>{t.retourSaisie}</button>
+        {#if etat.phase === 'egalite'}
+          <button type="button" class="neutre" onclick={() => changer(arbitrage.reprendre(etat, regles))}
+            >{t.reprendre}</button
+          >
+        {/if}
+        {#if regles.relais}
+          <button type="button" class="neutre avec-icone" onclick={() => (feuille = 'relais')}
+            ><Icone nom="liste" />{t.listeRelais}</button
+          >
+        {/if}
+      </div>
+    {/if}
   {/if}
 
   {#if feuille}
@@ -492,6 +610,15 @@
         {:else if feuille === 'menu'}
           <h2 id="titre-feuille-arbitrage">{t.autresActions}</h2>
           <div class="menu">
+            {#if etat.equipes && etat.phase === 'combat'}
+              <button
+                type="button"
+                onclick={() => {
+                  changer(arbitrage.modifierOrdre(etat, Date.now()));
+                  feuille = null;
+                }}>{t.modifierOrdre}</button
+              >
+            {/if}
             {#if arbitrage.prioriteModifiable(etat)}
               <button
                 type="button"
@@ -541,6 +668,36 @@
               }}>{t.retirer}</button
             >
           </div>
+        {:else if feuille === 'relais' && regles.relais}
+          <h2 id="titre-feuille-arbitrage">{t.listeRelais}</h2>
+          <div class="defile">
+            <table class="table-relais">
+              <thead>
+                <tr
+                  ><th scope="col">#</th><th scope="col">{t.tireurs}</th><th scope="col">{t.jusquaCourt}</th><th
+                    scope="col">{t.score}</th
+                  ></tr
+                >
+              </thead>
+              <tbody>
+                {#each regles.relais.liste as r, i (i)}
+                  {@const qui = arbitrage.tireursDuRelais(etat, regles, i)}
+                  {@const fin = etat.historique[i] ?? (i === etat.relais ? etat.scores : null)}
+                  <tr class:courant={i === etat.relais} class:futur={i > etat.relais}>
+                    <td>{r.numero}</td>
+                    <td
+                      >{qui
+                        ? `${qui[0].numero} ${nomCourt(0, qui[0].titulaire)} – ${qui[1].numero} ${nomCourt(1, qui[1].titulaire)}`
+                        : `${r.tireurs[0]} – ${r.tireurs[1]}`}</td
+                    >
+                    <td>{r.jusqua}</td>
+                    <td>{fin ? `${fin[0]}–${fin[1]}` : ''}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+          <button type="button" class="principal" onclick={() => (feuille = null)}>{t.fermer}</button>
         {:else}
           <h2 id="titre-feuille-arbitrage">{t.nouveauMatch}</h2>
           <p>{t.nouveauMatchConfirmer}</p>
@@ -880,6 +1037,157 @@
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+  }
+
+  .equipe-nom {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--texte-discret);
+  }
+
+  .num {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 4px;
+    border-radius: 999px;
+    background: var(--c);
+    color: var(--sur-cote);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .bloc {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--bordure);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+
+  .bloc h2 {
+    margin: 0;
+    font-family: var(--police-texte);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--texte-discret);
+  }
+
+  .choix-equipes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .choix-equipes button {
+    min-height: 54px;
+    padding: 6px;
+    border: 2px solid var(--bordure-champ);
+    border-radius: var(--rayon);
+    background: var(--surface);
+    color: var(--texte);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      box-shadow 0.15s,
+      transform 0.15s;
+  }
+
+  .choix-equipes button small {
+    display: block;
+    font-weight: 500;
+    font-size: 0.75rem;
+    color: var(--texte-discret);
+  }
+
+  .choix-equipes button[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent-teinte);
+  }
+
+  .choix-equipes button.eclaire {
+    box-shadow: 0 0 0 4px var(--palette-tiffany);
+    transform: scale(1.03);
+  }
+
+  .ordre {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ordre li {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 44px 44px;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 2px 2px 8px;
+    border-radius: var(--rayon);
+    background: var(--surface-2);
+  }
+
+  .ordre b {
+    font-family: var(--police-titre);
+    font-size: 1.125rem;
+    color: var(--accent);
+  }
+
+  .ordre button {
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--texte);
+    cursor: pointer;
+    transform: rotate(-90deg);
+  }
+
+  .ordre button.descendre {
+    transform: rotate(90deg);
+  }
+
+  .avec-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .defile {
+    max-height: 60vh;
+    overflow: auto;
+  }
+
+  .table-relais {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .table-relais th,
+  .table-relais td {
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--bordure);
+    text-align: left;
+  }
+
+  .table-relais tr.courant {
+    background: var(--accent-teinte);
+    font-weight: 700;
+  }
+
+  .table-relais tr.futur {
+    color: var(--texte-discret);
   }
 
   .chrono.repos {
