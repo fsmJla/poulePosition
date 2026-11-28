@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F13 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-132, US-134, US-030, US-084
-- **Branche / PR :** `us/US-160-ecran-geant-accueil`
+- **Branche / PR :** `us/US-160-ecran-geant-accueil` (#190)
 
 ## Récit
 
@@ -101,3 +101,4 @@ sauté. Testé : unitaires (calcul de la vue et du compte à rebours sans résea
 | Date | Événement |
 |---|---|
 | 2026-11-28 | Demandée par l'utilisateur ; maquette animée validée ; implémentée et passée en revue. |
+| 2026-11-28 | Recette OK sur la preview (séquences par épreuve, jauges, nom long, classement en tableau) ; mergée dans `dev`. |
