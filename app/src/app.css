@@ -94,6 +94,11 @@
   --police-titre: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
   --police-texte: 'Figtree', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   --rayon: 10px;
+  /** US-164 : couleurs des cartons de l'arbitre (les mêmes dans les deux thèmes, comme les cartons réels). */
+  --carton-jaune: #e9b824;
+  --carton-rouge: #c8312a;
+  --carton-noir: #1b1b1b;
+  --carton-bord: rgb(0 0 0 / 0.25);
 
   color-scheme: light dark;
   font-family: var(--police-texte);

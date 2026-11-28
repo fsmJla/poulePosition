@@ -38,7 +38,7 @@ export function lireArbitrage(cle: string, stockage: Storage | null = stockageLo
   try {
     const brut: unknown = JSON.parse(stockage?.getItem(PREFIXE + cle) ?? 'null');
     if (!lisible(brut)) return null;
-    return arbitrage.arreter(brut.etat, brut.sauveA);
+    return arbitrage.arreter(arbitrage.completer(brut.etat), brut.sauveA);
   } catch {
     return null;
   }

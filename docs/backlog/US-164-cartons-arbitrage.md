@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F8 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-162
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-164-cartons-arbitrage`
 
 ## Récit
 
@@ -56,6 +56,7 @@ Sans objet au-delà d'US-162. Testé : unitaires (effets des cartons).
 - **Simplifié** : jaune, rouge, noir ; pas de groupes d'infractions ni de cartons « P » (la non-combativité reste un
   rappel, US-165).
 - **Équipes** : les cartons valent pour la rencontre (US-167).
+- **Exclusion** (écart à CA-3, constaté à l’implémentation) : le smartphone ne sait pas déclarer un retrait (« Abandon, forfait, exclusion » est sur le PC pilote, US-113). Le carton noir arrête donc l’arbitrage avec « Exclusion de X » et demande de la déclarer à la table ; aucun score n’est envoyé.
 
 ## Questions bloquantes
 
@@ -71,3 +72,4 @@ Sans objet au-delà d'US-162. Testé : unitaires (effets des cartons).
 |---|---|
 | 2026-11-28 | Créée (mode arbitrage demandé par l'utilisateur). |
 | 2026-11-28 | Maquette « Mode arbitrage » (planches 44 à 51) validée. |
+| 2026-11-28 | Implémentée (`donnerCarton`, `retirerCarton`, cartons reçus et à donner, confirmation du noir) ; en revue. |
