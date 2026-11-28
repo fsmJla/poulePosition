@@ -12,6 +12,10 @@ export interface ReglesArbitrage {
   /** Durée d'une période (ou d'un match de poule), en millisecondes. */
   dureeMs: number;
   periodes: number;
+  /** US-163 : repos entre deux périodes, en millisecondes (0 : la période suivante commence aussitôt). */
+  reposMs: number;
+  /** US-163 CA-3 : au sabre en 15 touches au tableau, la première période s'arrête à 8 touches ; sinon null. */
+  pauseA: number | null;
 }
 
 export type IndexTireur = 0 | 1;
@@ -24,7 +28,7 @@ export interface FinArbitrage {
   mode: ModeFin;
 }
 
-export type PhaseArbitrage = 'combat' | 'egalite' | 'fin';
+export type PhaseArbitrage = 'combat' | 'repos' | 'egalite' | 'fin';
 
 export interface EtatArbitrage {
   scores: [number, number];
@@ -35,31 +39,76 @@ export interface EtatArbitrage {
   marcheDepuis: number | null;
   phase: PhaseArbitrage;
   fin: FinArbitrage | null;
+  /** US-163 : temps restant du repos, arrêté à `reposDepuis` s'il s'écoule. */
+  reposResteMs: number;
+  reposDepuis: number | null;
+  /** US-163 CA-3 : la pause à 8 touches du sabre a déjà eu lieu. */
+  pauseFaite: boolean;
 }
 
-/** US-162 CA-2 : les règles d'un match, d'après l'arme, ses touches et le temps de sa phase (minutes, US-161). */
+export interface TempsDuMatch {
+  /** Durée d'une période, en minutes (US-161). */
+  minutes: number;
+  periodes: number;
+  /** Repos entre les périodes, en minutes (US-161) ; 0 par défaut. */
+  repos?: number;
+}
+
+/**
+ * US-162 CA-2 : les règles d'un match, d'après l'arme, ses touches et le temps de sa phase (minutes, US-161). US-163 :
+ * `tableau` active la pause à 8 touches du sabre en 15 touches.
+ */
 export function reglesArbitrage(
   arme: Arme,
   touches: number,
-  temps: { minutes: number; periodes: number },
+  temps: TempsDuMatch,
+  phase: { tableau?: boolean } = {},
 ): ReglesArbitrage {
-  return { touches, coupDouble: arme === 'epee', dureeMs: temps.minutes * 60_000, periodes: temps.periodes };
+  return {
+    touches,
+    coupDouble: arme === 'epee',
+    dureeMs: temps.minutes * 60_000,
+    periodes: temps.periodes,
+    reposMs: (temps.repos ?? 0) * 60_000,
+    pauseA: arme === 'sabre' && phase.tableau === true && touches === 15 && temps.periodes > 1 ? 8 : null,
+  };
 }
 
 export function nouvelArbitrage(regles: ReglesArbitrage): EtatArbitrage {
-  return { scores: [0, 0], periode: 1, resteMs: regles.dureeMs, marcheDepuis: null, phase: 'combat', fin: null };
+  return {
+    scores: [0, 0],
+    periode: 1,
+    resteMs: regles.dureeMs,
+    marcheDepuis: null,
+    phase: 'combat',
+    fin: null,
+    reposResteMs: 0,
+    reposDepuis: null,
+    pauseFaite: false,
+  };
 }
+
+const restant = (reste: number, depuis: number | null, maintenant: number) =>
+  depuis === null ? reste : Math.max(0, reste - Math.max(0, maintenant - depuis));
 
 /** US-162 CA-4 : temps restant de la période à `maintenant`. */
-export function tempsRestant(etat: EtatArbitrage, maintenant: number): number {
-  if (etat.marcheDepuis === null) return etat.resteMs;
-  return Math.max(0, etat.resteMs - Math.max(0, maintenant - etat.marcheDepuis));
-}
+export const tempsRestant = (etat: EtatArbitrage, maintenant: number): number =>
+  restant(etat.resteMs, etat.marcheDepuis, maintenant);
 
-/** « Halte » : le chrono s'arrête, le temps écoulé est retenu. */
+/** US-163 CA-2 : temps restant du repos à `maintenant`. */
+export const reposRestant = (etat: EtatArbitrage, maintenant: number): number =>
+  restant(etat.reposResteMs, etat.reposDepuis, maintenant);
+
+/** « Halte » : le chrono (et le repos) s'arrêtent, le temps écoulé est retenu. */
 export function arreter(etat: EtatArbitrage, maintenant: number): EtatArbitrage {
-  if (etat.marcheDepuis === null) return etat;
-  return { ...etat, resteMs: tempsRestant(etat, maintenant), marcheDepuis: null };
+  if (etat.marcheDepuis === null && etat.reposDepuis === null) return etat;
+  return {
+    ...etat,
+    resteMs: tempsRestant(etat, maintenant),
+    marcheDepuis: null,
+    reposResteMs: reposRestant(etat, maintenant),
+    reposDepuis: null,
+  };
 }
 
 /** US-162 CA-4 : toucher le chrono le lance (« Allez ») ou l'arrête (« Halte »). */
@@ -74,13 +123,39 @@ export function corrigerTemps(etat: EtatArbitrage, regles: ReglesArbitrage, rest
   return { ...etat, marcheDepuis: null, resteMs: Math.min(regles.dureeMs, Math.max(0, Math.round(resteMs))) };
 }
 
-/** Fin du match si un tireur a atteint les touches. */
-function apresTouche(etat: EtatArbitrage, regles: ReglesArbitrage): EtatArbitrage {
+/** US-163 CA-2 : la période suivante, à temps plein, chrono arrêté. */
+function periodeSuivante(etat: EtatArbitrage, regles: ReglesArbitrage): EtatArbitrage {
+  return {
+    ...etat,
+    phase: 'combat',
+    periode: etat.periode + 1,
+    resteMs: regles.dureeMs,
+    marcheDepuis: null,
+    reposResteMs: 0,
+    reposDepuis: null,
+  };
+}
+
+/** US-163 CA-2 : fin d'une période qui n'est pas la dernière : le repos commence (et s'écoule), ou la suivante. */
+function finDePeriode(etat: EtatArbitrage, regles: ReglesArbitrage, maintenant: number): EtatArbitrage {
+  const arrete = { ...etat, marcheDepuis: null };
+  if (regles.reposMs <= 0) return periodeSuivante(arrete, regles);
+  return { ...arrete, phase: 'repos', reposResteMs: regles.reposMs, reposDepuis: maintenant };
+}
+
+/** Fin du match si un tireur a atteint les touches ; US-163 CA-3 : pause à 8 touches au sabre. */
+function apresTouche(etat: EtatArbitrage, regles: ReglesArbitrage, maintenant: number): EtatArbitrage {
   const [a, b] = etat.scores;
-  if (a < regles.touches && b < regles.touches) return etat;
-  // Coup double à touches − 1 partout : égalité aux touches du match, départagée par la priorité (US-166).
-  if (a === b) return { ...etat, phase: 'egalite' };
-  return { ...etat, phase: 'fin', fin: { vainqueur: a > b ? 0 : 1, mode: 'touches' } };
+  if (a >= regles.touches || b >= regles.touches) {
+    // Coup double à touches − 1 partout : égalité aux touches du match, départagée par la priorité (US-166).
+    if (a === b) return { ...etat, phase: 'egalite' };
+    return { ...etat, phase: 'fin', fin: { vainqueur: a > b ? 0 : 1, mode: 'touches' } };
+  }
+  const pause = regles.pauseA;
+  if (pause !== null && !etat.pauseFaite && etat.periode === 1 && Math.max(a, b) >= pause) {
+    return finDePeriode({ ...etat, pauseFaite: true }, regles, maintenant);
+  }
+  return etat;
 }
 
 /** US-162 CA-3 : +1 ou −1 pour un tireur (jamais sous 0, jamais au-delà des touches) ; « Halte ». */
@@ -95,7 +170,8 @@ export function marquer(
   const scores: [number, number] = [...etat.scores];
   scores[tireur] = Math.min(regles.touches, Math.max(0, scores[tireur] + delta));
   if (scores[tireur] === etat.scores[tireur]) return etat;
-  return apresTouche({ ...arreter(etat, maintenant), scores }, regles);
+  const arrete = { ...arreter(etat, maintenant), scores };
+  return delta > 0 ? apresTouche(arrete, regles, maintenant) : arrete;
 }
 
 /** US-162 CA-5 : coup double (épée) : une touche à chacun. */
@@ -103,7 +179,7 @@ export function coupDouble(etat: EtatArbitrage, regles: ReglesArbitrage, mainten
   if (!regles.coupDouble || etat.phase !== 'combat') return etat;
   const [a, b] = etat.scores;
   const scores: [number, number] = [Math.min(regles.touches, a + 1), Math.min(regles.touches, b + 1)];
-  return apresTouche({ ...arreter(etat, maintenant), scores }, regles);
+  return apresTouche({ ...arreter(etat, maintenant), scores }, regles, maintenant);
 }
 
 /** Le temps de la dernière période est écoulé : victoire au temps, ou égalité. */
@@ -114,26 +190,54 @@ function finDuTemps(etat: EtatArbitrage): EtatArbitrage {
 }
 
 /**
- * US-162 CA-4 : fait avancer le temps jusqu'à `maintenant`. À 0, le chrono s'arrête ; la période suivante commence
- * (temps plein, chrono arrêté) ou, à la dernière, le match se termine au temps.
+ * US-162 CA-4 et US-163 : fait avancer le temps jusqu'à `maintenant`. À 0, le chrono s'arrête ; le repos commence (ou
+ * la période suivante), ou, à la dernière, le match se termine au temps. À la fin du repos, la période suivante.
  */
 export function avancer(etat: EtatArbitrage, regles: ReglesArbitrage, maintenant: number): EtatArbitrage {
+  if (etat.phase === 'repos') {
+    if (etat.reposDepuis === null || reposRestant(etat, maintenant) > 0) return etat;
+    return periodeSuivante(etat, regles);
+  }
   if (etat.phase !== 'combat' || etat.marcheDepuis === null || tempsRestant(etat, maintenant) > 0) return etat;
   const arrete = { ...etat, resteMs: 0, marcheDepuis: null };
-  if (etat.periode < regles.periodes) return { ...arrete, periode: etat.periode + 1, resteMs: regles.dureeMs };
+  if (etat.periode < regles.periodes) return finDePeriode(arrete, regles, maintenant);
   return finDuTemps(arrete);
 }
 
-/** Vrai si le temps vient d'arriver à 0 entre deux états (pour vibrer et sonner). */
+/** Vrai si le temps (d'une période ou du repos) vient d'arriver à 0 entre deux états : vibrer et sonner. */
 export const tempsEcoule = (avant: EtatArbitrage, apres: EtatArbitrage): boolean =>
-  avant.marcheDepuis !== null &&
-  apres.marcheDepuis === null &&
-  avant.phase === 'combat' &&
-  avant.scores === apres.scores;
+  apres !== avant &&
+  ((avant.phase === 'combat' && avant.marcheDepuis !== null && avant.scores === apres.scores) ||
+    (avant.phase === 'repos' && apres.phase === 'combat'));
+
+/** US-163 CA-2 : suspendre ou relancer le repos. */
+export function basculerRepos(etat: EtatArbitrage, maintenant: number): EtatArbitrage {
+  if (etat.phase !== 'repos') return etat;
+  if (etat.reposDepuis !== null) return { ...etat, reposResteMs: reposRestant(etat, maintenant), reposDepuis: null };
+  return { ...etat, reposDepuis: maintenant };
+}
+
+/** US-163 CA-2 : passer le repos. */
+export const passerRepos = (etat: EtatArbitrage, regles: ReglesArbitrage): EtatArbitrage =>
+  etat.phase === 'repos' ? periodeSuivante(etat, regles) : etat;
+
+/** US-163 cas limite : revenir à la période précédente (erreur de l'arbitre), temps à corriger, chrono arrêté. */
+export function periodePrecedente(etat: EtatArbitrage): EtatArbitrage {
+  if (etat.periode <= 1 || (etat.phase !== 'combat' && etat.phase !== 'repos')) return etat;
+  return {
+    ...etat,
+    phase: 'combat',
+    periode: etat.periode - 1,
+    resteMs: 0,
+    marcheDepuis: null,
+    reposResteMs: 0,
+    reposDepuis: null,
+  };
+}
 
 /** US-162 CA-6 : « Reprendre » : retour au combat pour corriger avant l'envoi (une touche de moins au vainqueur s'il avait les touches). */
 export function reprendre(etat: EtatArbitrage, regles: ReglesArbitrage): EtatArbitrage {
-  if (etat.phase === 'combat') return etat;
+  if (etat.phase === 'combat' || etat.phase === 'repos') return etat;
   const scores: [number, number] = [...etat.scores];
   if (etat.fin?.mode === 'touches') scores[etat.fin.vainqueur] = Math.max(0, scores[etat.fin.vainqueur] - 1);
   else if (etat.phase === 'egalite' && scores[0] === regles.touches) {

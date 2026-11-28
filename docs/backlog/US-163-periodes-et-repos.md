@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F8 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-162
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-163-periodes-et-repos`
 
 ## Récit
 
@@ -69,3 +69,4 @@ Sans objet au-delà d'US-162 : tout se passe sur le téléphone. Testé : unitai
 |---|---|
 | 2026-11-28 | Créée (mode arbitrage demandé par l'utilisateur). |
 | 2026-11-28 | Maquette « Mode arbitrage » (planches 44 à 51) validée. |
+| 2026-11-28 | Implémentée (phase `repos` d'`arbitrage.ts`, bandeau des périodes, repos suspendable, pause à 8 touches au sabre, « Revenir à la période précédente ») ; en revue. |

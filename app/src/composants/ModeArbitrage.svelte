@@ -58,10 +58,12 @@
   // svelte-ignore state_referenced_locally
   let etat = $state<arbitrage.EtatArbitrage>(lireArbitrage(cle) ?? arbitrage.nouvelArbitrage(regles));
   let maintenant = $state(Date.now());
-  let feuille = $state<'menu' | 'temps' | null>(null);
+  let feuille = $state<'menu' | 'zero' | 'temps' | null>(null);
   let pulse = $state<0 | 1 | 2 | null>(null);
 
   const reste = $derived(arbitrage.tempsRestant(etat, maintenant));
+  /** US-163 : le repos entre deux périodes. */
+  const repos = $derived(arbitrage.reposRestant(etat, maintenant));
   const enMarche = $derived(etat.marcheDepuis !== null);
   const actif = $derived(etat.phase === 'combat' && !envoye);
 
@@ -159,6 +161,7 @@
     return { principal: `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`, dixiemes: null };
   }
   const affiche = $derived(formater(reste));
+  const afficheRepos = $derived(formater(repos));
   const minutes = $derived(Math.round(regles.dureeMs / 60_000));
 </script>
 
@@ -235,7 +238,12 @@
 
 <main class="arbitrage">
   <div class="bande">
-    <span class="pastille">{t.touchesTemps(regles.touches, minutes)}</span>
+    {#if regles.periodes > 1}
+      <span class="pastille accent">{t.periode(etat.periode, regles.periodes)}</span>
+      <span class="pastille">{t.tempsPeriodes(minutes, Math.round(regles.reposMs / 60_000))}</span>
+    {:else}
+      <span class="pastille">{t.touchesTemps(regles.touches, minutes)}</span>
+    {/if}
   </div>
 
   <div class="duel">
@@ -278,6 +286,22 @@
       >
     </button>
     <p class="aide">{t.aideChrono}</p>
+  {:else if etat.phase === 'repos'}
+    <button
+      type="button"
+      class="chrono repos"
+      aria-label={etat.reposDepuis !== null ? t.reposSuspendre : t.reposReprendre}
+      onclick={() => changer(arbitrage.basculerRepos(etat, Date.now()))}
+    >
+      <span class="etat">{t.repos(etat.periode + 1)}</span>
+      <span class="temps" role="timer" data-repos
+        >{afficheRepos.principal}{#if afficheRepos.dixiemes}<small>{afficheRepos.dixiemes}</small>{/if}</span
+      >
+      <span class="etat">{etat.reposDepuis !== null ? t.reposSuspendre : t.reposSuspendu}</span>
+    </button>
+    <button type="button" class="neutre passer" onclick={() => changer(arbitrage.passerRepos(etat, regles))}
+      >{t.passerRepos}</button
+    >
   {:else if etat.phase === 'egalite'}
     <div class="carte-fin" role="status">
       <strong>{t.egalite(etat.scores[0], etat.scores[1])}</strong>
@@ -323,8 +347,23 @@
             {/each}
           </div>
           <button type="button" class="principal" onclick={() => (feuille = null)}>{t.valider}</button>
-        {:else}
+        {:else if feuille === 'menu'}
           <h2 id="titre-feuille-arbitrage">{t.autresActions}</h2>
+          <div class="menu">
+            {#if etat.periode > 1 && (etat.phase === 'combat' || etat.phase === 'repos')}
+              <button
+                type="button"
+                onclick={() => {
+                  changer(arbitrage.periodePrecedente(etat));
+                  feuille = null;
+                }}>{t.periodePrecedente}</button
+              >
+            {/if}
+            <button type="button" onclick={() => (feuille = 'zero')}>{t.nouveauMatch}</button>
+            <button type="button" onclick={() => (feuille = null)}>{t.fermer}</button>
+          </div>
+        {:else}
+          <h2 id="titre-feuille-arbitrage">{t.nouveauMatch}</h2>
           <p>{t.nouveauMatchConfirmer}</p>
           <div class="pas">
             <button type="button" onclick={() => (feuille = null)}>{t.annuler}</button>
@@ -571,6 +610,41 @@
     background: var(--accent-fond);
     color: var(--sur-accent);
     box-shadow: none;
+  }
+
+  .chrono.repos {
+    background: var(--etat-attente-fond);
+    box-shadow: inset 0 0 0 2px var(--etat-attente-bordure);
+    color: var(--sur-etat-attente-fond);
+  }
+
+  .passer {
+    height: 48px;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pastille.accent {
+    background: var(--accent-teinte);
+    color: var(--accent);
+  }
+
+  .menu {
+    display: grid;
+    gap: 8px;
+  }
+
+  .menu button {
+    min-height: 48px;
+    border: 1px solid var(--bordure-champ);
+    border-radius: var(--rayon);
+    background: var(--surface);
+    color: var(--texte);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
   }
 
   .chrono.zero {

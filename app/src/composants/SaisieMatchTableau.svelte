@@ -159,7 +159,12 @@
   const arbitrable = $derived(telephone && !correction && vue.equipes !== true);
   const regles = $derived.by(() => {
     const temps = tempsDeLaVue(vue);
-    return arbitrage.reglesArbitrage(vue.arme, touches, { minutes: temps.periode, periodes: temps.periodes });
+    return arbitrage.reglesArbitrage(
+      vue.arme,
+      touches,
+      { minutes: temps.periode, periodes: temps.periodes, repos: temps.repos },
+      { tableau: true },
+    );
   });
   /** US-162 CA-7 : la saisie reprend le score de l'arbitrage. */
   function quitterArbitrage([a, b]: [number, number]) {
