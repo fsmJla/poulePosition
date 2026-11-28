@@ -97,6 +97,10 @@ export const textes = {
       retirerRouge: 'La touche qu’il avait donnée à l’adversaire est retirée.',
       retirerAutre: 'Il n’avait pas d’effet sur le score.',
       retirer: 'Retirer',
+      /** US-165 : non-combativité (simple rappel, l'arbitre décide). */
+      sansTouche: (temps: string) => `Sans touche ${temps}`,
+      rappelSansTouche: '1 min sans touche : non-combativité ?',
+      fermerRappel: 'Fermer le rappel',
       allez: 'Allez',
       halte: 'Halte',
       chronoEnMarche: 'Chrono en marche : toucher pour « Halte »',

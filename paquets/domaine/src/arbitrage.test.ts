@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   arreter,
+  fermerRappel,
+  rappelSansTouche,
+  sansTouche,
   completer,
   donnerCarton,
   retirerCarton,
@@ -43,6 +46,8 @@ describe('US-162 mode arbitrage : règles et chrono', () => {
       reposDepuis: null,
       pauseFaite: false,
       cartons: [[], []],
+      sansToucheMs: 0,
+      rappelFerme: false,
     });
   });
 
@@ -232,5 +237,40 @@ describe('US-164 cartons', () => {
 
   it('un état gardé par une version plus ancienne reçoit les champs ajoutés', () => {
     expect(completer({ scores: [1, 2], resteMs: 5 })).toMatchObject({ scores: [1, 2], resteMs: 5, cartons: [[], []] });
+  });
+});
+
+describe('US-165 rappel d’une minute sans touche', () => {
+  it('CA-0 : le compteur suit le temps de match écoulé depuis la dernière touche (chrono en marche seulement)', () => {
+    let e = basculerChrono(nouvelArbitrage(poule), 0);
+    expect(sansTouche(e, 42_000)).toBe(42_000);
+    e = arreter(e, 42_000);
+    expect(sansTouche(e, 999_000)).toBe(42_000);
+    e = basculerChrono(e, 100_000);
+    expect(sansTouche(e, 110_000)).toBe(52_000);
+  });
+
+  it('CA-1 : à 1 min, le rappel ; rien d’autre ne change', () => {
+    const e = basculerChrono(nouvelArbitrage(poule), 0);
+    expect(rappelSansTouche(e, 59_999)).toBe(false);
+    expect(rappelSansTouche(e, 60_000)).toBe(true);
+    const arrete = arreter(e, 61_000);
+    expect(arrete).toMatchObject({ phase: 'combat', scores: [0, 0], cartons: [[], []] });
+    expect(rappelSansTouche(arrete, 0)).toBe(true);
+  });
+
+  it('CA-2 : une touche, un coup double, un rouge ou une nouvelle période remettent à zéro ; on peut fermer le rappel', () => {
+    const long = arreter(basculerChrono(nouvelArbitrage(poule), 0), 70_000);
+    expect(sansTouche(marquer(long, poule, 0, 1, 0), 0)).toBe(0);
+    expect(sansTouche(marquer(marquer(long, poule, 0, 1, 0), poule, 0, -1, 0), 0)).toBe(0);
+    expect(sansTouche(coupDouble(long, poule, 0), 0)).toBe(0);
+    expect(sansTouche(donnerCarton(long, poule, 0, 'rouge', 0), 0)).toBe(0);
+    expect(sansTouche(donnerCarton(long, poule, 0, 'jaune', 0), 0)).toBe(70_000);
+    const ferme = fermerRappel(long);
+    expect(rappelSansTouche(ferme, 0)).toBe(false);
+    expect(rappelSansTouche(marquer(ferme, poule, 1, 1, 0), 0)).toBe(false);
+    const fleuret = reglesArbitrage('fleuret', 15, { minutes: 3, periodes: 3 }, { tableau: true });
+    const deux = avancer(basculerChrono(nouvelArbitrage(fleuret), 0), fleuret, 180_000);
+    expect(deux).toMatchObject({ periode: 2, sansToucheMs: 0 });
   });
 });

@@ -257,3 +257,47 @@ test('US-164 CA-1 à CA-5 : cartons jaune, rouge (touche à l’adversaire), ret
     await contexte.close();
   }
 });
+
+test('US-165 CA-0 à CA-2 : compteur « Sans touche » et rappel de non-combativité à 1 min', async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== 'pc', 'Le PC pilote et le téléphone sont deux contextes : projet « pc » seulement');
+  test.setTimeout(180_000);
+  const { arbitres } = await poulesLancees(page);
+  const { contexte, page: arbitre } = await telephone(browser, baseURL);
+  try {
+    await arbitre.clock.install();
+    await entrerArbitre(arbitre, arbitres, 'Martin', 1);
+    await ouvrirSaisie(arbitre);
+    await arbitre.getByRole('button', { name: 'Mode arbitrage' }).click();
+    const a = await nomDu(arbitre, 'A');
+    const rappel = arbitre.getByRole('status').filter({ hasText: '1 min sans touche : non-combativité ?' });
+
+    // CA-0 : le compteur sous le chrono.
+    await expect(arbitre.locator('[data-sans]')).toHaveText('Sans touche 0:00');
+    await chrono(arbitre).click();
+    await arbitre.clock.runFor(30_000);
+    await expect(arbitre.locator('[data-sans]')).toHaveText('Sans touche 0:30');
+    await expect(rappel).toHaveCount(0);
+    // CA-1 : à 1 min, le rappel ; le chrono continue.
+    await arbitre.clock.runFor(31_000);
+    await expect(rappel).toBeVisible();
+    await expect(chrono(arbitre)).toContainText('Allez');
+    const capture = await arbitre.screenshot({ path: 'test-results/mode-arbitrage-45-rappel.png' });
+    await info.attach('planche-45-rappel', { body: capture, contentType: 'image/png' });
+    // CA-2 : une touche remet à zéro et ferme le rappel.
+    await plusUn(arbitre, a).click();
+    await expect(rappel).toHaveCount(0);
+    await expect(arbitre.locator('[data-sans]')).toHaveText('Sans touche 0:00');
+    // CA-2 : l'arbitre peut fermer le rappel.
+    await chrono(arbitre).click();
+    await arbitre.clock.runFor(61_000);
+    await expect(rappel).toBeVisible();
+    await arbitre.getByRole('button', { name: 'Fermer le rappel' }).click();
+    await expect(rappel).toHaveCount(0);
+  } finally {
+    await contexte.close();
+  }
+});

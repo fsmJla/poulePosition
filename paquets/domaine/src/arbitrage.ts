@@ -49,7 +49,14 @@ export interface EtatArbitrage {
   pauseFaite: boolean;
   /** US-164 : les cartons reçus par chaque tireur, pour tout le match. */
   cartons: [Carton[], Carton[]];
+  /** US-165 : temps de match écoulé depuis la dernière touche (arrêté à `marcheDepuis` s'il tourne). */
+  sansToucheMs: number;
+  /** US-165 CA-2 : l'arbitre a fermé le rappel ; il revient après la prochaine touche. */
+  rappelFerme: boolean;
 }
+
+/** US-165 : une minute d'escrime sans touche. */
+export const RAPPEL_SANS_TOUCHE_MS = 60_000;
 
 export interface TempsDuMatch {
   /** Durée d'une période, en minutes (US-161). */
@@ -91,6 +98,8 @@ export function nouvelArbitrage(regles: ReglesArbitrage): EtatArbitrage {
     reposDepuis: null,
     pauseFaite: false,
     cartons: [[], []],
+    sansToucheMs: 0,
+    rappelFerme: false,
   };
 }
 
@@ -105,6 +114,8 @@ export const completer = (etat: Partial<EtatArbitrage> & Pick<EtatArbitrage, 'sc
   reposDepuis: null,
   pauseFaite: false,
   cartons: [[], []],
+  sansToucheMs: 0,
+  rappelFerme: false,
   ...etat,
 });
 
@@ -122,14 +133,30 @@ export const reposRestant = (etat: EtatArbitrage, maintenant: number): number =>
 /** « Halte » : le chrono (et le repos) s'arrêtent, le temps écoulé est retenu. */
 export function arreter(etat: EtatArbitrage, maintenant: number): EtatArbitrage {
   if (etat.marcheDepuis === null && etat.reposDepuis === null) return etat;
+  const reste = tempsRestant(etat, maintenant);
   return {
     ...etat,
-    resteMs: tempsRestant(etat, maintenant),
+    resteMs: reste,
+    sansToucheMs: etat.sansToucheMs + (etat.resteMs - reste),
     marcheDepuis: null,
     reposResteMs: reposRestant(etat, maintenant),
     reposDepuis: null,
   };
 }
+
+/** US-165 CA-0 : temps de match écoulé depuis la dernière touche, à `maintenant`. */
+export const sansTouche = (etat: EtatArbitrage, maintenant: number): number =>
+  etat.sansToucheMs + (etat.resteMs - tempsRestant(etat, maintenant));
+
+/** US-165 CA-1 : le rappel « 1 min sans touche » est-il à montrer ? (Pas pendant la minute supplémentaire, US-166.) */
+export const rappelSansTouche = (etat: EtatArbitrage, maintenant: number): boolean =>
+  etat.phase === 'combat' && !etat.rappelFerme && sansTouche(etat, maintenant) >= RAPPEL_SANS_TOUCHE_MS;
+
+/** US-165 CA-2 : l'arbitre ferme le rappel. */
+export const fermerRappel = (etat: EtatArbitrage): EtatArbitrage => ({ ...etat, rappelFerme: true });
+
+/** US-165 CA-2 : une touche (touche, coup double, carton rouge) remet le décompte à zéro. */
+const remiseAZero = (etat: EtatArbitrage): EtatArbitrage => ({ ...etat, sansToucheMs: 0, rappelFerme: false });
 
 /** US-162 CA-4 : toucher le chrono le lance (« Allez ») ou l'arrête (« Halte »). */
 export function basculerChrono(etat: EtatArbitrage, maintenant: number): EtatArbitrage {
@@ -153,6 +180,8 @@ function periodeSuivante(etat: EtatArbitrage, regles: ReglesArbitrage): EtatArbi
     marcheDepuis: null,
     reposResteMs: 0,
     reposDepuis: null,
+    sansToucheMs: 0,
+    rappelFerme: false,
   };
 }
 
@@ -191,7 +220,7 @@ export function marquer(
   scores[tireur] = Math.min(regles.touches, Math.max(0, scores[tireur] + delta));
   if (scores[tireur] === etat.scores[tireur]) return etat;
   const arrete = { ...arreter(etat, maintenant), scores };
-  return delta > 0 ? apresTouche(arrete, regles, maintenant) : arrete;
+  return delta > 0 ? apresTouche(remiseAZero(arrete), regles, maintenant) : arrete;
 }
 
 /**
@@ -216,7 +245,7 @@ export function donnerCarton(
   if (donne === 'jaune') return arrete;
   const scores: [number, number] = [...etat.scores];
   scores[adversaire] = Math.min(regles.touches, scores[adversaire] + 1);
-  return apresTouche({ ...arrete, scores }, regles, maintenant);
+  return apresTouche(remiseAZero({ ...arrete, scores }), regles, maintenant);
 }
 
 /** US-164 CA-4 : retirer un carton donné par erreur ; la touche qu'il avait donnée est retirée, l'exclusion levée. */
@@ -239,7 +268,7 @@ export function coupDouble(etat: EtatArbitrage, regles: ReglesArbitrage, mainten
   if (!regles.coupDouble || etat.phase !== 'combat') return etat;
   const [a, b] = etat.scores;
   const scores: [number, number] = [Math.min(regles.touches, a + 1), Math.min(regles.touches, b + 1)];
-  return apresTouche({ ...arreter(etat, maintenant), scores }, regles, maintenant);
+  return apresTouche(remiseAZero({ ...arreter(etat, maintenant), scores }), regles, maintenant);
 }
 
 /** Le temps de la dernière période est écoulé : victoire au temps, ou égalité. */
