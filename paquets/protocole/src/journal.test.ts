@@ -167,6 +167,16 @@ describe('événement FormuleModifiee (US-028)', () => {
     expect(lireEvenement(formule({ touchesPoules: undefined }))).toBeNull();
     expect(lireEvenement(brut({ type: 'FormuleModifiee', donnees: [] }))).toBeNull();
   });
+
+  it('US-161 CA-2 : lit les temps de match (périodes null : suivent les touches) ; refuse un temps mal formé', () => {
+    const temps = { poules: 2, periode: 3, periodes: null, repos: 1, relais: 3 };
+    expect(lireEvenement(formule({ temps }))).toEqual(formule({ temps }));
+    expect(lireEvenement(formule({ temps: { ...temps, periodes: 2 } }))).not.toBeNull();
+    expect(lireEvenement(formule({ temps: { ...temps, poules: null } }))).toBeNull();
+    expect(lireEvenement(formule({ temps: { ...temps, repos: '1' } }))).toBeNull();
+    expect(lireEvenement(formule({ temps: { poules: 3 } }))).toBeNull();
+    expect(lireEvenement(formule({ temps: 3 }))).toBeNull();
+  });
 });
 
 describe('événement PiloteChange (US-029)', () => {

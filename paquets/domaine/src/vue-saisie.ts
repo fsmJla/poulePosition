@@ -6,6 +6,7 @@ import type { Arme, CorrectionScore, Sexe } from './epreuve';
 import { contexteTableau, parEquipes, participantsDe, poulesDe, tableauDe, type Epreuve } from './journal';
 import { avancementPoules, matchsDePoule, resultatsPoule, type MotifRetrait } from './poules';
 import { structureTableau, tousLesMatchs, type EtatMatch, type MatchTableau } from './tableau';
+import { periodesParDefaut, TEMPS_PAR_DEFAUT, tempsDe, type TempsMatchs } from './temps';
 
 export interface TireurVue {
   id: string;
@@ -126,6 +127,8 @@ export interface VueSaisie {
    * et seuls les arbitres saisissent. Absent en individuel.
    */
   equipes?: true;
+  /** US-161 CA-3 : temps de match de la formule (minutes) ; absent d'une vue publiée avant US-161 (lire avec `tempsDeLaVue`). */
+  temps?: TempsMatchs;
 }
 
 /** CA-1 : la vue de saisie d'une épreuve, telle que le pilote la publie. */
@@ -186,7 +189,13 @@ export function vueSaisie(epreuve: Epreuve, competition: string | null = null): 
     poules,
     tableau: tableauVue(epreuve),
     ...(equipes && { equipes: true as const }),
+    temps: tempsDe(epreuve.formule),
   };
+}
+
+/** US-161 CA-3 : les temps de la vue, ou ceux par défaut pour une vue d'un pilote d'avant US-161. */
+export function tempsDeLaVue(vue: Pick<VueSaisie, 'temps' | 'tableau'>): TempsMatchs {
+  return vue.temps ?? { ...TEMPS_PAR_DEFAUT, periodes: periodesParDefaut(vue.tableau?.touches ?? 15) };
 }
 
 /** US-112 CA-6 : le tableau de l'épreuve pour les smartphones, ou null. */

@@ -524,7 +524,7 @@ function verifierTableau(epreuve: Epreuve | null, proposition: PropositionTablea
   }
 }
 
-const CHAMPS_FORMULE: readonly string[] = ['touchesPoules', 'touchesTableau', 'matchTroisieme', 'deroule'];
+const CHAMPS_FORMULE: readonly string[] = ['touchesPoules', 'touchesTableau', 'matchTroisieme', 'deroule', 'temps'];
 
 /** US-028 : la formule se règle jusqu'à la fin de l’épreuve ; les touches de relais ne se modifient pas. */
 function verifierFormule(epreuve: Epreuve | null, changes: ModificationFormule): ErreurEvenement | null {

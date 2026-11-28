@@ -557,6 +557,7 @@ Les touches de relais n'y figurent pas : elles sont fixées par le type de l’�
 | `touchesPoules` | entier | De 3 à 10 touches (5 par défaut) |
 | `touchesTableau` | entier | 10 ou 15 touches (15 par défaut) |
 | `matchTroisieme` | booléen | Match pour la 3e place (`false` par défaut) |
+| `temps` | objet | US-161 : temps de match en minutes, `{ poules, periode, periodes, repos, relais }` : poules, période du tableau et relais de 1 à 9, repos de 0 à 5, `periodes` de 1 à 3 ou `null` (une période par tranche de 5 touches du tableau). Absent : temps du règlement FIE (3, 3, selon les touches, 1, 3). |
 
 Règles du domaine (`verifierEvenement`), dans cet ordre :
 
@@ -1136,6 +1137,7 @@ diffuse aux sockets étiquetées `saisie` (smartphones, US-097) ; il ne la lit n
 | `droits` | `arbitreSaisitScores`, `tireurSaisitPoule`, `tireurSaisitTableau`, `correctionScore` (US-032) |
 | `lancees` | Faux avant le lancement des poules ; `poules` est alors vide |
 | `poules[]` | `numero`, `piste`, `tireurs[]` (`id`, `nom`, `prenom`, `club`, dans l'ordre de la poule), `matchs[]` (`numero`, `tireurA`, `tireurB`, `touches` `[a, b]` ou `null`, `auTemps`, `forfait`, dans l'ordre officiel), `regles` et `total` (avancement), `classement[]` (`tireurId`, `rang`, `victoires`, `matchs`, `indice`, `retrait`) |
+| `temps` | US-161 : temps de match de la formule, en minutes, défauts appliqués : `{ poules, periode, periodes, repos, relais }` (`periodes` résolu). Absent d’une vue publiée avant US-161 : le smartphone prend les temps par défaut. |
 | `equipes` | US-152 : `true` pour une épreuve par équipes (absent sinon) : les « tireurs » de la vue sont les équipes, les touches suivent les rencontres (relais), une égalité de poule se départage par `parPriorite` et seuls les arbitres saisissent. |
 | `tableau` | US-112 : `null` avant la création du tableau, sinon `touches` (d'un match du tableau), `taille`, `matchs[]` (`id`, `tour`, `numero`, `haut` et `bas` : `tireurId`, `rang`, `provenance` ; `etat` : `exempt`, `attente`, `aTirer`, `regle`, `nonTire` (US-158 : départagé sans score à la fin anticipée) ; `touches` `[haut, bas]` ou `null`, `vainqueur`, `parPriorite`, `piste`, `enPiste`, `appeleA` en millisecondes). Absent d'une vue publiée avant US-112 |
 

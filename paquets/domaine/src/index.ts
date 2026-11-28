@@ -5,6 +5,7 @@ export * from './comptes';
 export * from './competition';
 export * from './essais';
 export * from './formule';
+export * from './temps';
 export * from './journal';
 export * from './equipes';
 export * from './manifestation';

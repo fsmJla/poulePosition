@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F8 (exigences §3), formule F2
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-028, US-149, US-095
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-161-temps-de-match-formule`
 
 ## Récit
 
@@ -74,3 +74,4 @@ la prochaine vue publiée ; ceux qui ont gardé une vue plus ancienne prennent l
 |---|---|
 | 2026-11-28 | Créée (mode arbitrage demandé par l'utilisateur). |
 | 2026-11-28 | Maquette « Mode arbitrage » (planches 44 à 51) validée. |
+| 2026-11-28 | Implémentée (domaine `temps.ts`, `FormuleModifiee.temps`, vue de saisie `temps`, formulaire) ; en revue. |
