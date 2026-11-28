@@ -11,6 +11,7 @@ import {
   type PlaceVue,
   type PouleVue,
   type TableauVue,
+  type TempsMatchs,
   type TireurVue,
   type VueSaisie,
 } from '@poule-position/domaine';
@@ -101,6 +102,20 @@ function lireMatchTableau(brut: unknown): MatchTableauVue | null {
   return { ...(o as unknown as MatchTableauVue), haut, bas };
 }
 
+/** US-161 CA-3 : les temps de match de la vue, sinon null. */
+export function lireTemps(brut: unknown): TempsMatchs | null {
+  const o = aExactementLesChamps(brut, ['poules', 'periode', 'periodes', 'repos', 'relais']);
+  if (!o) return null;
+  const { poules, periode, periodes, repos, relais } = o;
+  return estEntier(poules, 1) &&
+    estEntier(periode, 1) &&
+    estEntier(periodes, 1) &&
+    estEntier(repos) &&
+    estEntier(relais, 1)
+    ? { poules, periode, periodes, repos, relais }
+    : null;
+}
+
 /** US-112 CA-6 : le tableau de la vue, null s'il n'est pas créé, `undefined` s'il est mal formé. */
 export function lireTableau(brut: unknown): TableauVue | null | undefined {
   if (brut === null) return null;
@@ -112,6 +127,13 @@ export function lireTableau(brut: unknown): TableauVue | null | undefined {
 
 /** CA-4 : une vue de saisie bien formée, sinon null. US-112 : `tableau` est absent d'une vue publiée avant US-112. */
 export function analyserVueSaisie(brut: unknown): VueSaisie | null {
+  // US-161 : `temps`, facultatif, les temps de match de la formule.
+  if (brut !== null && typeof brut === 'object' && 'temps' in brut) {
+    const { temps, ...reste } = brut as Record<string, unknown>;
+    const lus = lireTemps(temps);
+    const vue = lus ? analyserVueSaisie(reste) : null;
+    return vue && lus ? { ...vue, temps: lus } : null;
+  }
   // US-152 : `equipes: true`, facultatif, pour une épreuve par équipes.
   if (brut !== null && typeof brut === 'object' && 'equipes' in brut) {
     const { equipes, ...reste } = brut as Record<string, unknown>;

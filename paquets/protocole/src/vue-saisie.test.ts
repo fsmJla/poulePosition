@@ -94,6 +94,17 @@ describe('vue de saisie dans le protocole (US-095)', () => {
     expect(analyserVueSaisie({ ...vue(), equipes: 'oui' })).toBeNull();
   });
 
+  it('US-161 CA-3 : une vue porte, ou non, les temps de match de la formule', () => {
+    const temps = { poules: 3, periode: 3, periodes: 3, repos: 1, relais: 3 };
+    expect(analyserVueSaisie({ ...vue(), temps })).toEqual({ ...vue(), temps });
+    expect(analyserVueSaisie({ ...vue(), equipes: true, temps })).toEqual({ ...vue(), equipes: true, temps });
+    expect(analyserVueSaisie({ ...vue(), temps: { ...temps, repos: 0 } })).not.toBeNull();
+    expect(analyserVueSaisie({ ...vue(), temps: { ...temps, poules: 0 } })).toBeNull();
+    expect(analyserVueSaisie({ ...vue(), temps: { ...temps, periodes: null } })).toBeNull();
+    expect(analyserVueSaisie({ ...vue(), temps: { ...temps, enTrop: 1 } })).toBeNull();
+    expect(analyserVueSaisie({ ...vue(), temps: null })).toBeNull();
+  });
+
   it('CA-4 : une vue mal formée est refusée', () => {
     const casses: unknown[] = [
       null,

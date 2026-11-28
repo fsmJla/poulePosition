@@ -1392,6 +1392,18 @@ export const textes = {
       derouleAide: 'En tableau direct, les équipes sont placées au tableau d’après leur rang.',
       touchesRencontresPoule: 'Touches des rencontres de poule',
       relaisFixe: (touches: number) => `Rencontres en relais à ${touches} touches (fixées par le type de l’épreuve)`,
+      /** US-161 : temps de match, lus par le mode arbitrage des smartphones. */
+      temps: {
+        titre: 'Temps de match',
+        aide: 'Chronométrés par le mode arbitrage des smartphones. Par défaut, ceux du règlement FIE.',
+        poules: 'Durée d’un match de poule',
+        periode: 'Durée d’une période au tableau',
+        periodes: 'Nombre de périodes au tableau',
+        selonTouches: (n: number) => `Selon les touches (${n})`,
+        repos: 'Repos entre les périodes',
+        relais: 'Durée d’un relais',
+        min: 'min',
+      },
       autresFormules: 'D’autres formules seront proposées plus tard.',
       enregistrer: 'Enregistrer la formule',
       confirmer: 'Confirmer le changement',
@@ -1410,6 +1422,8 @@ export const textes = {
           actif ? 'Match pour la 3e place activé' : 'Match pour la 3e place désactivé',
         deroule: (deroule: 'tableauDirect' | 'poulesTableau') =>
           deroule === 'tableauDirect' ? 'Tableau direct' : 'Poules puis tableau',
+        temps: (temps: { poules: number; periode: number; periodes: number | null; repos: number; relais: number }) =>
+          `Temps : poules ${temps.poules} min, tableau ${temps.periodes ?? 'selon les touches'} × ${temps.periode} min (repos ${temps.repos} min), relais ${temps.relais} min`,
       },
       erreurs: {
         TOUCHES_POULES_INVALIDES: 'Les poules se jouent en 3 à 10 touches',
@@ -1419,6 +1433,7 @@ export const textes = {
         /** US-114 CA-5 : le match pour la 3e place ne se retire plus une fois tiré. */
         TROISIEME_PLACE_REGLEE: 'Le match pour la 3e place est déjà tiré',
         DEROULE_INVALIDE: 'Choisissez tableau direct, ou poules puis tableau',
+        TEMPS_INVALIDES: 'Les durées vont de 1 à 9 min, le repos de 0 à 5 min, et le tableau se joue en 1 à 3 périodes',
       },
     },
     chargement: 'Chargement de l’épreuve…',

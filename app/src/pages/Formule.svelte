@@ -3,9 +3,13 @@
   // journal local (donc aussi hors ligne) et envoyé ensuite ; historique des changements tiré du journal. Sur un PC qui
   // n'est pas le pilote, ou une fois l’épreuve terminée ou archivée, la formule est en lecture seule. US-149 : par
   // équipes, le déroulé (tableau direct, ou poules puis tableau) et les touches des rencontres de poule ; figés au lancement.
+  // US-161 : temps de match (poules, périodes du tableau, repos ; relais par équipes), lus par le mode arbitrage.
   import { onMount } from 'svelte';
   import {
+    BORNES_TEMPS,
     DEROULES,
+    periodesParDefaut,
+    TEMPS_PAR_DEFAUT,
     derouleDe,
     historiqueFormule,
     poulesDe,
@@ -18,6 +22,7 @@
     type Epreuve,
     type EntreeHistoriqueFormule,
     type ModificationFormule,
+    type TempsFormule,
   } from '@poule-position/domaine';
   import GabaritEpreuve from '../composants/GabaritEpreuve.svelte';
   import type { Accueil } from '../lib/accueil';
@@ -59,10 +64,17 @@
   /** CA-4 : la confirmation demandée est affichée et attend le choix du pilote. */
   let aConfirmer: string | null = $state(null);
 
-  const saisie = $state<{ touchesPoules: number; touchesTableau: number; matchTroisieme: boolean; deroule?: Deroule }>({
+  const saisie = $state<{
+    touchesPoules: number;
+    touchesTableau: number;
+    matchTroisieme: boolean;
+    deroule?: Deroule;
+    temps: TempsFormule;
+  }>({
     touchesPoules: 5,
     touchesTableau: 15,
     matchTroisieme: false,
+    temps: { ...TEMPS_PAR_DEFAUT },
   });
   const figee = $derived(epreuve?.statut === 'terminee' || epreuve?.statut === 'archivee');
   const parEquipes = $derived(epreuve !== null && epreuve.typeEpreuve !== 'individuelle');
@@ -78,7 +90,7 @@
     const { epreuve: lue } = await journal.lire(epreuveId);
     epreuve = lue;
     if (lue && remettreSaisie) {
-      Object.assign(saisie, { ...lue.formule });
+      Object.assign(saisie, { ...lue.formule, temps: { ...(lue.formule.temps ?? TEMPS_PAR_DEFAUT) } });
       if (lue.typeEpreuve !== 'individuelle') saisie.deroule = derouleDe(lue.typeEpreuve, lue.formule);
     }
     historique = historiqueFormule(await journal.evenements(epreuveId));
@@ -156,10 +168,29 @@
       changements.touchesTableau !== undefined ? tf.changement.touchesTableau(changements.touchesTableau) : null,
       changements.matchTroisieme !== undefined ? tf.changement.matchTroisieme(changements.matchTroisieme) : null,
       changements.deroule !== undefined ? tf.changement.deroule(changements.deroule) : null,
+      changements.temps !== undefined ? tf.changement.temps(changements.temps) : null,
     ]
       .filter((texte) => texte !== null)
       .join(' · ');
 </script>
+
+{#snippet minutes(id: string, libelle: string, champ: 'poules' | 'periode' | 'repos' | 'relais')}
+  <label class="ligne-temps" for={id}>
+    <span>{libelle}</span>
+    <span class="unite">
+      <input
+        {id}
+        type="number"
+        inputmode="numeric"
+        min={BORNES_TEMPS[champ][0]}
+        max={BORNES_TEMPS[champ][1]}
+        bind:value={saisie.temps[champ]}
+        disabled={lectureSeule || enCours}
+      />
+      {tf.temps.min}
+    </span>
+  </label>
+{/snippet}
 
 {#snippet etape()}
   <h2 class="titre-etape">{tf.titre}</h2>
@@ -238,13 +269,33 @@
           </select>
         </div>
       {/if}
+      <!-- US-161 CA-2 : temps de match, en minutes ; le mode arbitrage des smartphones les lit. -->
+      <fieldset class="champ temps" aria-describedby="aide-temps">
+        <legend>{tf.temps.titre}</legend>
+        <span class="aide" id="aide-temps">{tf.temps.aide}</span>
+        {#if parEquipes}
+          {@render minutes('temps-relais', tf.temps.relais, 'relais')}
+        {:else}
+          {@render minutes('temps-poules', tf.temps.poules, 'poules')}
+          {@render minutes('temps-periode', tf.temps.periode, 'periode')}
+          <label class="ligne-temps" for="temps-periodes">
+            <span>{tf.temps.periodes}</span>
+            <select id="temps-periodes" bind:value={saisie.temps.periodes} disabled={lectureSeule || enCours}>
+              <option value={null}>{tf.temps.selonTouches(periodesParDefaut(saisie.touchesTableau))}</option>
+              {#each [1, 2, 3] as n (n)}<option value={n}>{n}</option>{/each}
+            </select>
+          </label>
+          {@render minutes('temps-repos', tf.temps.repos, 'repos')}
+        {/if}
+        {#if erreur === 'TEMPS_INVALIDES'}<p class="message" role="alert">{tf.erreurs.TEMPS_INVALIDES}</p>{/if}
+      </fieldset>
       <label class="case">
         <input type="checkbox" bind:checked={saisie.matchTroisieme} disabled={lectureSeule || enCours} />
         {tf.matchTroisieme}
       </label>
 
       {#if aConfirmer}<p class="avertissement" role="alert">{aConfirmer}</p>{/if}
-      {#if erreur}<p class="message" role="alert">{texteErreur(erreur)}</p>{/if}
+      {#if erreur && erreur !== 'TEMPS_INVALIDES'}<p class="message" role="alert">{texteErreur(erreur)}</p>{/if}
       {#if !lectureSeule}
         <button type="submit" disabled={enCours}>{aConfirmer ? tf.confirmer : tf.enregistrer}</button>
       {/if}
@@ -317,6 +368,28 @@
     margin: 0;
     padding: 0;
     border: none;
+  }
+
+  .temps {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .ligne-temps {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .unite {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .unite input {
+    width: 4.5rem;
   }
 
   .aide {

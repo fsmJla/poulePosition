@@ -129,3 +129,39 @@ test('US-028 hors ligne : régler la formule réseau coupé, puis l’envoyer au
   await context.setOffline(false);
   await expect(page.getByText(/en attente d’envoi/)).toHaveCount(0, { timeout: 20_000 });
 });
+
+test('US-161 CA-1 et CA-2 : les temps de match par défaut, puis réglés, avec l’historique ; hors bornes refusés', async ({
+  page,
+}) => {
+  await seConnecter(page);
+  await creerEpreuve(page, nomUnique());
+  await ouvrirFormule(page);
+
+  // CA-1 : les temps du règlement FIE ; les périodes suivent les touches du tableau.
+  await expect(page.getByLabel('Durée d’un match de poule')).toHaveValue('3');
+  await expect(page.getByLabel('Durée d’une période au tableau')).toHaveValue('3');
+  await expect(page.getByLabel('Nombre de périodes au tableau')).toHaveValue('');
+  await expect(page.getByRole('option', { name: 'Selon les touches (3)' })).toBeAttached();
+  await page.getByLabel('Touches au tableau').selectOption('10');
+  await expect(page.getByRole('option', { name: 'Selon les touches (2)' })).toBeAttached();
+  await expect(page.getByLabel('Repos entre les périodes')).toHaveValue('1');
+
+  // CA-2 : hors bornes, refusé sous les temps.
+  await page.getByLabel('Durée d’un match de poule').fill('12');
+  await enregistrer(page);
+  await expect(page.getByText('Les durées vont de 1 à 9 min')).toBeVisible();
+  await expect(page.getByText('Aucun changement de formule')).toBeVisible();
+
+  // CA-2 : réglés, enregistrés dans le journal et l'historique.
+  await page.getByLabel('Durée d’un match de poule').fill('2');
+  await page.getByLabel('Durée d’une période au tableau').fill('2');
+  await page.getByLabel('Nombre de périodes au tableau').selectOption('2');
+  await page.getByLabel('Repos entre les périodes').fill('0');
+  await enregistrer(page);
+  await expect(page.locator('section ol li').last()).toContainText(
+    'Temps : poules 2 min, tableau 2 × 2 min (repos 0 min), relais 3 min',
+  );
+  await page.reload();
+  await expect(page.getByLabel('Durée d’un match de poule')).toHaveValue('2');
+  await expect(page.getByLabel('Nombre de périodes au tableau')).toHaveValue('2');
+});

@@ -77,6 +77,14 @@ const FORMES_FORMULE: Record<string, (valeur: unknown) => boolean> = {
   matchTroisieme: (valeur) => typeof valeur === 'boolean',
   // US-149 : déroulé d'une épreuve par équipes ; les valeurs permises sont une règle du domaine.
   deroule: (valeur) => typeof valeur === 'string',
+  // US-161 : temps de match, un objet aux cinq champs ; les bornes sont des règles du domaine.
+  temps: (valeur) => {
+    const temps = aExactementLesChamps(valeur, ['poules', 'periode', 'periodes', 'repos', 'relais']);
+    return (
+      temps !== null &&
+      Object.entries(temps).every(([champ, v]) => Number.isInteger(v) || (champ === 'periodes' && v === null))
+    );
+  },
 };
 
 const estBooleen = (valeur: unknown) => typeof valeur === 'boolean';

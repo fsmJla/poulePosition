@@ -1,6 +1,7 @@
 // Règles d'une épreuve (US-025) : champs, validation de la création, rattachement à une compétition (US-045), formule
 // par défaut (US-028). Les messages lisibles sont fournis par l'application à partir des codes.
 import { validerNom } from './comptes';
+import { memesTemps, tempsValides, type TempsFormule } from './temps';
 
 export const ARMES = ['sabre', 'epee', 'fleuret', 'sabreLaser'] as const;
 export type Arme = (typeof ARMES)[number];
@@ -86,6 +87,8 @@ export interface Formule {
    * tableau direct par équipes, poules puis tableau en individuel).
    */
   deroule?: Deroule;
+  /** US-161 : temps de match ; absent d'une formule d'avant cette US (lire avec `tempsDe` : temps par défaut). */
+  temps?: TempsFormule;
 }
 
 /** US-149 CA-1 : poules puis tableau, ou tableau direct (par équipes seulement). */
@@ -247,11 +250,15 @@ export function touchesPoulesPermises(typeEpreuve: TypeEpreuve): number[] {
 }
 
 export type ErreurFormule =
-  'TOUCHES_POULES_INVALIDES' | 'TOUCHES_TABLEAU_INVALIDES' | 'MATCH_TROISIEME_INVALIDE' | 'DEROULE_INVALIDE';
+  | 'TOUCHES_POULES_INVALIDES'
+  | 'TOUCHES_TABLEAU_INVALIDES'
+  | 'MATCH_TROISIEME_INVALIDE'
+  | 'DEROULE_INVALIDE'
+  | 'TEMPS_INVALIDES';
 
 /** US-028 : les seuls réglages changés ; les touches de relais suivent le type de l’épreuve (CA-3). */
 export type ModificationFormule = Partial<
-  Pick<Formule, 'touchesPoules' | 'touchesTableau' | 'matchTroisieme' | 'deroule'>
+  Pick<Formule, 'touchesPoules' | 'touchesTableau' | 'matchTroisieme' | 'deroule' | 'temps'>
 >;
 
 /** CA-2 : ce qui diffère entre la formule courante et la saisie ; {} si rien. */
@@ -261,6 +268,7 @@ export function modificationFormule(courante: Formule, saisie: Formule): Modific
   if (saisie.touchesTableau !== courante.touchesTableau) changes.touchesTableau = saisie.touchesTableau;
   if (saisie.matchTroisieme !== courante.matchTroisieme) changes.matchTroisieme = saisie.matchTroisieme;
   if (saisie.deroule !== undefined && saisie.deroule !== courante.deroule) changes.deroule = saisie.deroule;
+  if (saisie.temps !== undefined && !memesTemps(saisie.temps, courante.temps)) changes.temps = saisie.temps;
   return changes;
 }
 
@@ -269,7 +277,7 @@ export function validerFormule(
   changes: ModificationFormule,
   typeEpreuve: TypeEpreuve = 'individuelle',
 ): ErreurFormule | null {
-  const { touchesPoules, touchesTableau, matchTroisieme, deroule } = changes;
+  const { touchesPoules, touchesTableau, matchTroisieme, deroule, temps } = changes;
   if (touchesPoules !== undefined && !touchesPoulesPermises(typeEpreuve).includes(touchesPoules)) {
     return 'TOUCHES_POULES_INVALIDES';
   }
@@ -280,6 +288,7 @@ export function validerFormule(
     return 'TOUCHES_TABLEAU_INVALIDES';
   }
   if (matchTroisieme !== undefined && typeof matchTroisieme !== 'boolean') return 'MATCH_TROISIEME_INVALIDE';
+  if (temps !== undefined && !tempsValides(temps)) return 'TEMPS_INVALIDES';
   return null;
 }
 
