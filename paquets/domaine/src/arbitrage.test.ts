@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   arreter,
+  completer,
+  donnerCarton,
+  retirerCarton,
   basculerRepos,
   passerRepos,
   periodePrecedente,
@@ -39,6 +42,7 @@ describe('US-162 mode arbitrage : règles et chrono', () => {
       reposResteMs: 0,
       reposDepuis: null,
       pauseFaite: false,
+      cartons: [[], []],
     });
   });
 
@@ -185,5 +189,48 @@ describe('US-163 périodes et minute de repos', () => {
     const repos = avancer(basculerChrono(nouvelArbitrage(fleuret), 0), fleuret, 180_000);
     expect(arreter(repos, 190_000)).toMatchObject({ reposResteMs: 50_000, reposDepuis: null });
     expect(reprendre(repos, fleuret)).toBe(repos);
+  });
+});
+
+describe('US-164 cartons', () => {
+  it('CA-1 : un jaune s’affiche, sans effet sur le score ; le chrono s’arrête', () => {
+    const e = donnerCarton(basculerChrono(nouvelArbitrage(poule), 0), poule, 0, 'jaune', 5_000);
+    expect(e).toMatchObject({ cartons: [['jaune'], []], scores: [0, 0], marcheDepuis: null, resteMs: 175_000 });
+  });
+
+  it('CA-2 : un second jaune devient rouge ; un rouge donne une touche à l’adversaire, qui peut finir le match', () => {
+    let e = donnerCarton(nouvelArbitrage(poule), poule, 0, 'jaune', 0);
+    e = donnerCarton(e, poule, 0, 'jaune', 0);
+    expect(e).toMatchObject({ cartons: [['jaune', 'rouge'], []], scores: [0, 1] });
+    e = donnerCarton(e, poule, 0, 'rouge', 0);
+    expect(e).toMatchObject({ cartons: [['jaune', 'rouge', 'rouge'], []], scores: [0, 2] });
+    e = touches(e, poule, [1, 1]);
+    e = donnerCarton(e, poule, 0, 'rouge', 0);
+    expect(e).toMatchObject({ scores: [0, 5], phase: 'fin', fin: { vainqueur: 1, mode: 'touches' } });
+    expect(donnerCarton(e, poule, 1, 'jaune', 0)).toBe(e);
+  });
+
+  it('CA-3 : un noir exclut : le match s’arrête, sans score à envoyer', () => {
+    const e = donnerCarton(touches(nouvelArbitrage(poule), poule, [0]), poule, 1, 'noir', 0);
+    expect(e).toMatchObject({ phase: 'fin', fin: { vainqueur: 0, mode: 'exclusion' }, cartons: [[], ['noir']] });
+    expect(scoreAEnvoyer(e, poule)).toBeNull();
+  });
+
+  it('CA-4 : retirer un carton retire sa touche et lève l’exclusion', () => {
+    let e = donnerCarton(nouvelArbitrage(poule), poule, 0, 'rouge', 0);
+    e = retirerCarton(e, 0, 0);
+    expect(e).toMatchObject({ cartons: [[], []], scores: [0, 0] });
+    expect(retirerCarton(e, 0, 3)).toBe(e);
+    const exclu = donnerCarton(nouvelArbitrage(poule), poule, 1, 'noir', 0);
+    expect(retirerCarton(exclu, 1, 0)).toMatchObject({ phase: 'combat', fin: null, cartons: [[], []] });
+    const finParRouge = donnerCarton(touches(nouvelArbitrage(poule), poule, [1, 1, 1, 1]), poule, 0, 'rouge', 0);
+    expect(finParRouge.phase).toBe('fin');
+    expect(retirerCarton(finParRouge, 0, 0)).toMatchObject({ phase: 'combat', fin: null, scores: [0, 4] });
+    const jaune = donnerCarton(nouvelArbitrage(poule), poule, 0, 'jaune', 0);
+    expect(retirerCarton(jaune, 0, 0)).toMatchObject({ cartons: [[], []], scores: [0, 0] });
+  });
+
+  it('un état gardé par une version plus ancienne reçoit les champs ajoutés', () => {
+    expect(completer({ scores: [1, 2], resteMs: 5 })).toMatchObject({ scores: [1, 2], resteMs: 5, cartons: [[], []] });
   });
 });

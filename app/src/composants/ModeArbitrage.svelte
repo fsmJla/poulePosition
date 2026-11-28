@@ -58,7 +58,9 @@
   // svelte-ignore state_referenced_locally
   let etat = $state<arbitrage.EtatArbitrage>(lireArbitrage(cle) ?? arbitrage.nouvelArbitrage(regles));
   let maintenant = $state(Date.now());
-  let feuille = $state<'menu' | 'zero' | 'temps' | null>(null);
+  let feuille = $state<'menu' | 'zero' | 'temps' | 'noir' | 'retirer' | null>(null);
+  /** US-164 : le tireur (et le carton) visé par la feuille « noir » ou « retirer ». */
+  let cible = $state<{ tireur: 0 | 1; index: number }>({ tireur: 0, index: 0 });
   let pulse = $state<0 | 1 | 2 | null>(null);
 
   const reste = $derived(arbitrage.tempsRestant(etat, maintenant));
@@ -143,8 +145,35 @@
     const [a, b] = etat.scores;
     const nom = tireurs[etat.fin.vainqueur].nom;
     const [haut, bas] = [Math.max(a, b), Math.min(a, b)];
+    if (etat.fin.mode === 'exclusion') return t.exclusion(tireurs[etat.fin.vainqueur === 0 ? 1 : 0].nom);
     return etat.fin.mode === 'temps' ? tm.victoireAuTemps(nom, haut, bas) : tm.victoire(nom, haut, bas);
   });
+
+  /** US-164 : jaune et rouge tout de suite ; le noir après confirmation. */
+  function carton(tireur: 0 | 1, couleur: arbitrage.Carton) {
+    if (couleur === 'noir') {
+      cible = { tireur, index: 0 };
+      feuille = 'noir';
+      return;
+    }
+    const avant = etat.scores;
+    const nouvel = arbitrage.donnerCarton(etat, regles, tireur, couleur, Date.now());
+    if (nouvel.scores !== avant) pulse = tireur === 0 ? 1 : 0;
+    changer(nouvel);
+  }
+  // US-164 CA-4 : un appui long sur un carton reçu propose de le retirer.
+  let appuiCarton: ReturnType<typeof setTimeout> | null = null;
+  function appuyerCarton(tireur: 0 | 1, index: number) {
+    appuiCarton = setTimeout(() => {
+      cible = { tireur, index };
+      feuille = 'retirer';
+    }, 500);
+  }
+  const relacherCarton = () => {
+    if (appuiCarton) clearTimeout(appuiCarton);
+    appuiCarton = null;
+  };
+  const nomsCartons = { jaune: t.cartonJaune, rouge: t.cartonRouge, noir: t.cartonNoir };
 
   function envoyerScore() {
     const score = arbitrage.scoreAEnvoyer(etat, regles);
@@ -178,6 +207,22 @@
       {tireur.nom}{#if tireur.prenom}&nbsp;<span>{tireur.prenom}</span>{/if}
     </div>
     <div class="detail">{t.cote(tireur.detail, cote)}</div>
+    <div class="cartons-recus" role="group" aria-label={t.cartonsRecus(tireur.nom)}>
+      {#each etat.cartons[k] as recu, i (i)}
+        <button
+          type="button"
+          class="carton {recu}"
+          aria-label={t.cartonRecu(nomsCartons[recu])}
+          title={t.cartonRecu(nomsCartons[recu])}
+          disabled={envoye}
+          onpointerdown={() => appuyerCarton(k, i)}
+          onpointerup={relacherCarton}
+          onpointerleave={relacherCarton}
+          onpointercancel={relacherCarton}
+          oncontextmenu={(e) => e.preventDefault()}
+        ></button>
+      {/each}
+    </div>
     {#key `${etat.scores[k]}-${pulse}`}
       <div class="score" class:pulse={pulse === k || pulse === 2} aria-live="polite" data-score>
         {etat.scores[k]}
@@ -200,6 +245,17 @@
         title={t.plusUn(tireur.nom)}
         onclick={() => toucher(k, 1)}>+1</button
       >
+    </div>
+    <div class="donner">
+      {#each ['jaune', 'rouge', 'noir'] as const as couleur (couleur)}
+        <button
+          type="button"
+          disabled={!actif}
+          aria-label={t.donnerCarton(nomsCartons[couleur], tireur.nom)}
+          title={t.donnerCarton(nomsCartons[couleur], tireur.nom)}
+          onclick={() => carton(k, couleur)}><i class="carton {couleur}"></i></button
+        >
+      {/each}
     </div>
   </section>
 {/snippet}
@@ -316,6 +372,11 @@
 
   {#if envoye}
     {@render suite()}
+  {:else if etat.fin?.mode === 'exclusion'}
+    <p class="note">{t.exclusionAide}</p>
+    <div class="pied">
+      <button type="button" class="neutre" onclick={() => retour(etat.scores)}>{t.retourSaisie}</button>
+    </div>
   {:else if etat.phase === 'fin'}
     <div class="pied">
       <button type="button" class="neutre" onclick={() => changer(arbitrage.reprendre(etat, regles))}
@@ -361,6 +422,34 @@
             {/if}
             <button type="button" onclick={() => (feuille = 'zero')}>{t.nouveauMatch}</button>
             <button type="button" onclick={() => (feuille = null)}>{t.fermer}</button>
+          </div>
+        {:else if feuille === 'noir'}
+          <h2 id="titre-feuille-arbitrage">{t.noirConfirmer(tireurs[cible.tireur].nom)}</h2>
+          <p>{t.noirAide(tireurs[cible.tireur].nom)}</p>
+          <div class="pas">
+            <button type="button" onclick={() => (feuille = null)}>{t.annuler}</button>
+            <button
+              type="button"
+              class="noir"
+              onclick={() => {
+                changer(arbitrage.donnerCarton(etat, regles, cible.tireur, 'noir', Date.now()));
+                feuille = null;
+              }}>{t.exclure}</button
+            >
+          </div>
+        {:else if feuille === 'retirer'}
+          <h2 id="titre-feuille-arbitrage">{t.retirerConfirmer}</h2>
+          <p>{etat.cartons[cible.tireur][cible.index] === 'rouge' ? t.retirerRouge : t.retirerAutre}</p>
+          <div class="pas">
+            <button type="button" onclick={() => (feuille = null)}>{t.annuler}</button>
+            <button
+              type="button"
+              class="confirmer"
+              onclick={() => {
+                changer(arbitrage.retirerCarton(etat, cible.tireur, cible.index));
+                feuille = null;
+              }}>{t.retirer}</button
+            >
           </div>
         {:else}
           <h2 id="titre-feuille-arbitrage">{t.nouveauMatch}</h2>
@@ -774,6 +863,74 @@
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+  }
+
+  .cartons-recus {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    min-height: 24px;
+  }
+
+  .cartons-recus .carton {
+    width: 16px;
+    height: 22px;
+    padding: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .carton {
+    display: block;
+    border: 1px solid var(--carton-bord);
+    border-radius: 3px;
+  }
+
+  .carton.jaune {
+    background: var(--carton-jaune);
+  }
+
+  .carton.rouge {
+    background: var(--carton-rouge);
+  }
+
+  .carton.noir {
+    background: var(--carton-noir);
+  }
+
+  .donner {
+    display: flex;
+    gap: 6px;
+  }
+
+  .donner button {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--bordure-champ);
+    border-radius: var(--rayon);
+    background: var(--surface);
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .donner .carton {
+    width: 14px;
+    height: 20px;
+  }
+
+  .pas .noir {
+    border-color: var(--carton-noir);
+    background: var(--carton-noir);
+    color: var(--sur-cote);
+  }
+
+  .pas .confirmer {
+    border: none;
+    background: var(--palette-tiffany);
+    color: var(--sur-tiffany);
   }
 
   .pas .danger {

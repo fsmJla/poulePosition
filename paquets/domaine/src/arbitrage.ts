@@ -20,8 +20,11 @@ export interface ReglesArbitrage {
 
 export type IndexTireur = 0 | 1;
 
-/** Comment le match s'est terminé. */
-export type ModeFin = 'touches' | 'temps';
+/** Comment le match s'est terminé ; US-164 : `exclusion` (carton noir), sans score à envoyer. */
+export type ModeFin = 'touches' | 'temps' | 'exclusion';
+
+/** US-164 : les cartons, dans l'ordre où ils ont été donnés. */
+export type Carton = 'jaune' | 'rouge' | 'noir';
 
 export interface FinArbitrage {
   vainqueur: IndexTireur;
@@ -44,6 +47,8 @@ export interface EtatArbitrage {
   reposDepuis: number | null;
   /** US-163 CA-3 : la pause à 8 touches du sabre a déjà eu lieu. */
   pauseFaite: boolean;
+  /** US-164 : les cartons reçus par chaque tireur, pour tout le match. */
+  cartons: [Carton[], Carton[]];
 }
 
 export interface TempsDuMatch {
@@ -85,8 +90,23 @@ export function nouvelArbitrage(regles: ReglesArbitrage): EtatArbitrage {
     reposResteMs: 0,
     reposDepuis: null,
     pauseFaite: false,
+    cartons: [[], []],
   };
 }
+
+/** Un état gardé par une version plus ancienne reçoit les champs ajoutés depuis. */
+export const completer = (etat: Partial<EtatArbitrage> & Pick<EtatArbitrage, 'scores'>): EtatArbitrage => ({
+  periode: 1,
+  resteMs: 0,
+  marcheDepuis: null,
+  phase: 'combat',
+  fin: null,
+  reposResteMs: 0,
+  reposDepuis: null,
+  pauseFaite: false,
+  cartons: [[], []],
+  ...etat,
+});
 
 const restant = (reste: number, depuis: number | null, maintenant: number) =>
   depuis === null ? reste : Math.max(0, reste - Math.max(0, maintenant - depuis));
@@ -174,6 +194,46 @@ export function marquer(
   return delta > 0 ? apresTouche(arrete, regles, maintenant) : arrete;
 }
 
+/**
+ * US-164 : un carton à un tireur, chrono arrêté. Jaune, ou rouge s'il en a déjà un jaune (CA-2) ; un rouge donne une
+ * touche à l'adversaire (qui peut finir le match) ; un noir exclut : le match s'arrête (CA-3).
+ */
+export function donnerCarton(
+  etat: EtatArbitrage,
+  regles: ReglesArbitrage,
+  tireur: IndexTireur,
+  carton: Carton,
+  maintenant: number,
+): EtatArbitrage {
+  if (etat.phase !== 'combat') return etat;
+  const recus = etat.cartons[tireur];
+  const donne: Carton = carton === 'jaune' && recus.includes('jaune') ? 'rouge' : carton;
+  const cartons: [Carton[], Carton[]] = [[...etat.cartons[0]], [...etat.cartons[1]]];
+  cartons[tireur].push(donne);
+  const arrete = { ...arreter(etat, maintenant), cartons };
+  const adversaire: IndexTireur = tireur === 0 ? 1 : 0;
+  if (donne === 'noir') return { ...arrete, phase: 'fin', fin: { vainqueur: adversaire, mode: 'exclusion' } };
+  if (donne === 'jaune') return arrete;
+  const scores: [number, number] = [...etat.scores];
+  scores[adversaire] = Math.min(regles.touches, scores[adversaire] + 1);
+  return apresTouche({ ...arrete, scores }, regles, maintenant);
+}
+
+/** US-164 CA-4 : retirer un carton donné par erreur ; la touche qu'il avait donnée est retirée, l'exclusion levée. */
+export function retirerCarton(etat: EtatArbitrage, tireur: IndexTireur, index: number): EtatArbitrage {
+  const carton = etat.cartons[tireur][index];
+  if (!carton) return etat;
+  const cartons: [Carton[], Carton[]] = [[...etat.cartons[0]], [...etat.cartons[1]]];
+  cartons[tireur].splice(index, 1);
+  const adversaire: IndexTireur = tireur === 0 ? 1 : 0;
+  const scores: [number, number] = [...etat.scores];
+  if (carton === 'rouge') scores[adversaire] = Math.max(0, scores[adversaire] - 1);
+  const rouvrir =
+    (carton === 'noir' && etat.fin?.mode === 'exclusion') ||
+    (carton === 'rouge' && etat.phase !== 'combat' && etat.phase !== 'repos');
+  return rouvrir ? { ...etat, cartons, scores, phase: 'combat', fin: null } : { ...etat, cartons, scores };
+}
+
 /** US-162 CA-5 : coup double (épée) : une touche à chacun. */
 export function coupDouble(etat: EtatArbitrage, regles: ReglesArbitrage, maintenant: number): EtatArbitrage {
   if (!regles.coupDouble || etat.phase !== 'combat') return etat;
@@ -252,7 +312,7 @@ export function scoreAEnvoyer(
   etat: EtatArbitrage,
   regles: ReglesArbitrage,
 ): { touchesA: number; touchesB: number; auTemps: boolean } | null {
-  if (etat.phase !== 'fin' || !etat.fin) return null;
+  if (etat.phase !== 'fin' || !etat.fin || etat.fin.mode === 'exclusion') return null;
   const [touchesA, touchesB] = etat.scores;
   return { touchesA, touchesB, auTemps: Math.max(touchesA, touchesB) < regles.touches };
 }

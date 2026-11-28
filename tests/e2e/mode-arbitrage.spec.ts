@@ -208,3 +208,52 @@ test('US-163 CA-1 à CA-5 : périodes du tableau, minute de repos, pause à 8 to
     await contexte.close();
   }
 });
+
+test('US-164 CA-1 à CA-5 : cartons jaune, rouge (touche à l’adversaire), retrait, noir (exclusion)', async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== 'pc', 'Le PC pilote et le téléphone sont deux contextes : projet « pc » seulement');
+  test.setTimeout(180_000);
+  const { arbitres } = await poulesLancees(page);
+  const { contexte, page: arbitre } = await telephone(browser, baseURL);
+  try {
+    await arbitre.clock.install();
+    await entrerArbitre(arbitre, arbitres, 'Martin', 1);
+    await ouvrirSaisie(arbitre);
+    await arbitre.getByRole('button', { name: 'Mode arbitrage' }).click();
+    const [a, b] = [await nomDu(arbitre, 'A'), await nomDu(arbitre, 'B')];
+    const recus = (nom: string) => arbitre.getByRole('group', { name: `Cartons de ${nom}` }).getByRole('button');
+    const score = (t: 'A' | 'B') => cadre(arbitre, t).locator('[data-score]');
+
+    // CA-1 : un jaune, sans effet sur le score.
+    await arbitre.getByRole('button', { name: `Carton jaune à ${b}` }).click();
+    await expect(recus(b)).toHaveCount(1);
+    await expect(score('A')).toHaveText('0');
+    // CA-2 : un second jaune devient rouge : touche à l'adversaire.
+    await arbitre.getByRole('button', { name: `Carton jaune à ${b}` }).click();
+    await expect(recus(b)).toHaveCount(2);
+    await expect(recus(b).last()).toHaveAccessibleName('Carton rouge (appui long pour le retirer)');
+    await expect(score('A')).toHaveText('1');
+    const capture = await arbitre.screenshot({ path: 'test-results/mode-arbitrage-47.png' });
+    await info.attach('planche-47', { body: capture, contentType: 'image/png' });
+
+    // CA-4 : appui long sur le rouge : le retirer retire la touche.
+    await recus(b).last().dispatchEvent('pointerdown');
+    await arbitre.clock.runFor(600);
+    await arbitre.getByRole('dialog').getByRole('button', { name: 'Retirer' }).click();
+    await expect(recus(b)).toHaveCount(1);
+    await expect(score('A')).toHaveText('0');
+
+    // CA-3 : un noir, confirmé, exclut : le match s'arrête sans score à envoyer.
+    await arbitre.getByRole('button', { name: `Carton noir à ${a}` }).click();
+    await expect(arbitre.getByRole('dialog')).toContainText(`Carton noir à ${a} ?`);
+    await arbitre.getByRole('dialog').getByRole('button', { name: 'Exclure' }).click();
+    await expect(arbitre.getByText(`Exclusion de ${a}`)).toBeVisible();
+    await expect(arbitre.getByRole('button', { name: 'Envoyer à la table' })).toHaveCount(0);
+    await expect(arbitre.getByRole('button', { name: `Touche pour ${b}` })).toBeDisabled();
+  } finally {
+    await contexte.close();
+  }
+});
