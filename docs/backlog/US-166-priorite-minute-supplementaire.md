@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F8 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-162, US-108
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-166-priorite-minute-supplementaire`
 
 ## Récit
 
@@ -41,7 +41,7 @@ Sans objet au-delà d'US-162 ; le tirage au sort se fait sur le téléphone. Tes
 
 ## Cas limites et erreurs
 
-- En poule : la priorité donne la victoire avec le score d'égalité augmenté d'une touche pour le vainqueur s'il y a
+- En poule comme au tableau, sans touche dans la minute, le score d’égalité part avec la victoire par priorité (`parPriorite`, déjà reçu par la table en poule individuelle) ; avec une touche, le score réel (au temps). Ancienne formulation :
   touche ; sans touche, la victoire par priorité suit la saisie actuelle des poules (V au score de l'égalité).
 - Coup double pendant la minute supplémentaire (épée) : il n'est pas compté.
 - Le tirage peut se refaire (menu « ⋯ ») avant que le chrono reparte.
@@ -64,3 +64,4 @@ Sans objet au-delà d'US-162 ; le tirage au sort se fait sur le téléphone. Tes
 |---|---|
 | 2026-11-28 | Créée (mode arbitrage demandé par l'utilisateur). |
 | 2026-11-28 | Maquette « Mode arbitrage » (planches 44 à 51) validée. |
+| 2026-11-28 | Implémentée (`tirerPriorite`, `annulerPriorite`, fins `minute` et `priorite`, tirage animé, envoi `parPriorite`) ; en revue. |

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   arreter,
+  annulerPriorite,
+  prioriteModifiable,
+  tirerPriorite,
   fermerRappel,
   rappelSansTouche,
   sansTouche,
@@ -48,6 +51,8 @@ describe('US-162 mode arbitrage : règles et chrono', () => {
       cartons: [[], []],
       sansToucheMs: 0,
       rappelFerme: false,
+      priorite: null,
+      minuteSupplementaire: false,
     });
   });
 
@@ -77,7 +82,7 @@ describe('US-162 mode arbitrage : règles et chrono', () => {
     const fin = avancer(e, poule, 180_000);
     expect(tempsEcoule(e, fin)).toBe(true);
     expect(fin).toMatchObject({ phase: 'fin', resteMs: 0, marcheDepuis: null, fin: { vainqueur: 1, mode: 'temps' } });
-    expect(scoreAEnvoyer(fin, poule)).toEqual({ touchesA: 1, touchesB: 2, auTemps: true });
+    expect(scoreAEnvoyer(fin, poule)).toEqual({ touchesA: 1, touchesB: 2, auTemps: true, priorite: null });
   });
 
   it('CA-4 : à 0 avec plusieurs périodes, la suivante commence à temps plein, chrono arrêté', () => {
@@ -99,7 +104,7 @@ describe('US-162 mode arbitrage : règles et chrono', () => {
     expect(e.scores).toEqual([0, 0]);
     e = touches(e, poule, [0, 0, 1, 0, 0, 0]);
     expect(e).toMatchObject({ scores: [5, 1], phase: 'fin', fin: { vainqueur: 0, mode: 'touches' } });
-    expect(scoreAEnvoyer(e, poule)).toEqual({ touchesA: 5, touchesB: 1, auTemps: false });
+    expect(scoreAEnvoyer(e, poule)).toEqual({ touchesA: 5, touchesB: 1, auTemps: false, priorite: null });
     // Match fini : plus de touches ni de chrono.
     expect(marquer(e, poule, 1, 1, 0)).toBe(e);
     expect(basculerChrono(e, 0)).toBe(e);
@@ -272,5 +277,51 @@ describe('US-165 rappel d’une minute sans touche', () => {
     const fleuret = reglesArbitrage('fleuret', 15, { minutes: 3, periodes: 3 }, { tableau: true });
     const deux = avancer(basculerChrono(nouvelArbitrage(fleuret), 0), fleuret, 180_000);
     expect(deux).toMatchObject({ periode: 2, sansToucheMs: 0 });
+  });
+});
+
+describe('US-166 priorité et minute supplémentaire', () => {
+  const egaliteAuTemps = (regles: ReglesArbitrage, scores: [number, number]) =>
+    avancer(basculerChrono({ ...nouvelArbitrage(regles), scores }, 0), regles, 999_999);
+
+  it('CA-1 et CA-2 : la priorité tirée, la minute supplémentaire commence à 1:00, chrono arrêté', () => {
+    const egalite = egaliteAuTemps(poule, [3, 3]);
+    expect(egalite.phase).toBe('egalite');
+    const e = tirerPriorite(egalite, poule, 1);
+    expect(e).toMatchObject({
+      phase: 'combat',
+      priorite: 1,
+      minuteSupplementaire: true,
+      resteMs: 60_000,
+      marcheDepuis: null,
+    });
+    expect(tirerPriorite(e, poule, 0)).toBe(e);
+    expect(rappelSansTouche(arreter(basculerChrono(e, 0), 61_000), 0)).toBe(false);
+  });
+
+  it('CA-2 : la première touche gagne (même sans la priorité) ; un coup double ne compte pas', () => {
+    const e = tirerPriorite(egaliteAuTemps(poule, [3, 3]), poule, 1);
+    expect(coupDouble(e, poule, 0)).toBe(e);
+    const fin = marquer(e, poule, 0, 1, 0);
+    expect(fin).toMatchObject({ phase: 'fin', fin: { vainqueur: 0, mode: 'minute' } });
+    expect(scoreAEnvoyer(fin, poule)).toEqual({ touchesA: 4, touchesB: 3, auTemps: true, priorite: null });
+  });
+
+  it('CA-3 : sans touche à la fin de la minute, la priorité l’emporte (victoire par priorité)', () => {
+    const e = basculerChrono(tirerPriorite(egaliteAuTemps(poule, [2, 2]), poule, 1), 0);
+    const fin = avancer(e, poule, 60_000);
+    expect(fin).toMatchObject({ phase: 'fin', fin: { vainqueur: 1, mode: 'priorite' } });
+    expect(scoreAEnvoyer(fin, poule)).toEqual({ touchesA: 2, touchesB: 2, auTemps: true, priorite: 1 });
+  });
+
+  it('cas limite : coup double à 4–4 : la minute repart de 4–4 ; refaire le tirage avant de lancer le chrono', () => {
+    const cinq = coupDouble({ ...nouvelArbitrage(poule), scores: [4, 4] }, poule, 0);
+    const e = tirerPriorite(cinq, poule, 0);
+    expect(e.scores).toEqual([4, 4]);
+    expect(prioriteModifiable(e)).toBe(true);
+    expect(annulerPriorite(e)).toMatchObject({ phase: 'egalite', priorite: null, minuteSupplementaire: false });
+    const lance = basculerChrono(e, 0);
+    expect(prioriteModifiable(lance)).toBe(false);
+    expect(annulerPriorite(nouvelArbitrage(poule))).toEqual(nouvelArbitrage(poule));
   });
 });

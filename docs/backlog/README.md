@@ -195,7 +195,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-163](US-163-periodes-et-repos.md) | Enchaîner les périodes et la minute de repos en mode arbitrage (P2) | E5 | En revue | US-162 |
 | [US-164](US-164-cartons-arbitrage.md) | Donner les cartons en mode arbitrage (P2) | E5 | En revue | US-162 |
 | [US-165](US-165-rappel-minute-sans-touche.md) | Rappeler à l'arbitre une minute d'escrime sans touche (P3) | E5 | En revue | US-162 |
-| [US-166](US-166-priorite-minute-supplementaire.md) | Tirer au sort la priorité et arbitrer la minute supplémentaire (P2) | E5 | Prête | US-162, US-108 |
+| [US-166](US-166-priorite-minute-supplementaire.md) | Tirer au sort la priorité et arbitrer la minute supplémentaire (P2) | E5 | En revue | US-162, US-108 |
 | [US-167](US-167-arbitrage-rencontre-equipes.md) | Arbitrer une rencontre par équipes en mode arbitrage : alternance, ordre et relais (P2) | E10 | Prête | US-162, US-166, US-153, US-152 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.

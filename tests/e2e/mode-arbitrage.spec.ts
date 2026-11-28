@@ -301,3 +301,49 @@ test('US-165 CA-0 à CA-2 : compteur « Sans touche » et rappel de non-combativ
     await contexte.close();
   }
 });
+
+test('US-166 CA-1 à CA-4 : égalité au temps, priorité tirée au sort, minute sans touche : victoire par priorité', async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== 'pc', 'Le PC pilote et le téléphone sont deux contextes : projet « pc » seulement');
+  test.setTimeout(180_000);
+  const { adresse, arbitres } = await poulesLancees(page);
+  await ouvrirPoules(page, adresse);
+  const { contexte, page: arbitre } = await telephone(browser, baseURL);
+  try {
+    await arbitre.clock.install();
+    await entrerArbitre(arbitre, arbitres, 'Martin', 1);
+    await ouvrirSaisie(arbitre);
+    await arbitre.getByRole('button', { name: 'Mode arbitrage' }).click();
+    const [a, b] = [await nomDu(arbitre, 'A'), await nomDu(arbitre, 'B')];
+    await plusUn(arbitre, a).click();
+    await plusUn(arbitre, b).click();
+    await chrono(arbitre).click();
+    await arbitre.clock.runFor(181_000);
+    await expect(arbitre.getByText('Égalité 1 – 1')).toBeVisible();
+
+    // CA-1 : le tirage au sort, animé (environ 5 s), désigne un tireur, marqué « Priorité ».
+    await arbitre.getByRole('button', { name: 'Tirer au sort la priorité' }).click();
+    await expect(arbitre.locator('.cote.eclaire')).toHaveCount(1);
+    await arbitre.clock.runFor(5_100);
+    await expect(arbitre.getByText('Priorité', { exact: true })).toBeVisible();
+    // CA-2 : la minute supplémentaire, à 1:00, chrono arrêté.
+    await expect(arbitre.getByText('Minute supplémentaire')).toBeVisible();
+    await expect(arbitre.getByRole('timer')).toHaveText('1:00');
+    const capture = await arbitre.screenshot({ path: 'test-results/mode-arbitrage-48.png' });
+    await info.attach('planche-48', { body: capture, contentType: 'image/png' });
+    const gagnant = (await arbitre.locator('.cote:has(.marque-priorite)').getAttribute('aria-label'))!;
+
+    // CA-3 : sans touche, la priorité l'emporte ; l'envoi porte la victoire par priorité.
+    await chrono(arbitre).click();
+    await arbitre.clock.runFor(61_000);
+    await expect(arbitre.getByText(`Victoire de ${gagnant} par priorité, 1 à 1.`)).toBeVisible();
+    await arbitre.getByRole('button', { name: 'Envoyer à la table' }).click();
+    await expect(arbitre.getByText(/^Enregistré par la table à \d+ h \d{2}$/)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('region', { name: 'Match 2 sur 15' })).toBeVisible({ timeout: 10_000 });
+  } finally {
+    await contexte.close();
+  }
+});

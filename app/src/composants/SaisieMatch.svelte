@@ -189,7 +189,13 @@
   /** US-162 CA-6 : le score de fin part par la saisie existante. */
   function envoyerArbitrage(fin: FinArbitre) {
     pave = paveDuScore(...boutonsDuScore(fin.touchesA, fin.touchesB, touches));
-    envoyee = envoyer(fin);
+    const { priorite: gagnant, ...score } = fin;
+    // US-166 CA-3 : à égalité, la victoire par priorité désigne le vainqueur.
+    envoyee = envoyer(
+      gagnant === null
+        ? score
+        : { ...score, auTemps: true, parPriorite: gagnant === 0 ? match.tireurA : match.tireurB },
+    );
   }
   const tireurArbitre = (id: string) => {
     const tireur = tireurs.get(id);
