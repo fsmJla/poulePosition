@@ -59,6 +59,39 @@ export const textes = {
   /** US-071 : plan du lieu (tuiles OpenStreetMap). */
   /** US-097 : saisie par smartphone (arbitres et tireurs, accès par QR code ; planches 12 à 18). */
   saisie: {
+    /** US-162 à US-167 : le mode arbitrage (planches 44 à 51). */
+    arbitrage: {
+      ouvrir: 'Mode arbitrage',
+      retourSaisie: 'Retour à la saisie',
+      retourSaisieAide: 'Revenir à la saisie du score, préremplie',
+      autresActions: 'Autres actions',
+      nouveauMatch: 'Nouveau match (remise à zéro)',
+      nouveauMatchConfirmer: 'Remettre le match à zéro ? Le score et le temps repartent du début.',
+      remettre: 'Remettre à zéro',
+      annuler: 'Annuler',
+      fermer: 'Fermer',
+      touchesTemps: (touches: number, minutes: number) => `${touches} touches · ${minutes} min`,
+      allez: 'Allez',
+      halte: 'Halte',
+      chronoEnMarche: 'Chrono en marche : toucher pour « Halte »',
+      chronoArrete: 'Chrono arrêté : toucher pour « Allez »',
+      aideChrono: 'Toucher : Allez / Halte · appui long : corriger le temps',
+      corrigerTemps: 'Corriger le temps',
+      valider: 'Valider',
+      plusUn: (nom: string) => `Touche pour ${nom}`,
+      moinsUn: (nom: string) => `Retirer une touche à ${nom}`,
+      coupDouble: 'Coup double',
+      coupDoubleAide: 'Coup double : une touche à chacun',
+      inverser: 'Intervertir les tireurs',
+      cote: (detail: string, cote: 'gauche' | 'droite') =>
+        `${detail ? `${detail} · ` : ''}${cote === 'gauche' ? 'à gauche' : 'à droite'}`,
+      termine: 'Match terminé',
+      egalite: (a: number, b: number) => `Égalité ${a} – ${b}`,
+      egaliteAide: 'Le temps est écoulé : minute supplémentaire avec priorité.',
+      reprendre: 'Reprendre',
+      envoyer: 'Envoyer à la table',
+      score: (nom: string, score: number) => `${nom} : ${score}`,
+    },
     marque: 'Poule Position',
     tableConnectee: 'Table connectée',
     tableDeconnectee: 'Table déconnectée',
@@ -172,6 +205,8 @@ export const textes = {
       sousTitre: (piste: number | null, epreuve: string, touches: number) =>
         `${piste ? `Piste ${piste} · ` : ''}${epreuve} · en ${touches} touches`,
       tete: (rang: number | null, cote: string) => (rang ? `tête de série ${rang} · ${cote}` : cote),
+      /** US-162 : le rang, sans le côté (le mode arbitrage l'ajoute). */
+      teteCourte: (rang: number) => `tête de série ${rang}`,
       priorite: 'Vainqueur par priorité',
       victoire: (nom: string, haut: number, bas: number) => `Victoire de ${nom}, ${haut} à ${bas}.`,
       victoireAuTemps: (nom: string, haut: number, bas: number) => `Victoire de ${nom}, ${haut} à ${bas} (au temps).`,

@@ -6,6 +6,8 @@ export * from './competition';
 export * from './essais';
 export * from './formule';
 export * from './temps';
+// US-162 : le mode arbitrage, en espace de noms (ses fonctions ont des noms courts : marquer, avancer…).
+export * as arbitrage from './arbitrage';
 export * from './journal';
 export * from './equipes';
 export * from './manifestation';

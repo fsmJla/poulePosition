@@ -1,0 +1,729 @@
+<script lang="ts" module>
+  /** Un tireur (ou une équipe) tel que l'écran d'arbitrage le montre. */
+  export interface TireurArbitre {
+    nom: string;
+    prenom: string;
+    /** Club (poule) ou rang (tableau) ; le côté de piste s'y ajoute. */
+    detail: string;
+  }
+
+  /** US-162 CA-6 : le score de fin, dans l'ordre tireurA puis tireurB. */
+  export interface FinArbitre {
+    touchesA: number;
+    touchesB: number;
+    auTemps: boolean;
+  }
+</script>
+
+<script lang="ts">
+  // Mode arbitrage d'un match sur smartphone (US-162, planches 45 et 49) : le score touche après touche et le chrono,
+  // puis l'envoi à la table par la saisie existante. L'état est gardé sur le téléphone à chaque changement (veille,
+  // rechargement, réseau coupé : CA-8) ; l'écran reste allumé tant que le chrono tourne.
+  import type { Snippet } from 'svelte';
+  import { onMount } from 'svelte';
+  import { arbitrage } from '@poule-position/domaine';
+  import { alerterFinDuTemps, garderEcranAllume } from '../lib/alerte-arbitrage';
+  import { effacerArbitrage, lireArbitrage, ecrireArbitrage } from '../lib/memoire-arbitrage';
+  import { textes } from '../lib/textes';
+  import Icone from './Icone.svelte';
+  import { coteDePiste, ordreDePiste } from './PaveScore.svelte';
+
+  interface Proprietes {
+    titre: string;
+    sousTitre: string;
+    table: boolean;
+    /** Dans l'ordre tireurA, tireurB. */
+    tireurs: [TireurArbitre, TireurArbitre];
+    regles: arbitrage.ReglesArbitrage;
+    /** Clé de l'arbitrage gardé sur le téléphone (épreuve et match). */
+    cle: string;
+    /** US-159 : côtés de piste inversés (un gaucher), partagé avec la saisie. */
+    inverse: boolean;
+    inverser: () => void;
+    /** Vrai une fois le score envoyé : la suite (en attente, enregistré) remplace les boutons. */
+    envoye: boolean;
+    envoyer: (fin: FinArbitre) => void;
+    /** US-162 CA-7 : retour à la saisie, préremplie avec le score en cours (tireurA, tireurB). */
+    retour: (scores: [number, number]) => void;
+    /** Ce que la saisie montre après l'envoi (en attente, enregistré, match suivant). */
+    suite: Snippet;
+  }
+
+  let { titre, sousTitre, table, tireurs, regles, cle, inverse, inverser, envoye, envoyer, retour, suite }: Proprietes =
+    $props();
+
+  const t = textes.saisie.arbitrage;
+  const tm = textes.saisie.match;
+
+  // svelte-ignore state_referenced_locally
+  let etat = $state<arbitrage.EtatArbitrage>(lireArbitrage(cle) ?? arbitrage.nouvelArbitrage(regles));
+  let maintenant = $state(Date.now());
+  let feuille = $state<'menu' | 'temps' | null>(null);
+  let pulse = $state<0 | 1 | 2 | null>(null);
+
+  const reste = $derived(arbitrage.tempsRestant(etat, maintenant));
+  const enMarche = $derived(etat.marcheDepuis !== null);
+  const actif = $derived(etat.phase === 'combat' && !envoye);
+
+  /** Chaque changement d'état est gardé sur le téléphone (CA-8). */
+  function changer(nouvel: arbitrage.EtatArbitrage) {
+    if (nouvel === etat) return;
+    etat = nouvel;
+    ecrireArbitrage(cle, nouvel);
+  }
+
+  onMount(() => {
+    let precedent = 0;
+    const tic = setInterval(() => {
+      maintenant = Date.now();
+      const avance = arbitrage.avancer(etat, regles, maintenant);
+      if (avance !== etat) {
+        if (arbitrage.tempsEcoule(etat, avance)) alerterFinDuTemps();
+        changer(avance);
+      } else if (etat.marcheDepuis !== null && maintenant - precedent > 1_000) {
+        // Chrono en marche : l'instant est gardé chaque seconde, pour le reprendre arrêté après un rechargement.
+        precedent = maintenant;
+        ecrireArbitrage(cle, etat);
+      }
+    }, 100);
+    return () => clearInterval(tic);
+  });
+
+  // L'écran reste allumé tant que le chrono tourne (CA-8).
+  $effect(() => {
+    if (!enMarche) return;
+    return garderEcranAllume();
+  });
+
+  const toucher = (tireur: 0 | 1, delta: 1 | -1) => {
+    const nouvel = arbitrage.marquer(etat, regles, tireur, delta, Date.now());
+    if (nouvel !== etat && delta > 0) pulse = tireur;
+    changer(nouvel);
+  };
+  const double = () => {
+    pulse = 2;
+    changer(arbitrage.coupDouble(etat, regles, Date.now()));
+  };
+
+  // Chrono : toucher bascule « Allez » / « Halte » ; un appui long ouvre la correction du temps.
+  let appuiLong: ReturnType<typeof setTimeout> | null = null;
+  let longDetecte = false;
+  function appuyerChrono() {
+    longDetecte = false;
+    appuiLong = setTimeout(() => {
+      longDetecte = true;
+      changer(arbitrage.arreter(etat, Date.now()));
+      feuille = 'temps';
+    }, 500);
+  }
+  const relacherChrono = () => {
+    if (appuiLong) clearTimeout(appuiLong);
+    appuiLong = null;
+  };
+  function toucherChrono() {
+    if (longDetecte) {
+      longDetecte = false;
+      return;
+    }
+    changer(arbitrage.basculerChrono(etat, Date.now()));
+  }
+  const corriger = (secondes: number) =>
+    changer(arbitrage.corrigerTemps(etat, regles, etat.resteMs + secondes * 1_000));
+
+  function remettreAZero() {
+    effacerArbitrage(cle);
+    etat = arbitrage.nouvelArbitrage(regles);
+    feuille = null;
+  }
+
+  const finTexte = $derived.by(() => {
+    if (!etat.fin) return '';
+    const [a, b] = etat.scores;
+    const nom = tireurs[etat.fin.vainqueur].nom;
+    const [haut, bas] = [Math.max(a, b), Math.min(a, b)];
+    return etat.fin.mode === 'temps' ? tm.victoireAuTemps(nom, haut, bas) : tm.victoire(nom, haut, bas);
+  });
+
+  function envoyerScore() {
+    const score = arbitrage.scoreAEnvoyer(etat, regles);
+    if (score) envoyer(score);
+  }
+
+  /** mm:ss, et les dixièmes sous les 10 dernières secondes (CA-4). */
+  function formater(ms: number): { principal: string; dixiemes: string | null } {
+    if (ms > 0 && ms < 10_000) {
+      const dixiemes = Math.ceil(ms / 100);
+      return { principal: `0:0${Math.floor(dixiemes / 10)}`, dixiemes: `.${dixiemes % 10}` };
+    }
+    const secondes = Math.ceil(ms / 1_000);
+    return { principal: `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`, dixiemes: null };
+  }
+  const affiche = $derived(formater(reste));
+  const minutes = $derived(Math.round(regles.dureeMs / 60_000));
+</script>
+
+{#snippet cadre(k: 0 | 1)}
+  {@const tireur = tireurs[k]}
+  {@const cote = coteDePiste(k, inverse)}
+  <section
+    class="cote {cote}"
+    class:vainqueur={etat.fin?.vainqueur === k}
+    aria-label={tireur.nom}
+    data-tireur={k === 0 ? 'A' : 'B'}
+  >
+    <div class="nom">
+      {tireur.nom}{#if tireur.prenom}&nbsp;<span>{tireur.prenom}</span>{/if}
+    </div>
+    <div class="detail">{t.cote(tireur.detail, cote)}</div>
+    {#key `${etat.scores[k]}-${pulse}`}
+      <div class="score" class:pulse={pulse === k || pulse === 2} aria-live="polite" data-score>
+        {etat.scores[k]}
+      </div>
+    {/key}
+    <div class="boutons-score">
+      <button
+        type="button"
+        class="moins"
+        disabled={!actif}
+        aria-label={t.moinsUn(tireur.nom)}
+        title={t.moinsUn(tireur.nom)}
+        onclick={() => toucher(k, -1)}>−</button
+      >
+      <button
+        type="button"
+        class="plus"
+        disabled={!actif}
+        aria-label={t.plusUn(tireur.nom)}
+        title={t.plusUn(tireur.nom)}
+        onclick={() => toucher(k, 1)}>+1</button
+      >
+    </div>
+  </section>
+{/snippet}
+
+<header class="entete">
+  <button
+    type="button"
+    class="icone"
+    aria-label={t.retourSaisieAide}
+    title={t.retourSaisieAide}
+    onclick={() => retour(etat.scores)}
+  >
+    <Icone nom="flecheGauche" />
+  </button>
+  <div class="titres">
+    <span class="titre">{titre}</span>
+    <span class="sous-titre">{sousTitre}</span>
+  </div>
+  <span
+    class="point"
+    class:connectee={table}
+    role="status"
+    aria-label={table ? textes.saisie.tableConnectee : textes.saisie.tableDeconnectee}
+    title={table ? textes.saisie.tableConnectee : textes.saisie.tableDeconnectee}
+  ></span>
+  <button
+    type="button"
+    class="icone"
+    aria-label={t.autresActions}
+    title={t.autresActions}
+    onclick={() => (feuille = 'menu')}
+  >
+    <Icone nom="troisPoints" />
+  </button>
+</header>
+
+<main class="arbitrage">
+  <div class="bande">
+    <span class="pastille">{t.touchesTemps(regles.touches, minutes)}</span>
+  </div>
+
+  <div class="duel">
+    {@render cadre(ordreDePiste(inverse)[0] as 0 | 1)}
+    <div class="milieu">
+      <button type="button" class="echange" aria-label={t.inverser} title={t.inverser} onclick={inverser}>
+        <Icone nom="echange" taille={18} />
+      </button>
+      {#if regles.coupDouble}
+        <button
+          type="button"
+          class="double"
+          disabled={!actif}
+          aria-label={t.coupDoubleAide}
+          title={t.coupDoubleAide}
+          onclick={double}><span>{t.coupDouble}</span></button
+        >
+      {/if}
+    </div>
+    {@render cadre(ordreDePiste(inverse)[1] as 0 | 1)}
+  </div>
+
+  {#if etat.phase === 'combat'}
+    <button
+      type="button"
+      class="chrono"
+      class:tourne={enMarche}
+      class:zero={reste === 0}
+      aria-label={enMarche ? t.chronoEnMarche : t.chronoArrete}
+      onpointerdown={appuyerChrono}
+      onpointerup={relacherChrono}
+      onpointerleave={relacherChrono}
+      onpointercancel={relacherChrono}
+      oncontextmenu={(e) => e.preventDefault()}
+      onclick={toucherChrono}
+    >
+      <span class="etat">{enMarche ? t.allez : t.halte}</span>
+      <span class="temps" role="timer" data-temps
+        >{affiche.principal}{#if affiche.dixiemes}<small>{affiche.dixiemes}</small>{/if}</span
+      >
+    </button>
+    <p class="aide">{t.aideChrono}</p>
+  {:else if etat.phase === 'egalite'}
+    <div class="carte-fin" role="status">
+      <strong>{t.egalite(etat.scores[0], etat.scores[1])}</strong>
+      <span>{t.egaliteAide}</span>
+    </div>
+  {:else}
+    <div class="carte-fin" role="status">
+      <span>{t.termine}</span>
+      <strong>{finTexte}</strong>
+    </div>
+  {/if}
+
+  {#if envoye}
+    {@render suite()}
+  {:else if etat.phase === 'fin'}
+    <div class="pied">
+      <button type="button" class="neutre" onclick={() => changer(arbitrage.reprendre(etat, regles))}
+        >{t.reprendre}</button
+      >
+      <button type="button" class="principal" disabled={!table} onclick={envoyerScore}>{t.envoyer}</button>
+    </div>
+    {#if !table}<p class="note">{tm.suspendue}</p>{/if}
+  {:else}
+    <div class="pied">
+      <button type="button" class="neutre" onclick={() => retour(etat.scores)}>{t.retourSaisie}</button>
+      {#if etat.phase === 'egalite'}
+        <button type="button" class="neutre" onclick={() => changer(arbitrage.reprendre(etat, regles))}
+          >{t.reprendre}</button
+        >
+      {/if}
+    </div>
+  {/if}
+
+  {#if feuille}
+    <div class="voile" role="presentation" onclick={(e) => e.target === e.currentTarget && (feuille = null)}>
+      <div class="feuille" role="dialog" aria-modal="true" aria-labelledby="titre-feuille-arbitrage">
+        {#if feuille === 'temps'}
+          <h2 id="titre-feuille-arbitrage">{t.corrigerTemps}</h2>
+          <p class="valeur" data-temps-corrige>{formater(etat.resteMs).principal}</p>
+          <div class="pas">
+            {#each [-10, -1, 1, 10] as pas (pas)}
+              <button type="button" onclick={() => corriger(pas)}>{pas > 0 ? `+${pas}` : `−${-pas}`} s</button>
+            {/each}
+          </div>
+          <button type="button" class="principal" onclick={() => (feuille = null)}>{t.valider}</button>
+        {:else}
+          <h2 id="titre-feuille-arbitrage">{t.autresActions}</h2>
+          <p>{t.nouveauMatchConfirmer}</p>
+          <div class="pas">
+            <button type="button" onclick={() => (feuille = null)}>{t.annuler}</button>
+            <button type="button" class="danger" onclick={remettreAZero}>{t.remettre}</button>
+          </div>
+        {/if}
+      </div>
+    </div>
+  {/if}
+</main>
+
+<style>
+  .entete {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 4px;
+    background: var(--marque);
+    color: var(--sur-marque);
+  }
+
+  .icone {
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: var(--rayon);
+    background: transparent;
+    color: var(--sur-marque);
+    cursor: pointer;
+    flex: none;
+  }
+
+  .titres {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .titre {
+    font-weight: 600;
+    font-size: 1.0625rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sous-titre {
+    font-size: 0.8125rem;
+    opacity: 0.9;
+  }
+
+  .point {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--etat-attente);
+    flex: none;
+  }
+
+  .point.connectee {
+    background: var(--etat-ok);
+  }
+
+  .arbitrage {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px 16px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .bande {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pastille {
+    border-radius: 999px;
+    padding: 4px 10px;
+    background: var(--surface-2);
+    font-weight: 600;
+    font-size: 0.8125rem;
+  }
+
+  .duel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .cote {
+    --c: var(--cote-gauche);
+    --ct: var(--cote-gauche-teinte);
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    align-content: start;
+    padding: 10px 8px 8px;
+    border: 2px solid var(--c);
+    border-radius: 14px;
+    background: var(--ct);
+    text-align: center;
+    min-width: 0;
+  }
+
+  .cote.droite {
+    --c: var(--cote-droit);
+    --ct: var(--cote-droit-teinte);
+  }
+
+  .cote.vainqueur {
+    box-shadow: 0 0 0 3px var(--palette-tiffany);
+  }
+
+  .nom {
+    color: var(--c);
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .nom span {
+    font-weight: 500;
+  }
+
+  .detail {
+    font-size: 0.75rem;
+    color: var(--texte-discret);
+  }
+
+  .score {
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: 5.25rem;
+    line-height: 0.95;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .score.pulse {
+    animation: pulse 0.35s ease-out;
+  }
+
+  .boutons-score {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 6px;
+    width: 100%;
+  }
+
+  .boutons-score button {
+    height: 56px;
+    border-radius: var(--rayon);
+    font: inherit;
+    font-weight: 700;
+    font-size: 1.25rem;
+    cursor: pointer;
+  }
+
+  .moins {
+    border: 1px solid var(--bordure-champ);
+    background: var(--surface);
+    color: var(--texte);
+  }
+
+  .plus {
+    border: none;
+    background: var(--c);
+    color: var(--sur-cote);
+    font-size: 1.5rem !important;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .milieu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .echange {
+    width: 40px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--bordure-champ);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--texte);
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .double {
+    width: 44px;
+    min-height: 150px;
+    padding: 10px 0;
+    border: 2px solid var(--accent);
+    border-radius: 999px;
+    background: var(--accent-teinte);
+    color: var(--accent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .double span {
+    display: inline-block;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+
+  .chrono {
+    width: 100%;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 8px 10px 10px;
+    border: none;
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 2px var(--bordure);
+    color: var(--texte);
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .chrono.tourne {
+    background: var(--accent-fond);
+    color: var(--sur-accent);
+    box-shadow: none;
+  }
+
+  .chrono.zero {
+    animation: clignote 1s steps(2) infinite;
+  }
+
+  .chrono .etat {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  .temps {
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: 4rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .temps small {
+    font-size: 2rem;
+  }
+
+  .aide,
+  .note {
+    margin: -4px 0 0;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--texte-discret);
+  }
+
+  .carte-fin {
+    display: grid;
+    gap: 6px;
+    padding: 14px;
+    border: 1px solid var(--bordure);
+    border-radius: 14px;
+    background: var(--surface);
+    text-align: center;
+  }
+
+  .carte-fin strong {
+    font-family: var(--police-titre);
+    font-size: 1.35rem;
+  }
+
+  .pied {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .pied button,
+  .feuille > .principal {
+    flex: 1;
+    height: 52px;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .principal {
+    border: none;
+    background: var(--palette-tiffany);
+    color: var(--sur-tiffany);
+  }
+
+  .neutre {
+    border: 1px solid var(--bordure-champ);
+    background: var(--surface);
+    color: var(--texte);
+  }
+
+  .voile {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: flex-end;
+    background: var(--voile);
+  }
+
+  .feuille {
+    width: 100%;
+    display: grid;
+    gap: 12px;
+    padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px 20px 0 0;
+    background: var(--surface);
+  }
+
+  .feuille h2 {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  .feuille p {
+    margin: 0;
+    color: var(--texte-discret);
+  }
+
+  .feuille .valeur {
+    text-align: center;
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: 3rem;
+    color: var(--texte);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pas {
+    display: flex;
+    gap: 8px;
+  }
+
+  .pas button {
+    flex: 1;
+    height: 46px;
+    border: 1px solid var(--bordure-champ);
+    border-radius: var(--rayon);
+    background: var(--surface);
+    color: var(--texte);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pas .danger {
+    border-color: var(--etat-erreur);
+    background: var(--etat-erreur);
+    color: var(--sur-cote);
+  }
+
+  @keyframes pulse {
+    from {
+      transform: scale(1.25);
+    }
+  }
+
+  @keyframes clignote {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .score.pulse,
+    .chrono.zero {
+      animation: none;
+    }
+  }
+</style>

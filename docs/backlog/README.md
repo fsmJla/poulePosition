@@ -191,7 +191,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-159](US-159-cotes-piste-reglementaires.md) | Placer les tireurs du bon côté de la piste (FIE t.22) et pouvoir les intervertir (correction, P2) | E5 | Terminée | US-091, US-099, US-106, US-117, US-118 |
 | [US-160](US-160-ecran-geant-accueil.md) | Présenter l’épreuve sur l’écran géant avant son lancement (mode Accueil, P2) | E9 | Terminée | US-132, US-134, US-030, US-084 |
 | [US-161](US-161-temps-de-match-formule.md) | Régler les temps de match dans la formule et les transmettre aux smartphones (P2) | E5 | En revue | US-028, US-149, US-095 |
-| [US-162](US-162-mode-arbitrage-match.md) | Arbitrer un match en mode arbitrage : score, chrono, coup double, puis envoi à la table (P2) | E5 | Prête | US-161, US-099, US-106, US-117, US-118, US-159 |
+| [US-162](US-162-mode-arbitrage-match.md) | Arbitrer un match en mode arbitrage : score, chrono, coup double, puis envoi à la table (P2) | E5 | En revue | US-161, US-099, US-106, US-117, US-118, US-159 |
 | [US-163](US-163-periodes-et-repos.md) | Enchaîner les périodes et la minute de repos en mode arbitrage (P2) | E5 | Prête | US-162 |
 | [US-164](US-164-cartons-arbitrage.md) | Donner les cartons en mode arbitrage (P2) | E5 | Prête | US-162 |
 | [US-165](US-165-rappel-minute-sans-touche.md) | Rappeler à l'arbitre une minute d'escrime sans touche (P3) | E5 | Prête | US-162 |
