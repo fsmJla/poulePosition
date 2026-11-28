@@ -21,7 +21,7 @@ export interface ReglesArbitrage {
 export type IndexTireur = 0 | 1;
 
 /** Comment le match s'est terminé ; US-164 : `exclusion` (carton noir), sans score à envoyer. */
-export type ModeFin = 'touches' | 'temps' | 'exclusion';
+export type ModeFin = 'touches' | 'temps' | 'exclusion' | 'minute' | 'priorite';
 
 /** US-164 : les cartons, dans l'ordre où ils ont été donnés. */
 export type Carton = 'jaune' | 'rouge' | 'noir';
@@ -53,7 +53,13 @@ export interface EtatArbitrage {
   sansToucheMs: number;
   /** US-165 CA-2 : l'arbitre a fermé le rappel ; il revient après la prochaine touche. */
   rappelFerme: boolean;
+  /** US-166 : le tireur qui a la priorité (tirée au sort à l'égalité), et la minute supplémentaire en cours. */
+  priorite: IndexTireur | null;
+  minuteSupplementaire: boolean;
 }
+
+/** US-166 CA-2 : durée de la minute supplémentaire. */
+export const MINUTE_SUPPLEMENTAIRE_MS = 60_000;
 
 /** US-165 : une minute d'escrime sans touche. */
 export const RAPPEL_SANS_TOUCHE_MS = 60_000;
@@ -100,6 +106,8 @@ export function nouvelArbitrage(regles: ReglesArbitrage): EtatArbitrage {
     cartons: [[], []],
     sansToucheMs: 0,
     rappelFerme: false,
+    priorite: null,
+    minuteSupplementaire: false,
   };
 }
 
@@ -116,6 +124,8 @@ export const completer = (etat: Partial<EtatArbitrage> & Pick<EtatArbitrage, 'sc
   cartons: [[], []],
   sansToucheMs: 0,
   rappelFerme: false,
+  priorite: null,
+  minuteSupplementaire: false,
   ...etat,
 });
 
@@ -150,7 +160,10 @@ export const sansTouche = (etat: EtatArbitrage, maintenant: number): number =>
 
 /** US-165 CA-1 : le rappel « 1 min sans touche » est-il à montrer ? (Pas pendant la minute supplémentaire, US-166.) */
 export const rappelSansTouche = (etat: EtatArbitrage, maintenant: number): boolean =>
-  etat.phase === 'combat' && !etat.rappelFerme && sansTouche(etat, maintenant) >= RAPPEL_SANS_TOUCHE_MS;
+  etat.phase === 'combat' &&
+  !etat.minuteSupplementaire &&
+  !etat.rappelFerme &&
+  sansTouche(etat, maintenant) >= RAPPEL_SANS_TOUCHE_MS;
 
 /** US-165 CA-2 : l'arbitre ferme le rappel. */
 export const fermerRappel = (etat: EtatArbitrage): EtatArbitrage => ({ ...etat, rappelFerme: true });
@@ -195,6 +208,10 @@ function finDePeriode(etat: EtatArbitrage, regles: ReglesArbitrage, maintenant: 
 /** Fin du match si un tireur a atteint les touches ; US-163 CA-3 : pause à 8 touches au sabre. */
 function apresTouche(etat: EtatArbitrage, regles: ReglesArbitrage, maintenant: number): EtatArbitrage {
   const [a, b] = etat.scores;
+  // US-166 CA-2 : dans la minute supplémentaire, la première touche gagne.
+  if (etat.minuteSupplementaire && a !== b) {
+    return { ...etat, phase: 'fin', fin: { vainqueur: a > b ? 0 : 1, mode: 'minute' } };
+  }
   if (a >= regles.touches || b >= regles.touches) {
     // Coup double à touches − 1 partout : égalité aux touches du match, départagée par la priorité (US-166).
     if (a === b) return { ...etat, phase: 'egalite' };
@@ -265,7 +282,8 @@ export function retirerCarton(etat: EtatArbitrage, tireur: IndexTireur, index: n
 
 /** US-162 CA-5 : coup double (épée) : une touche à chacun. */
 export function coupDouble(etat: EtatArbitrage, regles: ReglesArbitrage, maintenant: number): EtatArbitrage {
-  if (!regles.coupDouble || etat.phase !== 'combat') return etat;
+  // US-166 cas limite : un coup double ne compte pas dans la minute supplémentaire.
+  if (!regles.coupDouble || etat.phase !== 'combat' || etat.minuteSupplementaire) return etat;
   const [a, b] = etat.scores;
   const scores: [number, number] = [Math.min(regles.touches, a + 1), Math.min(regles.touches, b + 1)];
   return apresTouche(remiseAZero({ ...arreter(etat, maintenant), scores }), regles, maintenant);
@@ -289,9 +307,45 @@ export function avancer(etat: EtatArbitrage, regles: ReglesArbitrage, maintenant
   }
   if (etat.phase !== 'combat' || etat.marcheDepuis === null || tempsRestant(etat, maintenant) > 0) return etat;
   const arrete = { ...etat, resteMs: 0, marcheDepuis: null };
+  // US-166 CA-3 : la minute supplémentaire finit sans touche : la priorité l'emporte.
+  if (etat.minuteSupplementaire && etat.priorite !== null) {
+    return { ...arrete, phase: 'fin', fin: { vainqueur: etat.priorite, mode: 'priorite' } };
+  }
   if (etat.periode < regles.periodes) return finDePeriode(arrete, regles, maintenant);
   return finDuTemps(arrete);
 }
+
+/**
+ * US-166 CA-1 et CA-2 : la priorité tirée au sort (`gagnant`, choisi au hasard par l'appareil) ; la minute
+ * supplémentaire commence, chrono arrêté. Une égalité aux touches du match (coup double) repart à une touche du but.
+ */
+export function tirerPriorite(etat: EtatArbitrage, regles: ReglesArbitrage, gagnant: IndexTireur): EtatArbitrage {
+  if (etat.phase !== 'egalite') return etat;
+  const [a, b] = etat.scores;
+  const scores: [number, number] = a >= regles.touches ? [a - 1, b - 1] : [a, b];
+  return {
+    ...etat,
+    scores,
+    phase: 'combat',
+    fin: null,
+    priorite: gagnant,
+    minuteSupplementaire: true,
+    resteMs: MINUTE_SUPPLEMENTAIRE_MS,
+    marcheDepuis: null,
+    sansToucheMs: 0,
+    rappelFerme: false,
+  };
+}
+
+/** US-166 cas limite : refaire le tirage, tant que la minute supplémentaire n'a pas commencé. */
+export function annulerPriorite(etat: EtatArbitrage): EtatArbitrage {
+  const intacte = etat.marcheDepuis === null && etat.resteMs === MINUTE_SUPPLEMENTAIRE_MS && etat.phase === 'combat';
+  if (!etat.minuteSupplementaire || !intacte) return etat;
+  return { ...etat, phase: 'egalite', priorite: null, minuteSupplementaire: false, resteMs: 0 };
+}
+
+/** US-166 : le tirage peut-il être refait ? */
+export const prioriteModifiable = (etat: EtatArbitrage): boolean => annulerPriorite(etat) !== etat;
 
 /** Vrai si le temps (d'une période ou du repos) vient d'arriver à 0 entre deux états : vibrer et sonner. */
 export const tempsEcoule = (avant: EtatArbitrage, apres: EtatArbitrage): boolean =>
@@ -340,8 +394,10 @@ export function reprendre(etat: EtatArbitrage, regles: ReglesArbitrage): EtatArb
 export function scoreAEnvoyer(
   etat: EtatArbitrage,
   regles: ReglesArbitrage,
-): { touchesA: number; touchesB: number; auTemps: boolean } | null {
+): { touchesA: number; touchesB: number; auTemps: boolean; priorite: IndexTireur | null } | null {
   if (etat.phase !== 'fin' || !etat.fin || etat.fin.mode === 'exclusion') return null;
   const [touchesA, touchesB] = etat.scores;
-  return { touchesA, touchesB, auTemps: Math.max(touchesA, touchesB) < regles.touches };
+  // US-166 CA-3 : à égalité, la victoire par priorité (US-108) désigne le vainqueur.
+  const priorite = etat.fin.mode === 'priorite' ? etat.fin.vainqueur : null;
+  return { touchesA, touchesB, auTemps: Math.max(touchesA, touchesB) < regles.touches, priorite };
 }

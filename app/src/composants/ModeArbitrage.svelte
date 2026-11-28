@@ -12,6 +12,8 @@
     touchesA: number;
     touchesB: number;
     auTemps: boolean;
+    /** US-166 CA-3 : à égalité, le vainqueur par priorité (0 : tireurA, 1 : tireurB). */
+    priorite: 0 | 1 | null;
   }
 </script>
 
@@ -157,8 +159,42 @@
     const nom = tireurs[etat.fin.vainqueur].nom;
     const [haut, bas] = [Math.max(a, b), Math.min(a, b)];
     if (etat.fin.mode === 'exclusion') return t.exclusion(tireurs[etat.fin.vainqueur === 0 ? 1 : 0].nom);
+    if (etat.fin.mode === 'priorite') return t.victoirePriorite(nom, a);
+    if (etat.fin.mode === 'minute') return t.victoireMinute(nom, haut, bas);
     return etat.fin.mode === 'temps' ? tm.victoireAuTemps(nom, haut, bas) : tm.victoire(nom, haut, bas);
   });
+
+  // US-166 CA-1 : tirage au sort animé : la lumière passe d'un tireur à l'autre en ralentissant (environ 5 s).
+  let eclaire = $state<0 | 1 | null>(null);
+  let tirage = $state(false);
+  function tirerAuSort() {
+    if (tirage) return;
+    const gagnant = (crypto.getRandomValues(new Uint32Array(1))[0]! % 2) as 0 | 1;
+    const delais: number[] = [];
+    let delai = 60;
+    let total = 0;
+    while (total + delai < 4_700) {
+      delais.push(delai);
+      total += delai;
+      delai = Math.min(Math.round(delai * 1.18), 550);
+    }
+    delais.push(5_000 - total);
+    let courant: 0 | 1 = delais.length % 2 === 1 ? gagnant : gagnant === 0 ? 1 : 0;
+    let pas = 0;
+    tirage = true;
+    const suivant = () => {
+      if (pas >= delais.length) {
+        eclaire = null;
+        tirage = false;
+        changer(arbitrage.tirerPriorite(etat, regles, gagnant));
+        return;
+      }
+      eclaire = courant;
+      courant = courant === 0 ? 1 : 0;
+      setTimeout(suivant, delais[pas++]);
+    };
+    suivant();
+  }
 
   /** US-164 : jaune et rouge tout de suite ; le noir après confirmation. */
   function carton(tireur: 0 | 1, couleur: arbitrage.Carton) {
@@ -218,9 +254,11 @@
   <section
     class="cote {cote}"
     class:vainqueur={etat.fin?.vainqueur === k}
+    class:eclaire={eclaire === k}
     aria-label={tireur.nom}
     data-tireur={k === 0 ? 'A' : 'B'}
   >
+    {#if etat.priorite === k && etat.phase !== 'egalite'}<span class="marque-priorite">{t.priorite}</span>{/if}
     <div class="nom">
       {tireur.nom}{#if tireur.prenom}&nbsp;<span>{tireur.prenom}</span>{/if}
     </div>
@@ -312,7 +350,10 @@
 
 <main class="arbitrage">
   <div class="bande">
-    {#if regles.periodes > 1}
+    {#if etat.minuteSupplementaire}
+      <span class="pastille accent">{t.minuteSupplementaire}</span>
+      <span class="pastille">{t.premiereTouche}</span>
+    {:else if regles.periodes > 1}
       <span class="pastille accent">{t.periode(etat.periode, regles.periodes)}</span>
       <span class="pastille">{t.tempsPeriodes(minutes, Math.round(regles.reposMs / 60_000))}</span>
     {:else}
@@ -342,7 +383,7 @@
         <button
           type="button"
           class="double"
-          disabled={!actif}
+          disabled={!actif || etat.minuteSupplementaire}
           aria-label={t.coupDoubleAide}
           title={t.coupDoubleAide}
           onclick={double}><span>{t.coupDouble}</span></button
@@ -370,9 +411,11 @@
       <span class="temps" role="timer" data-temps
         >{affiche.principal}{#if affiche.dixiemes}<small>{affiche.dixiemes}</small>{/if}</span
       >
-      <span class="sans" class:alerte={sans >= arbitrage.RAPPEL_SANS_TOUCHE_MS} data-sans
-        >{t.sansTouche(minSec(sans))}</span
-      >
+      {#if !etat.minuteSupplementaire}
+        <span class="sans" class:alerte={sans >= arbitrage.RAPPEL_SANS_TOUCHE_MS} data-sans
+          >{t.sansTouche(minSec(sans))}</span
+        >
+      {/if}
     </button>
     <p class="aide">{t.aideChrono}</p>
   {:else if etat.phase === 'repos'}
@@ -396,6 +439,11 @@
       <strong>{t.egalite(etat.scores[0], etat.scores[1])}</strong>
       <span>{t.egaliteAide}</span>
     </div>
+    {#if !envoye}
+      <button type="button" class="principal tirer" disabled={tirage} onclick={tirerAuSort}>
+        <Icone nom="de" />{tirage ? t.tirageEnCours : t.tirerPriorite}
+      </button>
+    {/if}
   {:else}
     <div class="carte-fin" role="status">
       <span>{t.termine}</span>
@@ -444,6 +492,15 @@
         {:else if feuille === 'menu'}
           <h2 id="titre-feuille-arbitrage">{t.autresActions}</h2>
           <div class="menu">
+            {#if arbitrage.prioriteModifiable(etat)}
+              <button
+                type="button"
+                onclick={() => {
+                  changer(arbitrage.annulerPriorite(etat));
+                  feuille = null;
+                }}>{t.refaireTirage}</button
+              >
+            {/if}
             {#if etat.periode > 1 && (etat.phase === 'combat' || etat.phase === 'repos')}
               <button
                 type="button"
@@ -782,6 +839,46 @@
     border-radius: var(--rayon);
     background: transparent;
     color: inherit;
+    cursor: pointer;
+  }
+
+  .cote {
+    position: relative;
+    transition:
+      box-shadow 0.15s,
+      transform 0.15s;
+  }
+
+  .cote.eclaire {
+    box-shadow:
+      0 0 0 4px var(--palette-tiffany),
+      var(--ombre-flottante);
+    transform: scale(1.03);
+  }
+
+  .marque-priorite {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    translate: -50% 0;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--palette-tiffany);
+    color: var(--sur-tiffany);
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .tirer {
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 600;
     cursor: pointer;
   }
 

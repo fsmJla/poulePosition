@@ -101,6 +101,16 @@ export const textes = {
       sansTouche: (temps: string) => `Sans touche ${temps}`,
       rappelSansTouche: '1 min sans touche : non-combativité ?',
       fermerRappel: 'Fermer le rappel',
+      /** US-166 : priorité et minute supplémentaire. */
+      tirerPriorite: 'Tirer au sort la priorité',
+      tirageEnCours: 'Tirage…',
+      priorite: 'Priorité',
+      minuteSupplementaire: 'Minute supplémentaire',
+      premiereTouche: 'première touche gagnante',
+      refaireTirage: 'Refaire le tirage de la priorité',
+      victoirePriorite: (nom: string, score: number) => `Victoire de ${nom} par priorité, ${score} à ${score}.`,
+      victoireMinute: (nom: string, a: number, b: number) =>
+        `Victoire de ${nom} dans la minute supplémentaire, ${a} à ${b}.`,
       allez: 'Allez',
       halte: 'Halte',
       chronoEnMarche: 'Chrono en marche : toucher pour « Halte »',

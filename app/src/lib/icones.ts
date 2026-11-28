@@ -53,6 +53,8 @@ export const ICONES = {
   echange: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" />',
   /** US-162 : le mode arbitrage (chronomètre). */
   chrono: '<circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2h6M12 2v3" />',
+  /** US-166 : tirer au sort (la priorité, l'alternance des équipes). */
+  de: '<rect x="3.5" y="3.5" width="17" height="17" rx="4" /><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" /><circle cx="12" cy="12" r="1.2" fill="currentColor" /><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" />',
   flechesCroisees:
     '<path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c1.4 0 2.4-.5 3.3-1.4M14.2 8.4c.9-.9 1.9-1.4 3.3-1.4H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5" />',
   poignee:

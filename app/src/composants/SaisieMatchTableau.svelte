@@ -176,7 +176,8 @@
   /** US-162 CA-6 : le score de fin part par la saisie existante. */
   function envoyerArbitrage(fin: FinArbitre) {
     pave = paveDuScore(...boutonsDuScore(fin.touchesA, fin.touchesB, touches));
-    envoyee = envoyer({ ...fin, priorite: null });
+    // US-166 CA-3 : à égalité, la victoire par priorité désigne le vainqueur.
+    envoyee = envoyer({ ...fin, priorite: fin.priorite === null ? null : fin.priorite === 0 ? 'A' : 'B' });
   }
   const tireurArbitre = (place: PlaceVue) => ({
     nom: nom(place),
