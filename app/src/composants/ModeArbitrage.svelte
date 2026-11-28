@@ -28,6 +28,7 @@
   import { effacerArbitrage, lireArbitrage, ecrireArbitrage } from '../lib/memoire-arbitrage';
   import { textes } from '../lib/textes';
   import Icone from './Icone.svelte';
+  import SelecteurTheme from './SelecteurTheme.svelte';
   import { coteDePiste, ordreDePiste } from './PaveScore.svelte';
 
   interface Proprietes {
@@ -638,6 +639,7 @@
               >
             {/if}
             <button type="button" onclick={() => (feuille = 'zero')}>{t.nouveauMatch}</button>
+            <div class="ligne-theme"><span>{textes.theme.libelle}</span><SelecteurTheme grand /></div>
             <button type="button" onclick={() => (feuille = null)}>{t.fermer}</button>
           </div>
         {:else if feuille === 'noir'}
@@ -1212,6 +1214,14 @@
   .menu {
     display: grid;
     gap: 8px;
+  }
+
+  .ligne-theme {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-weight: 600;
   }
 
   .menu button {

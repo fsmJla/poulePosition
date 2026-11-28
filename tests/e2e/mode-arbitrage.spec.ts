@@ -35,6 +35,9 @@ test('US-162 CA-1 à CA-9 et hors ligne : arbitrer un match de poule, puis envoy
   try {
     await arbitre.clock.install();
     await entrerArbitre(arbitre, arbitres, 'Martin', 1);
+    // Le téléphone propose le thème clair (ou sombre, ou auto) dès l'entête de la saisie.
+    await arbitre.getByRole('button', { name: 'Thème clair' }).click();
+    await expect(arbitre.locator('html')).toHaveAttribute('data-theme', 'clair');
     await ouvrirSaisie(arbitre);
 
     // CA-1 : la saisie actuelle ne change pas ; un bouton en plus, sur smartphone seulement.
@@ -52,6 +55,12 @@ test('US-162 CA-1 à CA-9 et hors ligne : arbitrer un match de poule, puis envoy
     await expect(cadre(arbitre, 'A')).toContainText('à droite');
     await expect(cadre(arbitre, 'B')).toContainText('à gauche');
     const [a, b] = [await nomDu(arbitre, 'A'), await nomDu(arbitre, 'B')];
+    // Le thème se change aussi depuis le menu « ⋯ » du mode arbitrage.
+    await arbitre.getByRole('button', { name: 'Autres actions' }).click();
+    await arbitre.getByRole('dialog').getByRole('button', { name: 'Thème sombre' }).click();
+    await expect(arbitre.locator('html')).toHaveAttribute('data-theme', 'sombre');
+    await arbitre.getByRole('dialog').getByRole('button', { name: 'Thème clair' }).click();
+    await arbitre.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
     // CA-5 : pas de coup double au sabre.
     await expect(arbitre.getByRole('button', { name: /^Coup double/ })).toHaveCount(0);
 
