@@ -99,3 +99,75 @@ test('US-121 : « ⋯ › Imprimer la feuille de présence » de l’Émargement
   await expect.poll(() => impressions(page)).toBe(1);
   await context.setOffline(false);
 });
+
+/** Le serveur simulé répond à l'application (autre origine), comme le vrai. */
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
+};
+
+/** Une image PNG de 1 × 1 pixel, servie comme logo (le serveur est simulé : seul l'affichage est vérifié). */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/** Simule les fichiers joints du serveur : le logo d'une épreuve, et son contenu. */
+async function simulerLogo(page: Page, epreuveId: string) {
+  const nom = `${'a1'.repeat(32)}.png`;
+  const liste = {
+    ok: true,
+    fichiers: [
+      {
+        proprietaire: 'epreuve',
+        proprietaireId: epreuveId,
+        sorte: 'logo',
+        nom,
+        type: 'png',
+        taille: PNG.length,
+        ajouteLe: Date.now(),
+        ajoutePar: 'E2E',
+      },
+    ],
+  };
+  await page.route(/\/fichiers$/, (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: CORS })
+      : route.fulfill({ headers: CORS, json: liste }),
+  );
+  await page.route(new RegExp(`/fichiers/${nom}$`), (route) =>
+    route.fulfill({ body: PNG, contentType: 'image/png', headers: CORS }),
+  );
+}
+
+test('US-174 CA-1 : le logo du club organisateur figure à gauche de l’en-tête de chaque feuille', async ({ page }) => {
+  test.setTimeout(120_000);
+  await compterImpressions(page);
+  await seConnecter(page);
+  // importerEpreuve rend l'adresse de l'épreuve : son identifiant en est le dernier segment.
+  const adresse = await importerEpreuve(page, inscrits());
+  await simulerLogo(page, adresse.split('/').at(-1)!);
+  await ouvrirImpressions(page);
+  await page.getByRole('button', { name: 'Imprimer : Feuille de présence' }).click();
+  const feuilles = page.getByRole('region', { name: /^Feuille de présence · Page \d \/ 2$/ });
+  await expect(feuilles).toHaveCount(2);
+  // Sur chaque page, à gauche de l'en-tête, 14 mm de haut au plus ; prêt avant l'impression.
+  for (const feuille of await feuilles.all()) await expect(feuille.locator('header img.logo')).toBeVisible();
+  const logo = (await feuilles.first().locator('header img.logo').boundingBox())!;
+  const titre = (await feuilles.first().locator('header h1').boundingBox())!;
+  expect(logo.x + logo.width).toBeLessThanOrEqual(titre.x);
+  expect(logo.height).toBeLessThanOrEqual(54);
+  await expect.poll(() => impressions(page)).toBe(1);
+});
+
+test('US-174 CA-2 : sans logo, l’en-tête est celui d’avant', async ({ page }) => {
+  test.setTimeout(120_000);
+  await compterImpressions(page);
+  await seConnecter(page);
+  await importerEpreuve(page, inscrits());
+  await ouvrirImpressions(page);
+  await page.getByRole('button', { name: 'Imprimer : Feuille de présence' }).click();
+  await expect(page.getByRole('region', { name: /^Feuille de présence · Page 1 \/ 2$/ })).toBeVisible();
+  await expect(page.locator('header img.logo')).toHaveCount(0);
+});

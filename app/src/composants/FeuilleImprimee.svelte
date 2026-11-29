@@ -3,6 +3,7 @@
   // ou A3 paysage, avec l'en-tête (Poule Position, épreuve, arme, compétition, date, titre) et le pied (« Imprimé le … »,
   // « Page n / N »). À l'écran, la feuille se montre comme du papier ; à l'impression, chaque feuille est une page.
   import type { Snippet } from 'svelte';
+  import { logoImpression } from '../lib/logo-impression';
   import { textes } from '../lib/textes';
 
   interface Proprietes {
@@ -38,6 +39,8 @@
   }: Proprietes = $props();
 
   const t = textes.impressions;
+  /** US-174 : le logo du club organisateur, à gauche de l'en-tête. */
+  const logo = logoImpression();
 </script>
 
 <section
@@ -46,6 +49,7 @@
   data-page={numero}
 >
   <header>
+    {#if logo}<img class="logo" src={logo} alt={textes.fichiers.logo} />{/if}
     <div class="titres">
       <p class="contexte">{t.marque} · {contexte}</p>
       <h1>{titre}</h1>
@@ -102,6 +106,21 @@
     gap: 6mm;
     padding-bottom: 2.5mm;
     border-bottom: 2px solid var(--marque-papier);
+  }
+
+  /* US-174 : le logo du club organisateur, 14 mm de haut au plus. */
+  .logo {
+    flex: none;
+    align-self: center;
+    width: auto;
+    max-width: 40mm;
+    max-height: 14mm;
+    object-fit: contain;
+  }
+
+  .titres {
+    flex: 1;
+    min-width: 0;
   }
 
   .contexte {

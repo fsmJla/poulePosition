@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F11 (exigences §3)
 - **Priorité :** P3
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-173, US-120
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-174-logo-impressions`
 
 ## Récit
 
@@ -20,7 +20,7 @@ Maquette : planche 54 (`docs/maquettes/club-organisateur/ClubOrganisateur.html`)
 **CA-1 — Toutes les feuilles**
 - **Étant donné** une épreuve dont la compétition ou la manifestation a un logo
 - **Quand** on imprime n'importe quel document (présence, poules, feuilles de match, tableau, classements, feuilles de
-  rencontre, accès par QR code)
+  rencontre)
 - **Alors** le logo figure à gauche de l'en-tête de chaque page, à 14 mm de haut au plus.
 
 **CA-2 — Sans logo**
@@ -40,6 +40,7 @@ sans logo.
 ## Hypothèses
 
 - Le logo s'ajoute au gabarit commun `FeuilleImprimee`, donc à toutes les feuilles d'un coup.
+- La feuille des accès par QR code (US-129) a sa propre mise en page, sans le gabarit commun : elle n'a pas le logo.
 
 ## Questions bloquantes
 
@@ -54,3 +55,4 @@ L'adresse du logo est fournie par la page d'impression (contexte Svelte) à `Feu
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée ; maquette validée. |
+| 2026-11-29 | Implémentée (`fournirLogoImpression` / `logoImpression`, logo décodé avant l'ouverture de la fenêtre d'impression, gabarit `FeuilleImprimee`) ; en revue. |
