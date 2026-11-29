@@ -401,14 +401,21 @@ test('US-167 CA-1 à CA-7 : en mode arbitrage, l’arbitre conduit les relais d�
     await maintenant.getByRole('button', { name: 'Saisir le score' }).click();
     await arbitre.getByRole('button', { name: 'Mode arbitrage' }).click();
 
-    // CA-1 : l'alternance, tirée au sort (ou choisie) ; CA-6 : les titulaires viennent de la vue.
-    await expect(arbitre.getByRole('heading', { name: 'Quelle équipe prend les numéros 1 à 3 ?' })).toBeVisible();
+    // CA-1 ; US-170 CA-3 : le tirage au sort désigne l'équipe gagnante, qui prend 1 à 3 ; CA-6 : les titulaires de la vue.
+    await expect(arbitre.getByRole('heading', { name: 'Tirage au sort' })).toBeVisible();
     const commencer = arbitre.getByRole('button', { name: 'Commencer la rencontre' });
     await expect(commencer).toBeDisabled();
     await arbitre.getByRole('button', { name: 'Tirer au sort' }).click();
     await arbitre.clock.runFor(5_100);
-    await expect(arbitre.locator('.choix-equipes [aria-pressed="true"]')).toHaveCount(1);
-    await expect(arbitre.locator('.choix-equipes').getByText('4 · 5 · 6')).toBeVisible();
+    const gagnante = arbitre.getByRole('group', { name: 'Tirage au sort' }).locator('[aria-pressed="true"]');
+    await expect(gagnante).toHaveCount(1);
+    await expect(gagnante).toContainText('Gagnante · 1 · 2 · 3');
+    await expect(arbitre.getByRole('heading', { name: /^Ordre de .* · 4 · 5 · 6$/ })).toBeVisible();
+    // US-170 CA-5 : refaire le tirage, puis désigner directement l'équipe gagnante.
+    await arbitre.getByRole('button', { name: 'Refaire le tirage' }).click();
+    await expect(commencer).toBeDisabled();
+    await arbitre.getByRole('group', { name: 'Tirage au sort' }).getByRole('button').first().click();
+    await expect(commencer).toBeEnabled();
     // CA-2 : l'ordre des tireurs (monter, descendre).
     const listes = arbitre.locator('ol.ordre');
     await expect(listes.first().getByRole('listitem')).toHaveCount(3);
@@ -448,6 +455,75 @@ test('US-167 CA-1 à CA-7 : en mode arbitrage, l’arbitre conduit les relais d�
     await expect(arbitre.getByText(`Victoire de ${equipeA}, 45 à 0.`)).toBeVisible();
     await arbitre.getByRole('button', { name: 'Envoyer à la table' }).click();
     await expect(arbitre.getByText(/^Enregistré par la table à \d+ h \d{2}$/)).toBeVisible({ timeout: 15_000 });
+  } finally {
+    await contexte.close();
+  }
+});
+
+test('US-170 CA-1, CA-2 et CA-4 : à deux, l’équipe gagnante du tirage choisit ABBA, l’autre suit CDCD', async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== 'pc', 'Équipes : projet « pc » seulement');
+  test.setTimeout(240_000);
+  await seConnecter(page);
+  const adresse = await epreuveAvecPresentes(page, 6, 6, 'equipes2');
+  await page.goto(`${adresse}/inscriptions`);
+  await page.getByRole('tab', { name: /^Équipes/ }).click();
+  await creerEquipe(page, 'Fortes', [nomComplet(0), nomComplet(1)]);
+  await creerEquipe(page, 'Moyennes', [nomComplet(2), nomComplet(3)]);
+  await creerEquipe(page, 'Faibles', [nomComplet(4), nomComplet(5)]);
+  await page.goto(`${adresse}/formule`);
+  await page.getByRole('radio', { name: 'Poules puis tableau' }).check({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Enregistrer la formule' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Poules puis tableau' })).toBeVisible();
+  await repartir(page, adresse);
+  await page.getByRole('button', { name: 'Lancer les poules' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Lancer les poules' }).click();
+  await expect(page.getByRole('heading', { level: 3, name: /^Feuille de la poule 1/ })).toBeVisible();
+  await page.goto(`${adresse}/parametres`);
+  const acces = page.getByRole('region', { name: 'Accès par QR code' });
+  await expect(acces.getByLabel('Lien des arbitres')).toHaveText(/#j=/, { timeout: 20_000 });
+  const arbitres = (await acces.getByLabel('Lien des arbitres').textContent()) as string;
+  await page.goto(`${adresse}/poules`);
+
+  const { contexte, page: arbitre } = await telephone(browser, baseURL);
+  try {
+    await arbitre.clock.install();
+    await entrerArbitre(arbitre, arbitres, 'Paul', 1);
+    const maintenant = arbitre.getByRole('region', { name: /^À saisir maintenant · match \d+$/ });
+    await expect(maintenant).toBeVisible({ timeout: 20_000 });
+    await maintenant.getByRole('button', { name: 'Saisir le score' }).click();
+    await arbitre.getByRole('button', { name: 'Mode arbitrage' }).click();
+
+    // CA-1 : le tirage désigne l'équipe gagnante, qui choisit ABAB ou ABBA ; l'autre reçoit le complément.
+    const commencer = arbitre.getByRole('button', { name: 'Commencer la rencontre' });
+    await arbitre.getByRole('button', { name: 'Tirer au sort' }).click();
+    await arbitre.clock.runFor(5_100);
+    await expect(arbitre.getByRole('heading', { name: /^Ordre choisi par / })).toBeVisible();
+    await expect(commencer).toBeDisabled();
+    await arbitre.getByRole('button', { name: /^ABBA/ }).click();
+    await expect(arbitre.getByRole('button', { name: /^ABBA/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(arbitre.getByRole('button', { name: /^ABBA/ })).toContainText('CDCD');
+    // CA-4 : les lettres de chaque équipe.
+    await expect(arbitre.getByRole('heading', { name: /^Ordre de .* · A · B$/ })).toBeVisible();
+    await expect(arbitre.getByRole('heading', { name: /^Ordre de .* · C · D$/ })).toBeVisible();
+    await info.attach('planche-50-deux', {
+      body: await arbitre.screenshot({ path: 'test-results/mode-arbitrage-50-deux.png', fullPage: true }),
+      contentType: 'image/png',
+    });
+    await commencer.click();
+
+    // CA-2 : ABBA / CDCD : A-C, B-D, puis B-C.
+    const lettres = async () => (await arbitre.locator('.num').allTextContents()).sort().join('-');
+    await expect.poll(lettres).toBe('A-C');
+    const equipeA = (await arbitre.locator('[data-tireur="A"]').getAttribute('aria-label'))!;
+    const plus = arbitre.getByRole('button', { name: `Touche pour ${equipeA}` });
+    for (let i = 0; i < 5; i += 1) await plus.click();
+    await expect.poll(lettres).toBe('B-D');
+    for (let i = 0; i < 5; i += 1) await plus.click();
+    await expect.poll(lettres).toBe('B-C');
   } finally {
     await contexte.close();
   }

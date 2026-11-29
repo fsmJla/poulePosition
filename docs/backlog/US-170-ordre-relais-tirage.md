@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F15 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-167
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-170-ordre-relais-tirage`
 
 ## Récit
 
@@ -75,3 +75,4 @@ calculés d'après lui ; un état gardé d'une version précédente repart en pr
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée (retour de recette d'US-167 : l'alternance des équipes de deux ne suit pas la règle). |
+| 2026-11-29 | Implémentée (`schema`, `choisirSchema`, `refaireTirage`, `pretACommencer`, `paireDuRelais`, `repereNumero` ; écran de préparation en étapes) ; en revue. Un état gardé d'avant reçoit un choix vide (ABAB par défaut s'il est déjà en relais). |

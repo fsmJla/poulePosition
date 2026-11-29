@@ -109,9 +109,19 @@ export const textes = {
       premiereTouche: 'première touche gagnante',
       refaireTirage: 'Refaire le tirage de la priorité',
       /** US-167 : rencontres par équipes. */
-      quellePremiere: (taille: number) => `Quelle équipe prend les numéros 1 à ${taille} ?`,
-      numeros: (de: number, a: number) => Array.from({ length: a - de + 1 }, (_, i) => de + i).join(' · '),
-      choisir: 'Choisir',
+      /** US-170 : tirage au sort, puis (à deux) ABAB ou ABBA choisi par l'équipe gagnante. */
+      tirageTitre: 'Tirage au sort',
+      tirageAide: (taille: number) =>
+        taille === 2
+          ? 'L’équipe gagnante choisit son ordre : ABAB ou ABBA ; l’autre suit.'
+          : 'L’équipe gagnante prend les numéros 1 à 3, l’autre 4 à 6.',
+      gagnante: 'Gagnante',
+      designer: 'Désigner',
+      designerGagnante: (equipe: string) => `${equipe} a gagné le tirage`,
+      schemaTitre: (equipe: string) => `Ordre choisi par ${equipe}`,
+      schemaAutre: (equipe: string, lettres: string) => `${equipe} : ${lettres}`,
+      refaireTirageEquipes: 'Refaire le tirage',
+      reperes: (reperes: string[]) => reperes.join(' · '),
       tirerAuSort: 'Tirer au sort',
       ordreDe: (equipe: string) => `Ordre de ${equipe}`,
       monter: (nom: string) => `Monter ${nom}`,

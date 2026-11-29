@@ -225,11 +225,14 @@
   const nomCourt = (equipe: 0 | 1, indice: number) => titulaires[equipe]?.[indice]?.nom || t.tireurNumero(indice + 1);
   const enRelais = $derived(arbitrage.tireursDuRelais(etat, regles));
   const relaisCourant = $derived(regles.relais?.liste[etat.relais] ?? null);
-  const numeros = (equipe: 0 | 1) => {
+  /** US-170 CA-4 : les repères d'une équipe (A, B / C, D à deux ; 1 à 3 / 4 à 6 à trois), une fois le tirage fait. */
+  const reperes = (equipe: 0 | 1) => {
     const premiere = etat.equipes?.premiere;
     if (premiere === null || premiere === undefined) return null;
-    return equipe === premiere ? { de: 1, a: taille } : { de: taille + 1, a: 2 * taille };
+    const de = equipe === premiere ? 1 : taille + 1;
+    return Array.from({ length: taille }, (_, i) => arbitrage.repereNumero(taille, de + i));
   };
+  const repere = (numero: number) => arbitrage.repereNumero(taille, numero);
 
   /** US-164 : jaune et rouge tout de suite ; le noir après confirmation. */
   function carton(tireur: 0 | 1, couleur: arbitrage.Carton) {
@@ -297,7 +300,7 @@
     {#if enRelais}
       <div class="equipe-nom">{tireur.nom}</div>
       <div class="nom">
-        <span class="num">{enRelais[k].numero}</span>{nomCourt(k, enRelais[k].titulaire)}
+        <span class="num">{repere(enRelais[k].numero)}</span>{nomCourt(k, enRelais[k].titulaire)}
       </div>
     {:else}
       <div class="nom">
@@ -423,37 +426,69 @@
   {#if etat.phase === 'preparation' && etat.equipes}
     {@const prep = etat.equipes}
     <section class="bloc" aria-labelledby="titre-alternance">
-      <h2 id="titre-alternance">{t.quellePremiere(taille)}</h2>
-      <div class="choix-equipes">
+      <h2 id="titre-alternance">{t.tirageTitre}</h2>
+      <p class="aide-tirage">{t.tirageAide(taille)}</p>
+      <div class="choix-equipes" role="group" aria-label={t.tirageTitre}>
         {#each [0, 1] as const as k (k)}
-          {@const n = numeros(k)}
+          {@const r = reperes(k)}
           <button
             type="button"
             class:eclaire={eclaire === k}
             aria-pressed={prep.premiere === k}
+            aria-label={t.designerGagnante(tireurs[k].nom)}
+            disabled={tirage}
             onclick={() => changer(arbitrage.choisirPremiere(etat, k))}
-            >{tireurs[k].nom}<small>{n ? t.numeros(n.de, n.a) : t.choisir}</small></button
+            >{tireurs[k].nom}<small
+              >{prep.premiere === k
+                ? t.gagnante
+                : prep.premiere === null
+                  ? t.designer
+                  : ''}{#if r && taille === 3}{` · ${t.reperes(r)}`}{/if}</small
+            ></button
           >
         {/each}
       </div>
-      <button
-        type="button"
-        class="neutre tirer"
-        disabled={tirage}
-        onclick={() => tirerAuSort((g) => arbitrage.choisirPremiere(etat, g))}
-        ><Icone nom="de" />{tirage ? t.tirageEnCours : t.tirerAuSort}</button
-      >
+      {#if prep.premiere === null}
+        <button
+          type="button"
+          class="neutre tirer"
+          disabled={tirage}
+          onclick={() => tirerAuSort((g) => arbitrage.choisirPremiere(etat, g))}
+          ><Icone nom="de" />{tirage ? t.tirageEnCours : t.tirerAuSort}</button
+        >
+      {:else if etat.scores[0] + etat.scores[1] === 0}
+        <button type="button" class="lien-tirage" onclick={() => changer(arbitrage.refaireTirage(etat))}
+          >{t.refaireTirageEquipes}</button
+        >
+      {/if}
     </section>
+    {#if taille === 2 && prep.premiere !== null}
+      {@const gagnante = prep.premiere}
+      {@const autre = gagnante === 0 ? 1 : 0}
+      <section class="bloc" aria-labelledby="titre-schema">
+        <h2 id="titre-schema">{t.schemaTitre(tireurs[gagnante].nom)}</h2>
+        <div class="choix-equipes schemas">
+          {#each ['ABAB', 'ABBA'] as const as schema (schema)}
+            <button
+              type="button"
+              aria-pressed={prep.schema === schema}
+              onclick={() => changer(arbitrage.choisirSchema(etat, schema))}
+              >{schema}<small>{t.schemaAutre(tireurs[autre].nom, schema === 'ABAB' ? 'CDDC' : 'CDCD')}</small></button
+            >
+          {/each}
+        </div>
+      </section>
+    {/if}
     {#each [0, 1] as const as k (k)}
-      {@const n = numeros(k)}
+      {@const r = reperes(k)}
       <section class="bloc" aria-label={t.ordreDe(tireurs[k].nom)}>
         <h2>
-          {t.ordreDe(tireurs[k].nom)}{#if n}&nbsp;· {t.numeros(n.de, n.a)}{/if}
+          {t.ordreDe(tireurs[k].nom)}{#if r}&nbsp;· {t.reperes(r)}{/if}
         </h2>
         <ol class="ordre">
           {#each prep.ordres[k] as indice, rang (indice)}
             <li>
-              <b>{n ? n.de + rang : '·'}</b>
+              <b>{r ? r[rang] : '·'}</b>
               <span>{nomTitulaire(k, indice)}</span>
               <button
                 type="button"
@@ -480,7 +515,7 @@
       <button
         type="button"
         class="principal"
-        disabled={prep.premiere === null}
+        disabled={!arbitrage.pretACommencer(etat)}
         onclick={() => changer(arbitrage.commencerRencontre(etat))}
         >{etat.scores[0] + etat.scores[1] > 0 ? t.reprendreRencontre : t.commencer}</button
       >
@@ -684,13 +719,14 @@
               <tbody>
                 {#each regles.relais.liste as r, i (i)}
                   {@const qui = arbitrage.tireursDuRelais(etat, regles, i)}
+                  {@const paire = arbitrage.paireDuRelais(etat, regles, i) ?? r.tireurs}
                   {@const fin = etat.historique[i] ?? (i === etat.relais ? etat.scores : null)}
                   <tr class:courant={i === etat.relais} class:futur={i > etat.relais}>
                     <td>{r.numero}</td>
                     <td
                       >{qui
-                        ? `${qui[0].numero} ${nomCourt(0, qui[0].titulaire)} – ${qui[1].numero} ${nomCourt(1, qui[1].titulaire)}`
-                        : `${r.tireurs[0]} – ${r.tireurs[1]}`}</td
+                        ? `${repere(qui[0].numero)} ${nomCourt(0, qui[0].titulaire)} – ${repere(qui[1].numero)} ${nomCourt(1, qui[1].titulaire)}`
+                        : `${repere(paire[0])} – ${repere(paire[1])}`}</td
                     >
                     <td>{r.jusqua}</td>
                     <td>{fin ? `${fin[0]}–${fin[1]}` : ''}</td>
@@ -1115,6 +1151,24 @@
   .choix-equipes button.eclaire {
     box-shadow: 0 0 0 4px var(--palette-tiffany);
     transform: scale(1.03);
+  }
+
+  .aide-tirage {
+    margin: 0;
+    color: var(--texte-discret);
+    font-size: 0.875rem;
+  }
+
+  .lien-tirage {
+    justify-self: start;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 0.875rem;
+    text-decoration: underline;
+    cursor: pointer;
   }
 
   .ordre {
