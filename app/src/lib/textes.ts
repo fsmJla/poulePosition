@@ -2730,6 +2730,8 @@ export const textes = {
       arbitre: 'Arbitre',
       nom: 'Nom : ……………………………………………',
       signature: 'Signature :',
+      /** US-177 : la colonne où le tireur valide ses résultats, sur la feuille à remplir. */
+      signatureTireur: 'Signature',
       fin: 'Fin de poule',
       heure: 'Heure : ____ h ____',
       rapporter: 'Rapportez la feuille à la table de marque.',

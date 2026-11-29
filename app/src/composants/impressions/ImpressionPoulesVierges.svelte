@@ -1,6 +1,7 @@
 <script lang="ts">
   // Feuilles de poule à remplir (US-122, planche 24) : une page par poule, pour l'arbitre : « Poule N · Piste P », le QR
-  // code des arbitres (US-096) s'il est gardé sur ce PC, la grille vide (diagonale foncée), l'ordre officiel des matchs
+  // code des arbitres (US-096) s'il est gardé sur ce PC, la grille vide (diagonale foncée) et, US-177, une colonne
+  // « Signature » où chaque tireur valide ses résultats (plus de V, V/M, TD, TR, Ind, Rg à calculer), l'ordre officiel des matchs
   // avec deux cases de score, les cadres « Arbitre » et « Fin de poule ».
   import { ordreDesMatchs, type Poule, type Tireur } from '@poule-position/domaine';
   import { textes } from '../../lib/textes';
@@ -53,7 +54,7 @@
           <th scope="col" class="gauche">{t.club}</th>
           <th scope="col"><span class="invisible">N°</span></th>
           {#each poule.tireurIds as id, j (id)}<th scope="col" class="case">{j + 1}</th>{/each}
-          {#each t.colonnes as colonne (colonne)}<th scope="col" class="case resultat">{colonne}</th>{/each}
+          <th scope="col" class="signature-tireur">{t.signatureTireur}</th>
         </tr>
       </thead>
       <tbody>
@@ -65,7 +66,7 @@
             {#each poule.tireurIds as autre, colonne (autre)}
               <td class="case" class:diagonale={ligne === colonne}></td>
             {/each}
-            {#each t.colonnes as colonne (colonne)}<td class="case"></td>{/each}
+            <td class="signature-tireur"></td>
           </tr>
         {/each}
       </tbody>
@@ -139,6 +140,11 @@
 
   .grille tbody tr {
     height: 11.5mm;
+  }
+
+  /* US-177 : la case où le tireur signe ses résultats. */
+  .signature-tireur {
+    width: 40mm;
   }
 
   .gauche {

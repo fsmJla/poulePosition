@@ -46,6 +46,11 @@ test('US-122 CA-1, CA-3 et CA-4 : une feuille à remplir par poule, ou la poule 
   await expect(premiere).toContainText('6 tireurs · 15 matchs en 5 touches · début : ____ h ____');
   // Grille vide de 6 lignes, ordre des 15 matchs, cadres Arbitre et Fin de poule.
   await expect(premiere.getByRole('rowheader')).toHaveCount(6);
+  // US-177 : la grille, puis une colonne « Signature » ; plus de V, V/M, TD, TR, Ind, Rg.
+  await expect(premiere.getByRole('table').first().getByRole('columnheader').last()).toHaveText('Signature');
+  for (const colonne of ['V/M', 'TD', 'TR', 'Ind', 'Rg']) {
+    await expect(premiere.getByRole('columnheader', { name: colonne, exact: true })).toHaveCount(0);
+  }
   await expect(premiere.getByRole('row').nth(1)).not.toContainText(/V\d|\d–\d/);
   await expect(premiere.getByRole('region', { name: 'Ordre des matchs' }).getByRole('listitem')).toHaveCount(15);
   await expect(premiere).toContainText('Arbitre');
