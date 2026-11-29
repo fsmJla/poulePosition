@@ -64,3 +64,4 @@ suspendue (US-102).
 | 2026-11-22 | Créée (spécification de l'Epic 10) |
 | 2026-11-22 | Implémentée sur `us/US-145-equipes` (série E10, PR unique) ; en attente de la recette groupée |
 | 2026-11-22 | Recette OK par l'utilisateur sur la preview de la PR #183 ; mergée dans `dev` |
+| 2026-11-29 | CA-3 remplacé par US-169 : les tireurs saisissent aussi par équipes quand le paramètre le permet. |
