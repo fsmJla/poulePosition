@@ -5,6 +5,7 @@
   import type { ErreursManifestation } from '@poule-position/domaine';
   import type { Manifestation } from '@poule-position/protocole';
   import ChampLieu from './ChampLieu.svelte';
+  import type { ClubConnu } from '../lib/clubs-connus';
   import { saisieDe, type ClientManifestations, type SaisieManifestation } from '../lib/manifestations';
   import { textes } from '../lib/textes';
 
@@ -16,9 +17,11 @@
     annule: () => void;
     /** « Recharger » après une modification concurrente : la page relit la manifestation, le formulaire repart d'elle. */
     recharger: () => Promise<void>;
+    /** US-172 CA-1 : les clubs connus sur ce PC, proposés pour le club organisateur. */
+    clubs?: ClubConnu[];
   }
 
-  let { manifestation, client, horsLigne, enregistre, annule, recharger }: Proprietes = $props();
+  let { manifestation, client, horsLigne, enregistre, annule, recharger, clubs = [] }: Proprietes = $props();
 
   const t = textes.manifestations;
 
@@ -106,6 +109,25 @@
     {@render erreurChamp('lieu')}
   </div>
   <div class="champ">
+    <label for="club-organisateur">{t.clubOrganisateur} <small>({t.facultatif})</small></label>
+    <input
+      id="club-organisateur"
+      type="text"
+      list="clubs-organisateurs"
+      autocomplete="off"
+      maxlength="80"
+      bind:value={saisie.clubOrganisateur}
+      disabled={enCours}
+      aria-invalid={erreurs.clubOrganisateur ? 'true' : undefined}
+      aria-describedby={erreurs.clubOrganisateur ? 'erreur-clubOrganisateur' : 'aide-club-organisateur'}
+    />
+    <datalist id="clubs-organisateurs" aria-label={t.clubsConnus}>
+      {#each clubs as { club, nombre } (club)}<option value={club} label={t.nombreTireurs(nombre)}></option>{/each}
+    </datalist>
+    <span class="aide" id="aide-club-organisateur">{t.clubOrganisateurAide}</span>
+    {@render erreurChamp('clubOrganisateur')}
+  </div>
+  <div class="champ">
     <label for="commentaire">{t.commentaire} <small>({t.facultatif})</small></label>
     <textarea id="commentaire" rows="3" bind:value={saisie.commentaire} disabled={enCours} {...invalide('commentaire')}
     ></textarea>
@@ -128,6 +150,11 @@
 </form>
 
 <style>
+  .aide {
+    color: var(--texte-discret);
+    font-size: 0.875rem;
+  }
+
   form {
     display: grid;
     gap: 0.8rem;

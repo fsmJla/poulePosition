@@ -25,6 +25,10 @@ export type ReponseCompetition =
 
 const CHAMPS = ['manifestationId', 'nom', 'arme', 'commentaire'] as const;
 
+/** US-172 : `clubOrganisateur` est facultatif ; une compétition d'avant, ou sans club, ne l'a pas. */
+const avecClub = (brut: unknown, champs: readonly string[]) =>
+  estObjet(brut) && 'clubOrganisateur' in brut ? [...champs, 'clubOrganisateur'] : [...champs];
+
 function estObjet(brut: unknown): brut is Record<string, unknown> {
   return brut !== null && typeof brut === 'object' && !Array.isArray(brut);
 }
@@ -39,7 +43,10 @@ const estVersion = (valeur: unknown): valeur is number => Number.isInteger(valeu
 
 function estDonnees(objet: Record<string, unknown>): boolean {
   const { manifestationId, nom, arme, commentaire } = objet;
-  return typeof nom === 'string' && [manifestationId, arme, commentaire].every(estTexteOuNull);
+  return (
+    typeof nom === 'string' &&
+    [manifestationId, arme, commentaire, objet.clubOrganisateur ?? null].every(estTexteOuNull)
+  );
 }
 
 /** Données lisibles et valides selon les règles du domaine (CA-1 à CA-3), normalisées ; null sinon. */
@@ -51,25 +58,28 @@ function donneesValides(objet: Record<string, unknown> | null): DonneesCompetiti
 
 /** Corps de `POST /competitions`. */
 export function analyserDemandeCompetition(brut: unknown): { ok: true; demande: DonneesCompetition } | { ok: false } {
-  const demande = donneesValides(aExactementLesChamps(brut, CHAMPS));
+  const demande = donneesValides(aExactementLesChamps(brut, avecClub(brut, CHAMPS)));
   return demande ? { ok: true, demande } : { ok: false };
 }
 
 export function analyserDemandeModificationCompetition(
   brut: unknown,
 ): { ok: true; demande: DemandeModificationCompetition } | { ok: false } {
-  const objet = aExactementLesChamps(brut, ['nom', 'arme', 'commentaire', 'version']);
+  const objet = aExactementLesChamps(brut, avecClub(brut, ['nom', 'arme', 'commentaire', 'version']));
   // La manifestation n'est pas modifiable : on valide les autres champs sans elle.
   const donnees = donneesValides(objet && { ...objet, manifestationId: null });
   if (!donnees || !estVersion(objet?.version)) return { ok: false };
-  const { nom, arme, commentaire } = donnees;
-  return { ok: true, demande: { nom, arme, commentaire, version: objet.version } };
+  const { nom, arme, commentaire, clubOrganisateur } = donnees;
+  return {
+    ok: true,
+    demande: { nom, arme, commentaire, ...(clubOrganisateur && { clubOrganisateur }), version: objet.version },
+  };
 }
 
 export function analyserCompetition(brut: unknown): Competition | null {
   const base = [...CHAMPS, 'id', 'version', 'modifieeLe', 'modifieePar'];
   const avecArchivage = estObjet(brut) && 'archivee' in brut;
-  const objet = aExactementLesChamps(brut, avecArchivage ? [...base, 'archivee'] : base);
+  const objet = aExactementLesChamps(brut, avecClub(brut, avecArchivage ? [...base, 'archivee'] : base));
   if (!objet || !estDonnees(objet) || (avecArchivage && typeof objet.archivee !== 'boolean')) return null;
   const { id, version, modifieeLe, modifieePar } = objet;
   if (typeof id !== 'string' || !estVersion(version) || typeof modifieeLe !== 'number') return null;

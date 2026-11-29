@@ -31,9 +31,11 @@ export type ReponseManifestation =
 
 const CHAMPS = ['nom', 'debut', 'fin', 'lieu', 'commentaire'] as const;
 
-/** US-070 : `coordonnees` est facultatif ; une manifestation d'avant, ou un lieu libre, n'a pas ce champ. */
-const avecCoordonnees = (brut: unknown, champs: readonly string[]) =>
-  estObjet(brut) && 'coordonnees' in brut ? [...champs, 'coordonnees'] : [...champs];
+/** US-070 et US-172 : `coordonnees` et `clubOrganisateur` sont facultatifs ; une manifestation d'avant ne les a pas. */
+const avecCoordonnees = (brut: unknown, champs: readonly string[]) => [
+  ...champs,
+  ...(['coordonnees', 'clubOrganisateur'] as const).filter((champ) => estObjet(brut) && champ in brut),
+];
 
 /** Corps de `POST /manifestations/<id>/archivage` (US-033) : archive ou désarchive la manifestation et ses compétitions. */
 export interface DemandeArchivageManifestation {
@@ -61,6 +63,7 @@ function estDonnees(objet: Record<string, unknown>): boolean {
   const coordonneesLisibles = !('coordonnees' in objet) || sontCoordonneesValides(objet.coordonnees);
   return (
     coordonneesLisibles &&
+    estTexteOuNull(objet.clubOrganisateur ?? null) &&
     [nom, debut, fin].every((texte) => typeof texte === 'string') &&
     [lieu, commentaire].every(estTexteOuNull)
   );

@@ -33,6 +33,7 @@
   import type { Accueil, DonneesAccueil } from '../lib/accueil';
   import { verdictManifestation } from '../lib/archivage';
   import type { ClientCompetitions } from '../lib/competitions';
+  import { lireClubsConnus, type ClubConnu } from '../lib/clubs-connus';
   import { filSousAccueil } from '../lib/fil-ariane';
   import type { ClientFichiers } from '../lib/fichiers';
   import type { Journal } from '../lib/journal';
@@ -344,6 +345,12 @@
   }
 
   const fermerFormulaire = () => naviguer(cheminManifestation(manifestationId));
+
+  // US-172 CA-1 : les clubs connus sur ce PC, lus à l'ouverture du formulaire de la manifestation.
+  let clubs: ClubConnu[] = $state([]);
+  $effect(() => {
+    if (formulaire && 'manifestation' in formulaire) void lireClubsConnus(journal).then((lus) => (clubs = lus));
+  });
 </script>
 
 {#snippet carte(competition: { id: string; nom: string; arme: string | null }, epreuves: EpreuveListee[])}
@@ -474,6 +481,7 @@
         <FormulaireManifestation
           manifestation={manifestationComplete}
           client={clientManifestations}
+          {clubs}
           {horsLigne}
           enregistre={apresEnregistrement}
           annule={fermerFormulaire}

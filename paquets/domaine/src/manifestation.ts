@@ -18,7 +18,18 @@ export interface DonneesManifestation {
   commentaire: string | null;
   /** US-070 : position de l'adresse choisie ; absente (ou null) pour un lieu saisi à la main et pour les manifestations d'avant. */
   coordonnees?: Coordonnees | null;
+  /** US-172 : club organisateur ; absent pour une manifestation d'avant ou sans club. */
+  clubOrganisateur?: string | null;
 }
+
+/** US-172 CA-2 : longueur maximale du nom du club organisateur. */
+export const LONGUEUR_MAX_CLUB_ORGANISATEUR = 80;
+
+/** US-172 : le club normalisé, absent (plutôt que null) s'il est vide, pour rester lisible par un serveur d'avant. */
+export const avecClubOrganisateur = (club: string | null | undefined): { clubOrganisateur?: string } => {
+  const propre = club?.trim();
+  return propre ? { clubOrganisateur: propre } : {};
+};
 
 /** Vrai pour une latitude de −90 à 90 et une longitude de −180 à 180, nombres finis (US-070). */
 export function sontCoordonneesValides(valeur: unknown): valeur is Coordonnees {
@@ -43,7 +54,8 @@ export type ErreurManifestation =
   | 'FIN_AVANT_DEBUT'
   | 'LIEU_TROP_LONG'
   | 'COORDONNEES_INVALIDES'
-  | 'COMMENTAIRE_TROP_LONG';
+  | 'COMMENTAIRE_TROP_LONG'
+  | 'CLUB_TROP_LONG';
 
 /** Une erreur par champ, pour l'afficher sous le champ en cause. */
 export type ErreursManifestation = Partial<Record<keyof DonneesManifestation, ErreurManifestation>>;
@@ -60,7 +72,7 @@ export interface EpreuveRattachee {
 export function normaliserManifestation(donnees: DonneesManifestation): DonneesManifestation {
   const facultatif = (texte: string | null) => texte?.trim() || null;
   const lieu = facultatif(donnees.lieu);
-  const { coordonnees, ...reste } = donnees;
+  const { coordonnees, clubOrganisateur, ...reste } = donnees;
   // US-070 : des coordonnées sans lieu n'ont pas de sens ; le champ est absent plutôt que null pour rester compatible.
   return {
     ...reste,
@@ -68,6 +80,7 @@ export function normaliserManifestation(donnees: DonneesManifestation): DonneesM
     lieu,
     commentaire: facultatif(donnees.commentaire),
     ...(coordonnees && lieu !== null ? { coordonnees } : {}),
+    ...avecClubOrganisateur(clubOrganisateur),
   };
 }
 
@@ -93,6 +106,8 @@ export function validerManifestation(saisie: DonneesManifestation): ErreursManif
     erreurs.coordonnees = 'COORDONNEES_INVALIDES';
   }
   if ((donnees.commentaire?.length ?? 0) > LONGUEUR_MAX_COMMENTAIRE) erreurs.commentaire = 'COMMENTAIRE_TROP_LONG';
+  if ((donnees.clubOrganisateur?.length ?? 0) > LONGUEUR_MAX_CLUB_ORGANISATEUR)
+    erreurs.clubOrganisateur = 'CLUB_TROP_LONG';
   return erreurs;
 }
 

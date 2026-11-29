@@ -201,7 +201,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-169](US-169-tireurs-saisissent-rencontres.md) | Laisser les tireurs saisir les rencontres par équipes quand le paramètre le permet (P2) | E10 | Terminée | US-152, US-103, US-104 |
 | [US-170](US-170-ordre-relais-tirage.md) | Tirer au sort l'ordre des relais : ABAB ou ABBA à deux, numéros 1 à 3 à trois (P2) | E10 | Terminée | US-167 |
 | [US-171](US-171-pastille-connexion-pages-publiques.md) | Afficher la pastille « Se connecter » sur toutes les pages publiques (P3) | E2 | Terminée | US-157 |
-| [US-172](US-172-club-organisateur.md) | Renseigner le club organisateur d'une manifestation ou d'une compétition seule (P3) | E2 | Prête | US-023, US-045 |
+| [US-172](US-172-club-organisateur.md) | Renseigner le club organisateur d'une manifestation ou d'une compétition seule (P3) | E2 | En revue | US-023, US-045 |
 | [US-173](US-173-logo-club.md) | Joindre le logo du club organisateur (P3) | E2 | Prête | US-030, US-172 |
 | [US-174](US-174-logo-impressions.md) | Imprimer le logo du club sur toutes les feuilles (P3) | E7 | Prête | US-173, US-120 |
 | [US-175](US-175-logo-pages-publiques.md) | Afficher le logo du club sur les pages publiques (P3) | E9 | Prête | US-173, US-031 |

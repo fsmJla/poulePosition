@@ -189,3 +189,20 @@ describe('coordonnées de l’adresse du lieu (US-070)', () => {
     ).toMatchObject({ ok: true });
   });
 });
+
+describe('club organisateur (US-172)', () => {
+  it('CA-2 : facultatif dans les demandes et les réponses ; un club non textuel est refusé', () => {
+    expect(analyserDemandeManifestation(saisie({ clubOrganisateur: ' Pau ' }))).toMatchObject({
+      ok: true,
+      demande: { clubOrganisateur: 'Pau' },
+    });
+    expect(analyserDemandeManifestation(saisie({ clubOrganisateur: 3 }))).toEqual({ ok: false });
+    expect(analyserDemandeModificationManifestation(saisie({ clubOrganisateur: 'Pau', version: 2 }))).toMatchObject({
+      ok: true,
+      demande: { clubOrganisateur: 'Pau', version: 2 },
+    });
+    expect(
+      analyserReponseManifestation({ ok: true, manifestation: { ...manifestation, clubOrganisateur: 'Pau' } }),
+    ).toMatchObject({ ok: true, manifestation: { clubOrganisateur: 'Pau' } });
+  });
+});

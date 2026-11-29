@@ -1,6 +1,7 @@
 // Manifestations du club (US-023, docs/protocole.md §12) : données du club stockées par le serveur, modifiables en ligne
 // seulement. La dernière liste reçue est gardée dans IndexedDB : hors ligne, elle reste consultable avec sa date.
 import {
+  avecClubOrganisateur,
   epreuvesHorsDates,
   validerManifestation,
   type Coordonnees,
@@ -64,15 +65,39 @@ export interface OptionsManifestations {
 
 /** CA-1 : formulaire vide. */
 export function saisieVide(): SaisieManifestation {
-  return { nom: '', debut: '', fin: '', lieu: '', commentaire: '', coordonnees: null };
+  return { nom: '', debut: '', fin: '', lieu: '', commentaire: '', clubOrganisateur: '', coordonnees: null };
 }
 
 /** CA-2 : formulaire prérempli avec une manifestation existante. */
-export function saisieDe({ nom, debut, fin, lieu, commentaire, coordonnees }: Manifestation): SaisieManifestation {
-  return { nom, debut, fin, lieu: lieu ?? '', commentaire: commentaire ?? '', coordonnees: coordonnees ?? null };
+export function saisieDe({
+  nom,
+  debut,
+  fin,
+  lieu,
+  commentaire,
+  clubOrganisateur,
+  coordonnees,
+}: Manifestation): SaisieManifestation {
+  return {
+    nom,
+    debut,
+    fin,
+    lieu: lieu ?? '',
+    commentaire: commentaire ?? '',
+    clubOrganisateur: clubOrganisateur ?? '',
+    coordonnees: coordonnees ?? null,
+  };
 }
 
-function versDonnees({ nom, debut, fin, lieu, commentaire, coordonnees }: SaisieManifestation): DonneesManifestation {
+function versDonnees({
+  nom,
+  debut,
+  fin,
+  lieu,
+  commentaire,
+  clubOrganisateur,
+  coordonnees,
+}: SaisieManifestation): DonneesManifestation {
   return {
     nom,
     debut,
@@ -81,6 +106,8 @@ function versDonnees({ nom, debut, fin, lieu, commentaire, coordonnees }: Saisie
     commentaire: commentaire === '' ? null : commentaire,
     // US-070 : sans lieu, des coordonnées n'ont pas de sens ; absentes plutôt que nulles (compatibilité des manifestations d'avant).
     ...(coordonnees && lieu !== '' ? { coordonnees } : {}),
+    // US-172 : absent plutôt que vide, lisible par un serveur d'avant.
+    ...avecClubOrganisateur(clubOrganisateur),
   };
 }
 
