@@ -7,6 +7,7 @@
   import Banniere from '../composants/Banniere.svelte';
   import SuiviDirect from '../composants/SuiviDirect.svelte';
   import Lien from '../composants/Lien.svelte';
+  import { nomLogoPublic } from '../lib/logo-club';
   import type { ClientPublic, ErreurPublic } from '../lib/publication';
   import { CHEMINS } from '../lib/routes';
   import { textes } from '../lib/textes';
@@ -27,6 +28,14 @@
   let epreuve: EpreuvePublique | null = $state(null);
   let refus: ErreurPublic | 'NON_PUBLIEE' | null = $state(null);
   let chargement = $state(true);
+  /** US-175 CA-2 : l'adresse du logo du club organisateur, ou null. */
+  let logo: string | null = $state(null);
+
+  async function chargerLogo(lue: EpreuvePublique) {
+    const page = await client.page().catch(() => null);
+    const nom = page?.ok ? nomLogoPublic(page.fichiers, page.page, lue) : null;
+    logo = nom ? client.adresseFichier(nom) : null;
+  }
 
   async function charger() {
     chargement = true;
@@ -34,6 +43,7 @@
     if (resultat.ok) {
       epreuve = resultat.epreuve;
       refus = null;
+      void chargerLogo(resultat.epreuve);
     } else {
       epreuve = null;
       refus = resultat.erreur;
@@ -58,7 +68,10 @@
   {#if chargement && !epreuve && !refus}
     <p class="discret" role="status">{t.direct.chargement}</p>
   {:else if epreuve}
-    <h2>{epreuve.nom}</h2>
+    <div class="titre-epreuve">
+      {#if logo}<img class="logo-club" src={logo} alt={textes.fichiers.logo} onerror={() => (logo = null)} />{/if}
+      <h2>{epreuve.nom}</h2>
+    </div>
     <dl>
       <dt>{te.arme}</dt>
       <dd>{te.armes[epreuve.arme]}</dd>
@@ -103,6 +116,24 @@
 </main>
 
 <style>
+  .titre-epreuve {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .titre-epreuve h2 {
+    margin: 0;
+  }
+
+  .logo-club {
+    flex: none;
+    width: auto;
+    max-width: 7rem;
+    height: 3rem;
+    object-fit: contain;
+  }
+
   main {
     display: grid;
     justify-items: center;

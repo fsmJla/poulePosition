@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FichierJoint } from '@poule-position/protocole';
-import { contenuLogo } from './logo-club';
+import { contenuLogo, nomLogoPublic } from './logo-club';
 
 const fichier = (
   proprietaire: FichierJoint['proprietaire'],
@@ -57,6 +57,37 @@ describe('logo du club (US-173 CA-3)', () => {
         },
         chaine,
       ),
+    ).toBeNull();
+  });
+});
+
+describe('logo public d’une épreuve (US-175 CA-2)', () => {
+  const page = {
+    manifestations: [{ manifestation: { id: 'm' }, competitions: [{ competition: { id: 'c' }, epreuves: [] }] }],
+  } as never;
+  const f = (
+    proprietaire: FichierJoint['proprietaire'],
+    proprietaireId: string,
+    sorte: FichierJoint['sorte'],
+    nom: string,
+  ) => ({
+    proprietaire,
+    proprietaireId,
+    sorte,
+    nom,
+  });
+
+  it('le sien, celui de sa compétition, ou celui de la manifestation qui la contient ; sinon null', () => {
+    expect(nomLogoPublic([f('manifestation', 'm', 'logo', 'lm')], page, { id: 'e', competitionId: 'c' })).toBe('lm');
+    expect(
+      nomLogoPublic([f('manifestation', 'm', 'logo', 'lm'), f('competition', 'c', 'logo', 'lc')], page, {
+        id: 'e',
+        competitionId: 'c',
+      }),
+    ).toBe('lc');
+    expect(nomLogoPublic([f('manifestation', 'm', 'affiche', 'a')], page, { id: 'e', competitionId: 'c' })).toBeNull();
+    expect(
+      nomLogoPublic([f('manifestation', 'm', 'logo', 'lm')], page, { id: 'e', competitionId: 'seule' }),
     ).toBeNull();
   });
 });
