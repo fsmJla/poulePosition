@@ -45,7 +45,9 @@
             >
               <span class="identite">
                 <span><strong>{tireur.nom}</strong> {tireur.prenom}</span>
-                <span class="discret">{t.detail(tireur.club, tireur.poule)}</span>
+                <span class="discret"
+                  >{tireur.membre ? `${tireur.membre} · ` : ''}{t.detail(tireur.club, tireur.poule)}</span
+                >
               </span>
               <Icone nom="chevron" />
             </button>

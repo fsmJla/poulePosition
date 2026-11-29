@@ -24,7 +24,7 @@ import { derouleDe, touchesPoulesPermises, type TypeEpreuve } from './epreuve';
 import { etatPoulesVide, matchsDePoule } from './poules';
 import { repartirEnSerpentin } from './repartition';
 import { deciderSaisie, type SaisieScore } from './saisies';
-import { titulairesDeLaVue, vueSaisie } from './vue-saisie';
+import { chercherTireurs, titulairesDeLaVue, vueSaisie } from './vue-saisie';
 import { vueDirect } from './vue-direct';
 import { classementFinal, situationDuTableau, structureTableau } from './tableau';
 import { raisonIndisponible, relaisDeRencontre, rencontresDesPoules, rencontresDuTableau } from './impressions';
@@ -452,17 +452,44 @@ describe('saisie smartphone des rencontres (US-152)', () => {
     expect(vueSaisie(journal('individuelle', ...NEUF).epreuve!).membres).toBeUndefined();
   });
 
-  it('CA-2 et CA-3 : l’arbitre saisit (égalité par priorité) ; un tireur est refusé', () => {
+  it('CA-2 : l’arbitre saisit (égalité par priorité)', () => {
     const { epreuve } = journal('equipes3', ...base);
     expect(deciderSaisie(epreuve!, saisie())).toMatchObject({ decision: 'accepte' });
     expect(
       deciderSaisie(epreuve!, saisie({ touchesA: 30, touchesB: 30, auTemps: true, parPriorite: 't' })),
     ).toMatchObject({ decision: 'accepte', proposition: { donnees: { parPriorite: 't' } } });
+  });
+
+  it('US-169 CA-1 et CA-3 : un tireur saisit au nom de son équipe, selon les droits ; hors poule, refusé', () => {
+    const { epreuve } = journal('equipes3', ...base);
+    expect(vueSaisie(epreuve!).droits).toMatchObject({ tireurSaisitPoule: true, tireurSaisitTableau: true });
+    expect(deciderSaisie(epreuve!, saisie({ role: 'tireur', tireurId: 'b' }))).toMatchObject({ decision: 'accepte' });
     expect(deciderSaisie(epreuve!, saisie({ role: 'tireur', tireurId: 'a' }))).toEqual({
+      decision: 'refuse',
+      motif: 'HORS_POULE',
+    });
+    const fermee = journal('equipes3', ...base, {
+      type: 'ParametresModifies',
+      donnees: { tireurSaisitPoule: false, tireurSaisitTableau: false },
+    } as Proposition).epreuve!;
+    expect(vueSaisie(fermee).droits).toMatchObject({ tireurSaisitPoule: false, tireurSaisitTableau: false });
+    expect(deciderSaisie(fermee, saisie({ role: 'tireur', tireurId: 'p' }))).toEqual({
       decision: 'refuse',
       motif: 'DROIT_RETIRE',
     });
-    expect(vueSaisie(epreuve!).droits).toMatchObject({ tireurSaisitPoule: false, tireurSaisitTableau: false });
+  });
+
+  it('US-169 CA-2 : « Qui êtes-vous ? » trouve une équipe par son nom ou par un de ses titulaires', () => {
+    const vue = vueSaisie(journal('equipes3', ...base).epreuve!);
+    expect(chercherTireurs(vue, 'équipe').map(({ id }) => id)).toEqual(['b', 'p', 't']);
+    expect(chercherTireurs(vue, 'p').map(({ id, membre }) => [id, membre])).toEqual([['p', undefined]]);
+    expect(chercherTireurs(vue, 'e').map(({ id, membre }) => [id, membre])).toEqual([
+      ['b', undefined],
+      ['p', undefined],
+      ['t', undefined],
+    ]);
+    expect(chercherTireurs(vue, 'g').map(({ id, membre }) => [id, membre])).toEqual([['t', 'G X']]);
+    expect(chercherTireurs(vue, 'zz')).toEqual([]);
   });
 });
 

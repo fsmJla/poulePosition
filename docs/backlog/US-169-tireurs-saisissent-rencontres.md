@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F8, F15 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-152, US-103, US-104
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-169-tireurs-saisissent-rencontres`
 
 ## Récit
 
@@ -48,7 +48,7 @@ Inchangé (US-102) : sans réseau, la saisie est suspendue sur le téléphone ; 
 ## Cas limites et erreurs
 
 - Paramètre décoché : les tireurs restent en lecture, par équipes comme en individuel.
-- Un remplaçant trouve aussi son équipe.
+- Un remplaçant cherche le nom de son équipe : la vue de saisie ne porte que les titulaires (US-167).
 
 ## Hypothèses
 
@@ -61,11 +61,11 @@ Inchangé (US-102) : sans réseau, la saisie est suspendue sur le téléphone ; 
 ## Notes techniques
 
 Domaine : `vueSaisie` (droits sans `&& !equipes`), `deciderSaisie` (retirer le refus des tireurs par équipes),
-`chercherTireurs` (titulaires et remplaçants via `membres`). Le protocole ne change pas, sauf si les remplaçants
-doivent rejoindre `membres`.
+`chercherTireurs` (titulaires et remplaçants via `membres`). Le protocole ne change pas.
 
 ## Suivi
 
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée (retour de recette : Challenge par équipes paramétré pour la saisie des tireurs). |
+| 2026-11-29 | Implémentée (droits de `vueSaisie`, refus retiré de `deciderSaisie`, `chercherTireurs` par nom d'équipe ou de titulaire) ; en revue. |

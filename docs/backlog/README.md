@@ -198,7 +198,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-166](US-166-priorite-minute-supplementaire.md) | Tirer au sort la priorité et arbitrer la minute supplémentaire (P2) | E5 | Terminée | US-162, US-108 |
 | [US-167](US-167-arbitrage-rencontre-equipes.md) | Arbitrer une rencontre par équipes en mode arbitrage : alternance, ordre et relais (P2) | E10 | Terminée | US-162, US-166, US-153, US-152 |
 | [US-168](US-168-filtre-club-equipes.md) | Filtrer par club les tireurs proposés à la composition d'une équipe (P2) | E10 | En revue | US-146 |
-| [US-169](US-169-tireurs-saisissent-rencontres.md) | Laisser les tireurs saisir les rencontres par équipes quand le paramètre le permet (P2) | E10 | Prête | US-152, US-103, US-104 |
+| [US-169](US-169-tireurs-saisissent-rencontres.md) | Laisser les tireurs saisir les rencontres par équipes quand le paramètre le permet (P2) | E10 | En revue | US-152, US-103, US-104 |
 | [US-170](US-170-ordre-relais-tirage.md) | Tirer au sort l'ordre des relais : ABAB ou ABBA à deux, numéros 1 à 3 à trois (P2) | E10 | Prête | US-167 |
 | [US-171](US-171-pastille-connexion-pages-publiques.md) | Afficher la pastille « Se connecter » sur toutes les pages publiques (P3) | E2 | Prête | US-157 |
 
