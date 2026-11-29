@@ -2,6 +2,7 @@
   // Fenêtre « Nouvelle équipe » ou « Modifier l'équipe » (US-146 CA-2 à CA-4, planche 40 bis) : nom proposé d'après le
   // club du premier tireur choisi, puis chaque tireur sans équipe marqué « Titulaire » ou « Remplaçant ». Une fois les
   // équipes figées (poules lancées ou tableau créé), seul le remplaçant se change. « Enregistrer » est l'action principale.
+  // US-168 : avec beaucoup de tireurs, la liste se filtre par club ; les tireurs choisis restent affichés.
   import { onMount } from 'svelte';
   import {
     clubEquipe,
@@ -14,7 +15,14 @@
     type Epreuve,
     type Equipe,
   } from '@poule-position/domaine';
-  import { nomPropose, type ChampsEquipe } from '../lib/equipes';
+  import {
+    clubsProposes,
+    nomPropose,
+    SANS_CLUB,
+    TOUS_LES_CLUBS,
+    tireursDuFiltre,
+    type ChampsEquipe,
+  } from '../lib/equipes';
   import { textes } from '../lib/textes';
 
   interface Proprietes {
@@ -40,6 +48,8 @@
   let remplacant = $state<string | null>(null);
   let erreur: string | null = $state(null);
   let enCours = $state(false);
+  /** US-168 : le club du filtre, « Tous les clubs » à l'ouverture. */
+  let club = $state(TOUS_LES_CLUBS);
 
   const taille = $derived(tailleEquipe(epreuve.typeEpreuve));
   const tireurs = $derived(tireursDe(epreuve));
@@ -49,6 +59,10 @@
       const sienne = equipeDuTireur(equipesDe(epreuve), tireur.id);
       return sienne === null || sienne.id === equipe?.id;
     }),
+  );
+  const clubs = $derived(clubsProposes(proposes));
+  const affiches = $derived(
+    tireursDuFiltre(proposes, club, remplacant === null ? titulaires : [...titulaires, remplacant]),
   );
   const bilan = $derived(
     tf.bilan(
@@ -117,7 +131,18 @@
 
     <fieldset>
       <legend>{tf.tireurs(taille)}</legend>
-      {#each proposes as tireur (tireur.id)}
+      {#if clubs.length > 1}
+        <label class="champ filtre">
+          {tf.club}
+          <select bind:value={club}>
+            <option value={TOUS_LES_CLUBS}>{tf.tousLesClubs(proposes.length)}</option>
+            {#each clubs as c (c.club)}
+              <option value={c.club}>{tf.clubAvecNombre(c.club === SANS_CLUB ? tf.sansClub : c.club, c.nombre)}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
+      {#each affiches as tireur (tireur.id)}
         {@const choisi = role(tireur.id)}
         {@const libelle = `${tireur.nom.toUpperCase()} ${tireur.prenom}`}
         <div class="tireur" class:choisi={choisi !== null}>
@@ -190,7 +215,12 @@
     font-weight: 600;
   }
 
-  input[type='text'] {
+  .filtre {
+    max-width: 22rem;
+  }
+
+  input[type='text'],
+  select {
     min-height: 44px;
     padding: 0 0.75rem;
     border: 1px solid var(--bordure-champ);

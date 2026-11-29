@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F15 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-146
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-168-filtre-club-equipes`
 
 ## Récit
 
@@ -28,11 +28,6 @@ Maquette : planche 40 bis (fenêtre « Nouvelle équipe »), avec un écart déc
 - **Quand** le filtre désigne un autre club
 - **Alors** les tireurs choisis restent affichés en tête de liste, pour composer une équipe de plusieurs clubs.
 
-**CA-3 — Club proposé**
-- **Étant donné** le filtre sur « Tous les clubs »
-- **Quand** l'organisateur choisit le premier titulaire
-- **Alors** le filtre passe sur son club ; il peut revenir à « Tous les clubs ».
-
 ## Comportement hors ligne
 
 Sans objet au-delà de l'existant : la fenêtre travaille sur le journal local du PC pilote, avec ou sans réseau.
@@ -40,6 +35,7 @@ Sans objet au-delà de l'existant : la fenêtre travaille sur le journal local d
 ## Cas limites et erreurs
 
 - Un tireur sans club est rangé sous « Sans club ».
+- Le filtre ne change pas tout seul quand un tireur est choisi (une équipe peut mêler plusieurs clubs).
 - Le filtre n'est pas gardé : il repart sur « Tous les clubs » à chaque ouverture de la fenêtre.
 
 ## Hypothèses
@@ -60,3 +56,4 @@ Sans objet au-delà de l'existant : la fenêtre travaille sur le journal local d
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée (retour de l'utilisateur : création d'équipes peu pratique avec beaucoup de tireurs). |
+| 2026-11-29 | Implémentée (`clubsProposes`, `tireursDuFiltre`, liste « Club » de la fenêtre) ; en revue. Le filtre ne suit pas le premier titulaire choisi : une équipe peut mêler plusieurs clubs. |
