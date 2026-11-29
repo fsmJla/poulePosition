@@ -4,15 +4,18 @@
   import type { VueSaisie } from '@poule-position/domaine';
   import { LONGUEUR_MAX_NOM, pistesDeLaVue } from '../lib/saisie-smartphone';
   import { textes } from '../lib/textes';
+  import Icone from './Icone.svelte';
 
   interface Proprietes {
     vue: VueSaisie | null;
     nom: string;
     piste: number | null;
     commencer: (nom: string, piste: number) => void;
+    /** US-180 CA-4 : photographier une feuille avant de choisir la piste ; la poule est lue sur son QR code. */
+    photographier?: (nom: string) => void;
   }
 
-  let { vue, nom: nomInitial, piste: pisteInitiale, commencer }: Proprietes = $props();
+  let { vue, nom: nomInitial, piste: pisteInitiale, commencer, photographier }: Proprietes = $props();
 
   const t = textes.saisie;
   const ta = t.arbitre;
@@ -27,6 +30,12 @@
   const nomValide = $derived(nom.trim().length >= 2);
   const pret = $derived(nomValide && piste !== null && pistes.some((p) => p.piste === piste));
   const contexte = $derived(vue ? t.contexte(vue.competition, vue.date) : '');
+  const photoPossible = $derived(
+    Boolean(photographier && vue?.lancees && vue.poules.length > 0) &&
+      (vue?.droits.arbitreSaisitScores ?? true) &&
+      !vue?.equipes &&
+      (vue?.touches ?? 0) <= 9,
+  );
 
   function valider(evenement: SubmitEvent) {
     evenement.preventDefault();
@@ -68,6 +77,12 @@
   <div class="bas">
     <p class="discret petit">{ta.signature(nom.trim())}</p>
     <button type="submit" disabled={!pret}>{ta.commencer}</button>
+    {#if photoPossible}
+      <button type="button" class="photo" disabled={!nomValide} onclick={() => photographier?.(nom.trim())}
+        ><Icone nom="document" />{ta.photographierUneFeuille}</button
+      >
+      {#if !nomValide}<span class="discret petit">{ta.nomAvantPhoto}</span>{/if}
+    {/if}
   </div>
 </form>
 
@@ -202,5 +217,17 @@
   button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  /* US-180 : action secondaire, sous « Commencer ». */
+  button.photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    border: 1px solid var(--bordure-champ);
+    background: var(--surface);
+    color: var(--texte);
   }
 </style>

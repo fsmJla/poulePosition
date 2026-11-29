@@ -3,7 +3,7 @@
   // code des arbitres (US-096) s'il est gardé sur ce PC, la grille vide (diagonale foncée) et, US-177, une colonne
   // « Signature » où chaque tireur valide ses résultats (plus de V, V/M, TD, TR, Ind, Rg à calculer), l'ordre officiel des matchs
   // avec deux cases de score, les cadres « Arbitre » et « Fin de poule ».
-  import { ordreDesMatchs, type Poule, type Tireur } from '@poule-position/domaine';
+  import { lienQrFeuille, ordreDesMatchs, type Poule, type Tireur } from '@poule-position/domaine';
   import { textes } from '../../lib/textes';
   import CodeQr from '../CodeQr.svelte';
   import FeuilleImprimee from '../FeuilleImprimee.svelte';
@@ -41,7 +41,7 @@
     {#snippet aDroite()}
       {#if lienArbitres}
         <div class="qr">
-          <CodeQr texte={lienArbitres} nom={t.qrNom(poule.numero)} taille={92} />
+          <CodeQr texte={lienQrFeuille(lienArbitres, poule.numero)} nom={t.qrNom(poule.numero)} taille={92} />
           <p>{t.qr}</p>
         </div>
       {/if}

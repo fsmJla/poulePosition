@@ -2,17 +2,27 @@
   // Lecture d'une feuille de poule photographiée (US-179), sur le téléphone de l'arbitre : la photo est lue sur
   // l'appareil (OpenCV et réseau MNIST, hors ligne, sans service payant), puis chaque match montre l'image de ses deux
   // cases, le score lu (modifiable) et ses alertes (égalité, grille qui contredit les cases). « Envoyer » propose les
-  // scores à la table comme des saisies ordinaires : le PC pilote les accepte ou les refuse.
+  // scores à la table comme des saisies ordinaires : le PC pilote les accepte ou les refuse. US-180 : la poule de la
+  // feuille est lue sur son QR code (épreuve et poule) ; sans QR lisible, l'arbitre la confirme ou la choisit.
   import { onDestroy, onMount } from 'svelte';
-  import { alerteScore, scoresDeLaFeuille, type ScoreLu, type VueSaisie } from '@poule-position/domaine';
+  import {
+    alerteScore,
+    lireLienFeuille,
+    scoresDeLaFeuille,
+    type ScoreLu,
+    type VueSaisie,
+  } from '@poule-position/domaine';
   import type { Accuse } from '@poule-position/protocole';
   import { chargerOpenCv, lireFeuille, type ImageGrise, type MatchLu } from '../lib/lecture-feuille/lecture';
+  import { qrDeLaPhoto } from '../lib/lecture-feuille/qr';
   import { textes } from '../lib/textes';
   import Icone from './Icone.svelte';
 
   interface Proprietes {
     vue: VueSaisie;
-    poule: number;
+    epreuveId: string;
+    /** US-180 : la poule attendue (celle de la piste), ou null avant le choix de la piste ; le QR de la feuille fait foi. */
+    poule: number | null;
     photo: File;
     table: boolean;
     accuses: Record<string, Accuse>;
@@ -22,22 +32,29 @@
       score: { touchesA: number; touchesB: number; auTemps: boolean },
     ) => string | null;
     retour: () => void;
+    /** Nom du bouton de retour (matchs de la piste, ou accès arbitre). */
+    texteRetour?: string;
   }
 
-  let { vue, poule, photo, table, accuses, envoyer, retour }: Proprietes = $props();
+  let { vue, epreuveId, poule, photo, table, accuses, envoyer, retour, texteRetour }: Proprietes = $props();
 
   const t = textes.saisie.lecture;
   const COTE_MAX = 2000;
 
-  type Etat = 'lecture' | 'illisible' | 'verification' | 'envoye';
+  type Etat = 'lecture' | 'illisible' | 'autreEpreuve' | 'choixPoule' | 'verification' | 'envoye';
   let etat = $state<Etat>('lecture');
   let lus = $state<MatchLu[]>([]);
   let valeurs = $state<[number, number][]>([]);
   let images = $state<string[]>([]);
   let envois = $state<Record<number, string | null>>({});
+  /** US-180 : la poule de la feuille (lue sur son QR, sinon celle attendue), et si son QR l'a confirmée. */
+  // svelte-ignore state_referenced_locally
+  let pouleLue = $state<number | null>(poule);
+  let verifiee = $state(false);
+  let preparee: { image: ImageGrise; canevas: HTMLCanvasElement } | null = null;
 
   // La vue suit la table : un score accepté s'y affiche « déjà enregistré ».
-  const lapoule = $derived(vue.poules.find(({ numero }) => numero === poule)!);
+  const lapoule = $derived(vue.poules.find(({ numero }) => numero === pouleLue) ?? vue.poules[0]!);
   const touches = $derived(vue.touches);
   const taille = $derived(lapoule.tireurs.length);
   const ordre = $derived<ScoreLu[]>(scoresDeLaFeuille(taille, touches, lus));
@@ -59,8 +76,11 @@
   };
   const bloquant = $derived(aEnvoyer.some(({ i }) => ['EGALITE', 'TROP_DE_TOUCHES'].includes(alerte(i) ?? '')));
 
-  /** La photo, réduite et en niveaux de gris ; le canevas sert ensuite aux images des cases. */
-  async function preparer(): Promise<{ image: ImageGrise; canevas: HTMLCanvasElement }> {
+  /**
+   * La photo, réduite et en niveaux de gris ; le canevas sert ensuite aux images des cases. US-180 : le QR de la feuille
+   * est lu au passage.
+   */
+  async function preparer(): Promise<{ image: ImageGrise; canevas: HTMLCanvasElement; qr: string | null }> {
     const bitmap = await createImageBitmap(photo);
     const echelle = Math.min(1, COTE_MAX / Math.max(bitmap.width, bitmap.height));
     const canevas = document.createElement('canvas');
@@ -68,13 +88,19 @@
     canevas.height = Math.round(bitmap.height * echelle);
     const contexte = canevas.getContext('2d', { willReadFrequently: true })!;
     contexte.drawImage(bitmap, 0, 0, canevas.width, canevas.height);
+    let qr: string | null = null;
+    try {
+      qr = qrDeLaPhoto(bitmap, canevas);
+    } catch {
+      // QR illisible : la poule n'est pas vérifiée, l'arbitre la confirme.
+    }
     bitmap.close();
     const { data } = contexte.getImageData(0, 0, canevas.width, canevas.height);
     const pixels = new Uint8Array(canevas.width * canevas.height);
     for (let i = 0; i < pixels.length; i += 1) {
       pixels[i] = Math.round(0.299 * data[4 * i]! + 0.587 * data[4 * i + 1]! + 0.114 * data[4 * i + 2]!);
     }
-    return { image: { largeur: canevas.width, hauteur: canevas.height, pixels }, canevas };
+    return { image: { largeur: canevas.width, hauteur: canevas.height, pixels }, canevas, qr };
   }
 
   function imageDe(canevas: HTMLCanvasElement, { x, y, largeur, hauteur }: MatchLu['zone']): string {
@@ -85,9 +111,10 @@
     return zone.toDataURL('image/jpeg', 0.8);
   }
 
-  onMount(async () => {
+  /** Les cases de la feuille, lues pour la poule `pouleLue`. */
+  async function lire() {
     try {
-      const { image, canevas } = await preparer();
+      const { image, canevas } = preparee!;
       const { cv } = await chargerOpenCv();
       const resultat = lireFeuille(cv, image, taille, touches);
       if (!resultat.ok) {
@@ -101,7 +128,38 @@
     } catch {
       etat = 'illisible';
     }
+  }
+
+  onMount(async () => {
+    try {
+      const { image, canevas, qr } = await preparer();
+      preparee = { image, canevas };
+      // US-180 CA-2 : le QR dit l'épreuve et la poule de la feuille.
+      const lien = qr ? lireLienFeuille(qr, epreuveId) : null;
+      if (lien && !lien.memeEpreuve) {
+        etat = 'autreEpreuve';
+        return;
+      }
+      if (lien?.poule && vue.poules.some(({ numero }) => numero === lien.poule)) {
+        pouleLue = lien.poule;
+        verifiee = true;
+      }
+      // US-180 CA-3 : sans QR lisible et sans piste choisie, l'arbitre dit de quelle poule est la feuille.
+      if (pouleLue === null) {
+        etat = 'choixPoule';
+        return;
+      }
+      await lire();
+    } catch {
+      etat = 'illisible';
+    }
   });
+
+  function choisirPoule(numero: number) {
+    pouleLue = numero;
+    etat = 'lecture';
+    void lire();
+  }
 
   onDestroy(() => (images = []));
 
@@ -123,7 +181,7 @@
       const idA = lapoule.tireurs[s.positions[0] - 1]!.id;
       const [touchesA, touchesB] = match.tireurA === idA ? [a, b] : [b, a];
       parties[i] = envoyer(
-        { poule, tireurA: match.tireurA, tireurB: match.tireurB },
+        { poule: lapoule.numero, tireurA: match.tireurA, tireurB: match.tireurB },
         { touchesA, touchesB, auTemps: Math.max(a, b) < touches },
       );
     }
@@ -145,10 +203,14 @@
 
 <main class="lecture">
   <div class="tete">
-    <button type="button" class="retour" aria-label={t.retour} title={t.retour} onclick={retour}
-      ><Icone nom="flecheGauche" /></button
+    <button
+      type="button"
+      class="retour"
+      aria-label={texteRetour ?? t.retour}
+      title={texteRetour ?? t.retour}
+      onclick={retour}><Icone nom="flecheGauche" /></button
     >
-    <h1>{t.titre(poule)}</h1>
+    <h1>{pouleLue === null ? t.titreSansPoule : t.titre(pouleLue)}</h1>
   </div>
 
   {#if etat === 'lecture'}
@@ -156,7 +218,23 @@
   {:else if etat === 'illisible'}
     <p class="alerte" role="alert">{t.illisible}</p>
     <button type="button" class="neutre" onclick={retour}>{t.reprendre}</button>
+  {:else if etat === 'autreEpreuve'}
+    <p class="alerte" role="alert">{t.autreEpreuve}</p>
+    <button type="button" class="neutre" onclick={retour}>{t.reprendre}</button>
+  {:else if etat === 'choixPoule'}
+    <p role="status">{t.qrIllisible}</p>
+    <div class="poules" role="group" aria-label={t.quellePoule}>
+      {#each vue.poules as p (p.numero)}
+        <button type="button" class="neutre" onclick={() => choisirPoule(p.numero)}>{t.poule(p.numero, p.piste)}</button
+        >
+      {/each}
+    </div>
   {:else}
+    {#if verifiee && poule !== null && pouleLue !== poule}
+      <p class="avertissement" role="alert">{t.autrePoule(pouleLue ?? 0, poule)}</p>
+    {:else if !verifiee && poule !== null}
+      <p class="avertissement" role="alert">{t.pouleNonVerifiee(poule)}</p>
+    {/if}
     <p class="discret">{t.aide}</p>
     <ol class="matchs">
       {#each ordre as s, i (s.numero)}
@@ -212,7 +290,7 @@
       >
       {#if !table}<p class="discret" role="status">{textes.saisie.arbitre.suspendue}</p>{/if}
     {:else}
-      <button type="button" class="neutre" onclick={retour}>{t.retourMatchs}</button>
+      <button type="button" class="neutre" onclick={retour}>{texteRetour ?? t.retourMatchs}</button>
     {/if}
   {/if}
 </main>
@@ -315,6 +393,21 @@
 
   .message {
     color: var(--sur-etat-attente-fond);
+  }
+
+  .poules {
+    display: grid;
+    gap: 8px;
+  }
+
+  .avertissement {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--etat-attente);
+    border-radius: var(--rayon);
+    background: var(--etat-attente-fond);
+    color: var(--sur-etat-attente-fond);
+    font-weight: 600;
   }
 
   .alerte[role='alert'] {

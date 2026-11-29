@@ -190,7 +190,18 @@ export const textes = {
     /** US-179 : lecture d'une feuille de poule photographiée, puis vérification. */
     lecture: {
       titre: (poule: number) => `Feuille de la poule ${poule}`,
+      titreSansPoule: 'Feuille de poule',
       retour: 'Revenir aux matchs de la piste',
+      retourAcces: 'Revenir à l’accès arbitre',
+      /** US-180 : la poule de la feuille, lue sur son QR code. */
+      autrePoule: (lue: number, attendue: number) =>
+        `Cette feuille est celle de la poule ${lue} (lue sur son QR code), pas de la poule ${attendue} : les scores iront à la poule ${lue}.`,
+      pouleNonVerifiee: (poule: number) =>
+        `QR code de la feuille non lu : vérifiez que c’est bien la feuille de la poule ${poule}.`,
+      autreEpreuve: 'Cette feuille est celle d’une autre épreuve (lue sur son QR code).',
+      qrIllisible: 'QR code de la feuille non lu : de quelle poule est cette feuille ?',
+      quellePoule: 'Poule de la feuille',
+      poule: (poule: number, piste: number) => `Poule ${poule} · piste ${piste}`,
       enCours: 'Lecture de la feuille…',
       illisible:
         'Feuille illisible : reprenez la photo de face, à plat, bien éclairée, la feuille entière dans le cadre.',
@@ -215,6 +226,9 @@ export const textes = {
     arbitre: {
       /** US-179 : photographier la feuille de poule remplie à la main. */
       photographierFeuille: (poule: number) => `Photographier la feuille de la poule ${poule}`,
+      /** US-180 : avant le choix de la piste ; la poule est lue sur le QR code de la feuille. */
+      photographierUneFeuille: 'Photographier une feuille de poule',
+      nomAvantPhoto: 'Donnez votre nom pour signer les scores de la feuille.',
       titre: 'Accès arbitre',
       nom: 'Votre nom',
       piste: 'Votre piste',

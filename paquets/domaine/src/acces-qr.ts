@@ -41,3 +41,25 @@ export function accesQrOuvert(statut: Statut): boolean {
 export function lienQr(origine: string, epreuveId: string, jeton: string): string {
   return `${origine.replace(/\/+$/, '')}/saisie/${encodeURIComponent(epreuveId)}#j=${jeton}`;
 }
+
+/** US-180 CA-2 : le lien du QR d'une feuille de poule imprimée porte aussi le numéro de la poule (`&p=N`). */
+export function lienQrFeuille(lien: string, poule: number): string {
+  return `${lien}&p=${poule}`;
+}
+
+/**
+ * US-180 CA-2 : ce que dit le QR lu sur une feuille photographiée : la feuille est-elle de cette épreuve, et de quelle
+ * poule (null pour une feuille imprimée sans numéro de poule dans son QR) ? null si ce n'est pas un lien de saisie.
+ */
+export function lireLienFeuille(
+  texte: string,
+  epreuveId: string,
+): { memeEpreuve: boolean; poule: number | null } | null {
+  const trouve = /\/saisie\/([^/#?]+)#(.*)$/.exec(texte.trim());
+  if (!trouve) return null;
+  const p = Number(/(?:^|&)p=(\d+)(?:&|$)/.exec(trouve[2]!)?.[1] ?? NaN);
+  return {
+    memeEpreuve: decodeURIComponent(trouve[1]!) === epreuveId,
+    poule: Number.isInteger(p) && p > 0 ? p : null,
+  };
+}

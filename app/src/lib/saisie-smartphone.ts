@@ -107,7 +107,12 @@ export interface OptionsSaisie {
   creerSocket?: (url: string) => SocketMinimale;
   /** US-102 CA-4 : le navigateur annonce une coupure ou le retour du réseau (`offline`, `online`). */
   cible?: EventTarget;
+  /** US-180 CA-1 : la page revient au premier plan (retour de l'appareil photo) ; `visibilitychange`. */
+  page?: EventTarget & { visibilityState: string };
 }
+
+/** US-180 CA-1 : au-delà de cette absence en arrière-plan, la connexion est refaite même si elle semble ouverte. */
+export const ABSENCE_MAX_MS = 10_000;
 
 /** Ouvre la connexion du téléphone et la tient ; renvoie de quoi suivre son état et l'arrêter. */
 export function creerSaisieSmartphone({
@@ -117,6 +122,7 @@ export function creerSaisieSmartphone({
   garder,
   creerSocket,
   cible = typeof window === 'undefined' ? undefined : window,
+  page = typeof document === 'undefined' ? undefined : document,
 }: OptionsSaisie) {
   let courante = { ...memoire };
   const ecouteurs = new Set<(etat: EtatSaisie) => void>();
@@ -181,6 +187,19 @@ export function creerSaisieSmartphone({
   // US-102 CA-4 : sans réseau, le téléphone le dit aussitôt ; au retour, il se reconnecte sans attendre.
   cible?.addEventListener('offline', relancer);
   cible?.addEventListener('online', relancer);
+  // US-180 CA-1 : l'appareil photo met la page en arrière-plan, où le navigateur peut couper la connexion ; au retour,
+  // le téléphone se reconnecte aussitôt au lieu d'attendre le prochain essai.
+  let cacheeLe: number | null = null;
+  const auPremierPlan = () => {
+    if (page?.visibilityState !== 'visible') {
+      cacheeLe = Date.now();
+      return;
+    }
+    const absence = cacheeLe === null ? 0 : Date.now() - cacheeLe;
+    cacheeLe = null;
+    if (etat.connexion !== 'connecte' || absence > ABSENCE_MAX_MS) relancer();
+  };
+  page?.addEventListener('visibilitychange', auPremierPlan);
 
   return {
     etat: () => etat,
@@ -210,6 +229,7 @@ export function creerSaisieSmartphone({
     arreter: () => {
       cible?.removeEventListener('offline', relancer);
       cible?.removeEventListener('online', relancer);
+      page?.removeEventListener('visibilitychange', auPremierPlan);
       fermer();
     },
   };

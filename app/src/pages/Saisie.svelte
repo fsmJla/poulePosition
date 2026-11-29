@@ -107,8 +107,24 @@
     return prochain && !(prochain.poule === enSaisie.poule && prochain.numero === enSaisie.numero) ? prochain : null;
   });
 
-  // US-179 : la feuille photographiée en cours de lecture.
-  let lecture = $state<{ poule: number; photo: File } | null>(null);
+  // US-179 : la feuille photographiée en cours de lecture. US-180 : la poule attendue (null avant le choix de la piste)
+  // et le nom qui signe les scores.
+  let lecture = $state<{ poule: number | null; photo: File; nom: string } | null>(null);
+  /**
+   * US-180 CA-1 : le champ de la photo reste dans la page quoi qu'il arrive pendant que l'appareil photo est ouvert (la
+   * connexion qui se coupe en arrière-plan masquait le bouton, et la photo prise était perdue).
+   */
+  let champPhoto = $state<HTMLInputElement | null>(null);
+  let demandePhoto: { poule: number | null; nom: string } | null = null;
+
+  /** Le nom donné sur l'accès arbitre avant une photo, gardé pour le retour. */
+  let nomAvantPhoto = $state('');
+
+  function photographier(poule: number | null, nom: string) {
+    demandePhoto = { poule, nom };
+    if (poule === null) nomAvantPhoto = nom;
+    champPhoto?.click();
+  }
 
   /** US-179 CA-4 : un score lu sur la feuille, proposé à la table comme une saisie de l'arbitre. */
   function envoyerLu(
@@ -116,7 +132,7 @@
     score: { touchesA: number; touchesB: number; auTemps: boolean },
   ): string | null {
     const id = crypto.randomUUID();
-    return saisie?.envoyerSaisie({ id, ...match, ...score, nom: nomDeLaSaisie }) ? id : null;
+    return saisie?.envoyerSaisie({ id, ...match, ...score, nom: lecture?.nom || nomDeLaSaisie }) ? id : null;
   }
 
   function ouvrir(match: MatchDeLaPiste | null, corriger = false) {
@@ -239,22 +255,33 @@
         />
       {/if}
     {/if}
-  {:else if !arbitrePret}
-    <AccesArbitre {vue} nom={memoire?.nom ?? ''} piste={memoire?.piste ?? null} {commencer} />
-  {:else if memoire?.piste !== null && memoire?.piste !== undefined}
-    <!-- US-098 (planche 13) : match à saisir, matchs suivants et terminés de la piste. -->
-    {#if lecture && vue}
-      <!-- US-179 : la feuille de la poule, photographiée, lue puis vérifiée ; les scores partent comme des saisies. -->
+  {:else if lecture && vue}
+    <!-- US-179 : la feuille de la poule, photographiée, lue puis vérifiée ; les scores partent comme des saisies.
+         US-180 : la poule est lue sur le QR de la feuille, avant ou après le choix de la piste. -->
+    {#key lecture}
       <LectureFeuille
         {vue}
+        {epreuveId}
         poule={lecture.poule}
         photo={lecture.photo}
         table={etat.table}
         accuses={etat.accuses}
         envoyer={envoyerLu}
         retour={() => (lecture = null)}
+        texteRetour={lecture.poule === null ? t.lecture.retourAcces : undefined}
       />
-    {:else if enSaisie && vue}
+    {/key}
+  {:else if !arbitrePret}
+    <AccesArbitre
+      {vue}
+      nom={memoire?.nom || nomAvantPhoto}
+      piste={memoire?.piste ?? null}
+      {commencer}
+      photographier={(nom) => photographier(null, nom)}
+    />
+  {:else if memoire?.piste !== null && memoire?.piste !== undefined}
+    <!-- US-098 (planche 13) : match à saisir, matchs suivants et terminés de la piste. -->
+    {#if enSaisie && vue}
       {#key `${enSaisie.poule}-${enSaisie.numero}`}
         <SaisieMatch
           {vue}
@@ -280,7 +307,7 @@
         suspendue={!etat.table}
         raison={etat.connexion === 'connecte' ? 'table' : 'telephone'}
         dernierEchange={etat.dernierEchange}
-        photographier={(poule, photo) => (lecture = { poule, photo })}
+        photographier={(poule) => photographier(poule, memoire?.nom ?? '')}
       />
       {#if vue?.tableau}
         <MatchsTableau
@@ -293,6 +320,21 @@
       {/if}
     {/if}
   {/if}
+
+  <input
+    bind:this={champPhoto}
+    class="champ-photo"
+    type="file"
+    accept="image/*"
+    capture="environment"
+    tabindex="-1"
+    aria-hidden="true"
+    onchange={(evenement) => {
+      const photo = evenement.currentTarget.files?.[0];
+      evenement.currentTarget.value = '';
+      if (photo && demandePhoto) lecture = { ...demandePhoto, photo };
+    }}
+  />
 </div>
 
 <style>
@@ -307,6 +349,14 @@
 
   .message {
     padding: 24px 16px;
+  }
+
+  .champ-photo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
   }
 
   .message p {

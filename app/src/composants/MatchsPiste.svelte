@@ -21,7 +21,7 @@
     raison?: 'table' | 'telephone';
     dernierEchange?: number | null;
     /** US-179 : lire la feuille de la poule en cours, photographiée ; absent si la saisie n'est pas possible. */
-    photographier?: (poule: number, photo: File) => void;
+    photographier?: (poule: number) => void;
   }
 
   let {
@@ -107,22 +107,13 @@
     {/if}
   </section>
 
-  {#if photographier && matchs.poule !== null && matchs.maintenant && peutSaisir && !suspendue && !vue?.equipes && (vue?.touches ?? 0) <= 9}
+  {#if photographier && matchs.poule !== null && matchs.maintenant && peutSaisir && !vue?.equipes && (vue?.touches ?? 0) <= 9}
     {@const poule = matchs.poule}
-    <!-- US-179 : la feuille remplie à la main, photographiée, lue sur le téléphone puis vérifiée. -->
-    <label class="photo">
-      <Icone nom="document" />{t.photographierFeuille(poule)}
-      <input
-        type="file"
-        accept="image/*"
-        capture="environment"
-        onchange={(evenement) => {
-          const photo = evenement.currentTarget.files?.[0];
-          evenement.currentTarget.value = '';
-          if (photo) photographier(poule, photo);
-        }}
-      />
-    </label>
+    <!-- US-179 : la feuille remplie à la main, photographiée, lue sur le téléphone puis vérifiée. US-180 : le champ de
+         la photo est dans la page de saisie, pour survivre à une coupure pendant que l'appareil photo est ouvert. -->
+    <button type="button" class="photo" onclick={() => photographier(poule)}
+      ><Icone nom="document" />{t.photographierFeuille(poule)}</button
+    >
   {/if}
 
   {#if matchs.ensuite.length > 0}
@@ -363,20 +354,9 @@
     border-radius: var(--rayon);
     background: var(--surface);
     color: var(--texte);
+    font: inherit;
     font-weight: 600;
     cursor: pointer;
-  }
-
-  .photo input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  .photo:focus-within {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
   }
 
   .principal {
