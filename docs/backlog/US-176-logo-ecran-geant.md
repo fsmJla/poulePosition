@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F14 (exigences §3)
 - **Priorité :** P3
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-173, US-132, US-160
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-176-logo-ecran-geant`
 
 ## Récit
 
@@ -38,7 +38,7 @@ L'écran local (`?local`) lit la vue publiée par le PC pilote ; le logo est ser
 
 ## Hypothèses
 
-- Le PC pilote ajoute à la vue en direct le nom du fichier du logo (`logo`, facultatif), comme l'affiche du mode
+- Le PC pilote ajoute à la vue en direct le nom du fichier du logo (`logo`, facultatif, absent sans logo), comme l’affiche du mode
   Accueil (US-160) ; serveur à déployer avec l'application.
 
 ## Questions bloquantes
@@ -54,3 +54,4 @@ L'écran local (`?local`) lit la vue publiée par le PC pilote ; le logo est ser
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée ; maquette validée. |
+| 2026-11-29 | Implémentée (`VueDirect.logo` facultatif, complément du pilote, logo en haut à gauche de l'en-tête de l'écran géant) ; en revue. |

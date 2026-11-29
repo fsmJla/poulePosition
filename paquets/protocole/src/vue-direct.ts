@@ -129,6 +129,12 @@ export function analyserVueDirect(brut: unknown): VueDirect | null {
     const vue = analyserVueDirect(reste);
     return vue && accueil ? { ...vue, accueil } : null;
   }
+  // US-176 : `logo` facultatif, un nom de fichier joint quand il est présent.
+  if (brut !== null && typeof brut === 'object' && 'logo' in brut) {
+    const { logo, ...reste } = brut as Record<string, unknown>;
+    const vue = analyserVueDirect(reste);
+    return vue && estTexte(logo) && MOTIF_NOM_FICHIER.test(logo) ? { ...vue, logo } : null;
+  }
   // US-158 CA-6 : `finAnticipee` facultatif, toujours `true` quand il est présent.
   if (brut !== null && typeof brut === 'object' && 'finAnticipee' in brut) {
     const { finAnticipee, ...reste } = brut as Record<string, unknown>;

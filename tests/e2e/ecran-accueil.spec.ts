@@ -139,3 +139,72 @@ test('US-160 cas limite : un nom long passe à la ligne entre les mots, sans dé
   expect(vus.every((n) => n >= 2)).toBe(true);
   await expect(emarges).toHaveText(/^2/, { timeout: 5_000 });
 });
+
+/** US-176 : le serveur simulé décrit le logo de l'épreuve et le sert (autre origine, comme le vrai). */
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
+};
+const NOM_LOGO = `${'c'.repeat(64)}.png`;
+const PNG_LOGO = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+test('US-176 CA-1 : le logo du club organisateur en haut à gauche de l’écran géant, devant le nom de l’épreuve', async ({
+  page,
+  context,
+}, info) => {
+  test.skip(info.project.name !== 'pc', 'Écran géant : projet « pc » seulement');
+  test.setTimeout(180_000);
+  let epreuveId = '';
+  await context.route(/\/fichiers$/, (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: CORS })
+      : route.fulfill({
+          headers: CORS,
+          json: {
+            ok: true,
+            fichiers: epreuveId
+              ? [
+                  {
+                    proprietaire: 'epreuve',
+                    proprietaireId: epreuveId,
+                    sorte: 'logo',
+                    nom: NOM_LOGO,
+                    type: 'png',
+                    taille: PNG_LOGO.length,
+                    ajouteLe: 1,
+                    ajoutePar: 'E2E',
+                  },
+                ]
+              : [],
+          },
+        }),
+  );
+  await context.route(new RegExp(`/fichiers/${NOM_LOGO}$`), (route) =>
+    route.fulfill({ body: PNG_LOGO, contentType: 'image/png', headers: CORS }),
+  );
+  await seConnecter(page);
+  const adresse = await epreuveAvecPresentes(page, 6, 4);
+  epreuveId = adresse.split('/').at(-1)!;
+  // Le PC garde la liste des fichiers (copie lue pour publier la vue) : le résumé de l'épreuve la recharge.
+  await page.goto(adresse);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 });
+  await page
+    .waitForResponse((r) => /\/fichiers$/.test(r.url()) && r.request().method() === 'GET', { timeout: 20_000 })
+    .catch(() => undefined);
+  const nom = (await page.getByRole('heading', { level: 1 }).textContent())?.trim() ?? '';
+  const lien = await creerEcran(page, adresse, nom);
+  await page.goto(`${adresse}/inscriptions`);
+  const ecran = await context.newPage();
+  await ecran.setViewportSize({ width: 1920, height: 1080 });
+  await ecran.goto(new URL(lien).pathname + new URL(lien).hash);
+  const logo = ecran.locator('header img.logo-club');
+  await expect(logo).toBeVisible({ timeout: 30_000 });
+  const [l, titre] = [(await logo.boundingBox())!, (await ecran.locator('header .titres').boundingBox())!];
+  expect(l.x + l.width).toBeLessThanOrEqual(titre.x + 1);
+  expect(l.x).toBeLessThan(200);
+  await ecran.screenshot({ path: 'test-results/ecran-logo.png' });
+});
