@@ -230,5 +230,9 @@ describe('mode Accueil de l’écran géant (US-160)', () => {
     const horaires = { appel: '08:30', scratch: '09:00', debutPoules: '09:30' };
     const modifiee = epreuveDe(...TROIS, { type: 'EpreuveModifiee', donnees: { horaires } });
     expect(vueDirect(modifiee).accueil?.horaires).toEqual(horaires);
+    // US-176 CA-1 et CA-2 : le logo du club organisateur, présent seulement s'il y en a un.
+    expect(vueDirect(epreuve, [], { logo: nom }).logo).toBe(nom);
+    expect('logo' in vueDirect(epreuve, [], { logo: null })).toBe(false);
+    expect('logo' in vueDirect(epreuve)).toBe(false);
   });
 });

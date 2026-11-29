@@ -64,6 +64,8 @@
   let indice = $state(0);
   let debutPage = $state(Date.now());
   let pleinEcran = $state(false);
+  /** US-176 : un logo illisible est masqué. */
+  let logoIllisible = $state(false);
 
   const vues = $derived(
     new Map([...(etat?.vues ?? new Map()).entries()].map(([id, { vue }]) => [id, vue as VueDirect])),
@@ -238,6 +240,15 @@
     <p class="message">{t.connexion}</p>
   {:else}
     <header>
+      <!-- US-176 : le logo du club organisateur en haut à gauche, à la hauteur du titre. -->
+      {#if vue?.logo && urlHttp(urlServeur) && !logoIllisible}
+        <img
+          class="logo-club"
+          src={`${urlHttp(urlServeur)}/fichiers/${vue.logo}`}
+          alt={textes.fichiers.logo}
+          onerror={() => (logoIllisible = true)}
+        />
+      {/if}
       <div class="titres">
         <span class="lieu">{etat.titre}</span>
         <span class="epreuve">{vue?.nom ?? etat.ecran.nom}</span>
@@ -532,6 +543,16 @@
     display: flex;
     flex-direction: column;
     gap: 0.25em;
+  }
+
+  /* US-176 : à la hauteur des deux lignes du titre, sans réduire la place utile. */
+  .logo-club {
+    flex: none;
+    width: auto;
+    max-width: 8em;
+    height: 3.6em;
+    margin-right: -1em;
+    object-fit: contain;
   }
 
   .lieu,
