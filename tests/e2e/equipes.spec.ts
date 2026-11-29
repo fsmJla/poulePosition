@@ -50,6 +50,16 @@ test('US-146 CA-1 à CA-5 et US-147 CA-1 à CA-4 : constituer, ranger, corriger 
     .getByRole('button', { name: 'Titulaire' })
     .click();
   await expect(fenetre.getByLabel('Nom de l’équipe')).toHaveValue('Pessac (SPUC) 1');
+  // US-168 CA-1 : le filtre par club ; CA-2 : la tireuse choisie reste affichée, en tête.
+  const roles = fenetre.getByRole('group', { name: /^Rôle de / });
+  await expect(roles).toHaveCount(8);
+  await fenetre.getByRole('combobox', { name: 'Club' }).selectOption({ label: 'Pessac (SPUC) (2)' });
+  await expect(roles).toHaveCount(2);
+  await fenetre.getByRole('combobox', { name: 'Club' }).selectOption({ label: 'Talence (2)' });
+  await expect(roles).toHaveCount(3);
+  await expect(roles.first()).toHaveAccessibleName(`Rôle de ${nomComplet(1)}`);
+  await fenetre.getByRole('combobox', { name: 'Club' }).selectOption({ label: 'Tous les clubs (8)' });
+  await expect(roles).toHaveCount(8);
   await fenetre.getByRole('button', { name: 'Annuler' }).click();
 
   // Classements 1 à 8 : « Fortes » (1, 2, 3 → Σ 6) et « Moyennes » (4, 5, 6 → Σ 15), remplaçante 7.

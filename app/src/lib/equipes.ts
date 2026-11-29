@@ -165,3 +165,38 @@ export async function importerEquipes(
   }
   return rendu;
 }
+
+/** US-168 : la valeur du filtre « Club » qui ne filtre pas, et celle des tireurs sans club. */
+export const TOUS_LES_CLUBS = '';
+export const SANS_CLUB = '\u0000sans-club';
+
+const clubDe = (tireur: Pick<Tireur, 'club'>) => tireur.club.trim() || SANS_CLUB;
+
+/** US-168 CA-1 : les clubs des tireurs proposés, par ordre alphabétique (« Sans club » en dernier), avec leur nombre. */
+export function clubsProposes(tireurs: readonly Pick<Tireur, 'club'>[]): { club: string; nombre: number }[] {
+  const comptes = new Map<string, number>();
+  for (const tireur of tireurs) comptes.set(clubDe(tireur), (comptes.get(clubDe(tireur)) ?? 0) + 1);
+  return [...comptes]
+    .map(([club, nombre]) => ({ club, nombre }))
+    .sort((a, b) =>
+      a.club === SANS_CLUB
+        ? 1
+        : b.club === SANS_CLUB
+          ? -1
+          : a.club.localeCompare(b.club, 'fr', { sensitivity: 'base' }),
+    );
+}
+
+/**
+ * US-168 CA-1 et CA-2 : les tireurs affichés pour un club : les tireurs déjà choisis d'abord (quel que soit leur club),
+ * puis ceux du club, dans l'ordre reçu.
+ */
+export function tireursDuFiltre<T extends Pick<Tireur, 'id' | 'club'>>(
+  tireurs: readonly T[],
+  club: string,
+  choisis: readonly string[],
+): T[] {
+  if (club === TOUS_LES_CLUBS) return [...tireurs];
+  const pris = tireurs.filter(({ id }) => choisis.includes(id));
+  return [...pris, ...tireurs.filter((tireur) => !choisis.includes(tireur.id) && clubDe(tireur) === club)];
+}

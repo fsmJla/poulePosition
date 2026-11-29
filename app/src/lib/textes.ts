@@ -2213,6 +2213,11 @@ export const textes = {
       nomAide: 'Proposé d’après le club du premier tireur choisi.',
       tireurs: (taille: number) => `Tireurs sans équipe · ${taille} titulaires, 1 remplaçant au plus`,
       role: (nom: string) => `Rôle de ${nom}`,
+      /** US-168 : filtre par club. */
+      club: 'Club',
+      tousLesClubs: (nombre: number) => `Tous les clubs (${nombre})`,
+      clubAvecNombre: (club: string, nombre: number) => `${club} (${nombre})`,
+      sansClub: 'Sans club',
       bilan: (titulaires: number, taille: number, remplacant: boolean, somme: number, club: string) =>
         `${titulaires}/${taille} titulaires${remplacant ? ' · 1 remplaçant' : ''} · Σ ${somme} · club : ${club}`,
       creer: 'Créer l’équipe',
