@@ -1477,7 +1477,30 @@ export const textes = {
       erreurs: {
         PARAMETRE_INVALIDE: 'Un réglage a une valeur invalide',
         CORRECTION_SCORE_INVALIDE: 'Choisissez qui peut corriger un score',
+        COULEUR_INVALIDE: 'Choisissez une couleur de la palette',
       },
+      /** US-183 : la couleur de l'épreuve, pour trier les feuilles à la table de marque. */
+      couleur: 'Couleur de l’épreuve',
+      couleurAide:
+        'Pour trier les feuilles à la table de marque : elle est imprimée sur toutes les feuilles et montrée dans l’onglet du navigateur. Jamais sur les pages publiques ni sur l’écran géant.',
+      couleurs: [
+        'rouge',
+        'bleu',
+        'vert',
+        'orange',
+        'violet',
+        'moutarde',
+        'rose',
+        'turquoise',
+        'marron',
+        'bleu marine',
+        'olive',
+        'bordeaux',
+        'bleu ciel',
+        'ardoise',
+        'lilas',
+        'noir',
+      ],
     },
     /** US-096 : accès par QR code (planche 21), section de la page « Paramètres », et page d'impression. */
     accesQr: {

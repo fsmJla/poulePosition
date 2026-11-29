@@ -321,6 +321,7 @@ describe('paramètres d’une épreuve (US-032)', () => {
       tireurSaisitTableau: true,
       correctionScore: 'arbitre',
       prenomInitiale: false,
+      couleur: null,
     });
   });
 
@@ -339,6 +340,7 @@ describe('paramètres d’une épreuve (US-032)', () => {
       tireurSaisitTableau: false,
       correctionScore: 'personne',
       prenomInitiale: true,
+      couleur: null,
     });
     expect(epreuve?.nom).toBe('Challenge Orpi 2027');
   });

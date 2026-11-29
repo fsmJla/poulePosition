@@ -97,6 +97,8 @@ const FORMES_PARAMETRES: Record<string, (valeur: unknown) => boolean> = {
   tireurSaisitTableau: estBooleen,
   correctionScore: estTexte,
   prenomInitiale: estBooleen,
+  // US-183 : la couleur de l'épreuve (rang dans la palette), ou null pour la couleur automatique.
+  couleur: (valeur) => valeur === null || Number.isInteger(valeur),
 };
 
 /** US-081 : forme des données des événements d'inscription ; les règles (longueurs, bornes) sont celles du domaine. */

@@ -107,7 +107,7 @@
     "ecrans"
   ],
   "app/src/pages/Formule.svelte": ["formule", "epreuve-etapes", "tableau-troisieme", "equipes"],
-  "app/src/pages/Parametres.svelte": ["parametres", "epreuve-etapes", "acces-qr"],
+  "app/src/pages/Parametres.svelte": ["parametres", "epreuve-etapes", "acces-qr", "code-couleur"],
   "app/src/composants/Entete.svelte": [
     "entete",
     "menu-compte",
@@ -553,7 +553,14 @@
     "impression-tableau",
     "equipes"
   ],
-  "app/src/composants/FeuilleImprimee.svelte": ["impressions", "impression-presence", "impression-poules"],
+  "app/src/composants/FeuilleImprimee.svelte": [
+    "impressions",
+    "impression-presence",
+    "impression-poules",
+    "code-couleur"
+  ],
+  "app/src/lib/identite-impression.ts": ["code-couleur"],
+  "app/src/lib/onglet-epreuve.ts": ["code-couleur"],
   "app/src/lib/impressions.ts": ["impressions", "equipes"],
   "paquets/domaine/src/impressions.ts": [
     "impressions",

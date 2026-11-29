@@ -50,6 +50,24 @@
   --plan-5: #486f26;
   --plan-6: #7d6200;
   --plan-7: #5b6770;
+  /* US-183 : couleurs des épreuves (16), pour trier les feuilles imprimées ; les mêmes dans les deux thèmes (papier,
+     onglet du navigateur). Le blanc s'y lit en gros caractères gras (3:1 au moins). */
+  --epreuve-0: #c62828;
+  --epreuve-1: #1565c0;
+  --epreuve-2: #2e7d32;
+  --epreuve-3: #e65100;
+  --epreuve-4: #6a1b9a;
+  --epreuve-5: #9e7c00;
+  --epreuve-6: #c2185b;
+  --epreuve-7: #00838f;
+  --epreuve-8: #6d4c41;
+  --epreuve-9: #1a237e;
+  --epreuve-10: #558b2f;
+  --epreuve-11: #880e4f;
+  --epreuve-12: #0277bd;
+  --epreuve-13: #455a64;
+  --epreuve-14: #8e6cc0;
+  --epreuve-15: #212121;
   --decor: var(--palette-sable);
   --decor-2: var(--palette-lavande);
   /* Case vide de la grille de poule (icônes du pack, icône animée). */

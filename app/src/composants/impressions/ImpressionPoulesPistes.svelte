@@ -18,10 +18,10 @@
   const t = textes.impressions.poulesPistes;
   const tf = textes.impressions.feuillePoule;
   /**
-   * Mesures de la page A4 (mm), relevées sur l’aperçu : 229 mm sous le sous-titre de la première page, 239 ensuite (4 mm gardés en marge) ; un
+   * Mesures de la page A4 (mm), relevées sur l’aperçu : 229 mm sous le sous-titre de la première page, 239 ensuite (7 mm gardés en marge, US-183 : pastilles de l’en-tête) ; un
    * cadre de poule fait 18 mm plus 14 mm par tireur (deux lignes : nom, puis club) ; 6 mm entre deux rangées.
    */
-  const pages = $derived(pagesDePoules(poules, { premiere: 225, suivantes: 235, cadre: 18, parTireur: 14, ecart: 6 }));
+  const pages = $derived(pagesDePoules(poules, { premiere: 222, suivantes: 232, cadre: 18, parTireur: 14, ecart: 6 }));
 </script>
 
 {#each pages as groupe, i (i)}

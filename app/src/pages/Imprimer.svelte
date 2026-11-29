@@ -11,6 +11,8 @@
     lienQr,
     membresDe,
     participantsDe,
+    couleurDeCompetition,
+    couleurDeLEpreuve,
     qualifiesDirects,
     rangEquipes,
     rencontresDesPoules,
@@ -39,6 +41,7 @@
   import type { AccesQrClient } from '../lib/acces-qr';
   import type { ClientFichiers } from '../lib/fichiers';
   import { fournirLogoImpression } from '../lib/logo-impression';
+  import { fournirIdentiteImpression } from '../lib/identite-impression';
   import { contenuLogo } from '../lib/logo-club';
   import type { Accueil } from '../lib/accueil';
   import { documentLivre } from '../lib/impressions';
@@ -72,6 +75,24 @@
   /** US-174 : l'adresse du logo, prête (image décodée) avant l'ouverture de la fenêtre d'impression. */
   let logo = $state<string | null>(null);
   fournirLogoImpression(() => logo);
+
+  /** US-183 : la couleur de la compétition, connue par la hiérarchie du club (dernière copie hors ligne). */
+  let couleurCompetition = $state<number | null>(null);
+  /** US-183 : couleur de l'épreuve et pastilles (arme, catégorie, genre, individuel ou équipes) de l'en-tête. */
+  fournirIdentiteImpression(() =>
+    epreuve
+      ? {
+          couleur: couleurDeLEpreuve(epreuve),
+          couleurCompetition,
+          pastilles: [
+            textes.epreuves.armes[epreuve.arme],
+            epreuve.categorie,
+            epreuve.sexe ? textes.epreuves.sexes[epreuve.sexe] : null,
+            textes.epreuves.types[epreuve.typeEpreuve],
+          ].filter((pastille): pastille is string => Boolean(pastille)),
+        }
+      : null,
+  );
 
   async function chargerLogo(competitionId: string | undefined, manifestationId: string | null | undefined) {
     if (!fichiers) return;
@@ -154,15 +175,10 @@
   const tour = $derived(options?.tour ?? (structure ? (toursAImprimer(structure)[0] ?? 0) : 0));
   const raison = $derived(document && source ? raisonIndisponible(document, source) : null);
   const pret = $derived(document !== null && documentLivre(document) && source !== null && raison === null);
-  /** En-tête des feuilles : épreuve, arme, compétition, date. */
+  /** En-tête des feuilles : compétition, épreuve, date (US-183 : l'arme est dans les pastilles). */
   const contexte = $derived(
     epreuve
-      ? [
-          epreuve.nom,
-          textes.epreuves.armes[epreuve.arme],
-          competition,
-          epreuve.date ? textes.epreuves.dateLongue(epreuve.date) : null,
-        ]
+      ? [competition, epreuve.nom, epreuve.date ? textes.epreuves.dateLongue(epreuve.date) : null]
           .filter(Boolean)
           .join(' · ')
       : '',
@@ -174,6 +190,17 @@
       const hierarchie = await accueil.hierarchie().catch(() => null);
       const sienne = hierarchie?.competitions.find(({ id }) => id === epreuve?.rattachement?.competitionId);
       competition = sienne?.nom ?? null;
+      if (hierarchie && sienne) {
+        couleurCompetition = couleurDeCompetition(
+          hierarchie.competitions.map(({ id, nom, manifestationId, arme }) => ({
+            id,
+            nom,
+            manifestationId,
+            arme: arme ?? null,
+          })),
+          sienne.id,
+        );
+      }
       await chargerLogo(epreuve?.rattachement?.competitionId, sienne?.manifestationId);
       jetonArbitres = (await acces.lire(epreuveId).catch(() => null))?.arbitre ?? null;
       charge = true;

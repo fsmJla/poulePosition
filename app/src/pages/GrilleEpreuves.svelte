@@ -8,6 +8,7 @@
     ajouterCategorieLibre,
     ARMES,
     casesOccupees,
+    couleurPourNouvelleEpreuve,
     cleCase,
     COLONNES_GRILLE,
     donneesDuLot,
@@ -177,10 +178,17 @@
         typeEpreuve === 'individuelle'
           ? { ...formuleParDefaut(typeEpreuve), touchesPoules, touchesTableau, matchTroisieme }
           : { ...formuleParDefaut(typeEpreuve), matchTroisieme };
-      const rendu = await creerLot(journal, lot, formule, {
-        clubId: session.compte.clubId,
-        auteur: session.compte.email,
-      });
+      const connues = $state.snapshot(donnees);
+      const rendu = await creerLot(
+        journal,
+        lot,
+        formule,
+        { clubId: session.compte.clubId, auteur: session.compte.email },
+        // US-183 CA-1 : chaque épreuve du lot prend la couleur suivante de sa manifestation.
+        connues
+          ? (rang) => couleurPourNouvelleEpreuve(connues.epreuves, connues.competitions, competitionId, rang)
+          : undefined,
+      );
       // US-022 : envoi après l'écriture ; hors ligne, les épreuves attendent le retour du réseau.
       for (const { epreuveId } of rendu.creees) void synchronisation.envoyer(epreuveId);
       if (rendu.manquantes.length === 0 && rendu.sansFormule.length === 0) {

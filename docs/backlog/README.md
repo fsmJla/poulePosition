@@ -212,6 +212,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-180](US-180-photo-feuille-poule-fiable.md) | Photo de feuille de poule : poule lue sur le QR, photo gardée pendant une coupure, photo avant le choix de la piste (bug, P1) | E5 | En revue | US-179 |
 | [US-181](US-181-poule-lue-sur-le-titre.md) | Photo de feuille de poule : poule lue dans le titre imprimé (bug, P1) | E5 | En revue | US-180 |
 | [US-182](US-182-affichage-impressions.md) | Poules par piste sans déborder sur le pied de page ; un seul cadre de focus sur les champs de recherche (bug, P1) | E7 | En revue | US-124 |
+| [US-183](US-183-code-couleur-epreuves.md) | Code couleur des épreuves : couleur par épreuve sur toutes les impressions (en-tête option B) et dans l'onglet (P2) | E7 | En revue | US-120, US-032 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.
 

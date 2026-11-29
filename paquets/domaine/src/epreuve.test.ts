@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   CATEGORIES,
+  couleurDeLEpreuve,
+  couleurPourNouvelleEpreuve,
+  PALETTE_EPREUVES,
   formuleParDefaut,
   modificationParametres,
   parametresParDefaut,
@@ -299,6 +302,7 @@ describe('paramètres d’une épreuve (US-032)', () => {
       tireurSaisitTableau: true,
       correctionScore: 'arbitre',
       prenomInitiale: false,
+      couleur: null,
     });
   });
 
@@ -330,5 +334,41 @@ describe('vocabulaire du domaine (US-044, ADR-0021)', () => {
     const domaine = await import('./epreuve');
     expect(domaine.TYPES_EPREUVE).toEqual(['individuelle', 'equipes2', 'equipes3']);
     expect(domaine.formuleParDefaut('individuelle')).toBeDefined();
+  });
+});
+
+describe('couleur de l’épreuve (US-183)', () => {
+  it('CA-1 : une nouvelle épreuve prend la couleur suivante de sa manifestation (ou de sa compétition seule)', () => {
+    const competitions = [
+      { id: 'c1', manifestationId: 'm1' },
+      { id: 'c2', manifestationId: 'm1' },
+      { id: 's1', manifestationId: null },
+    ];
+    const dans = (competitionId: string) => ({ rattachement: { competitionId } });
+    const epreuves = [dans('c1'), dans('c2'), dans('c2'), dans('s1'), { rattachement: null }];
+    expect(couleurPourNouvelleEpreuve(epreuves, competitions, 'c1')).toBe(3);
+    expect(couleurPourNouvelleEpreuve(epreuves, competitions, 's1')).toBe(1);
+    expect(couleurPourNouvelleEpreuve(epreuves, competitions, 'c2', 2)).toBe(5);
+    expect(couleurPourNouvelleEpreuve(epreuves, competitions, 'c1', PALETTE_EPREUVES)).toBe(3);
+  });
+
+  it('CA-1 : la couleur choisie, sinon une couleur stable de la palette', () => {
+    expect(couleurDeLEpreuve({ id: 'e1', parametres: { couleur: 12 } })).toBe(12);
+    const auto = couleurDeLEpreuve({ id: 'e1', parametres: { couleur: null } });
+    expect(auto).toBe(couleurDeLEpreuve({ id: 'e1', parametres: {} }));
+    expect(auto).toBeGreaterThanOrEqual(0);
+    expect(auto).toBeLessThan(PALETTE_EPREUVES);
+  });
+
+  it('CA-4 : la couleur se change dans les paramètres ; hors palette, elle est refusée', () => {
+    const courants = parametresParDefaut();
+    expect(modificationParametres(courants, { ...courants, couleur: 7 })).toEqual({ couleur: 7 });
+    expect(modificationParametres({ ...courants, couleur: 7 }, { ...courants, couleur: null })).toEqual({
+      couleur: null,
+    });
+    expect(validerParametres({ couleur: 15 })).toBeNull();
+    expect(validerParametres({ couleur: null })).toBeNull();
+    expect(validerParametres({ couleur: 16 })).toBe('COULEUR_INVALIDE');
+    expect(validerParametres({ couleur: -1 })).toBe('COULEUR_INVALIDE');
   });
 });

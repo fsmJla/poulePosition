@@ -12,6 +12,7 @@
     CATEGORIES,
     type Arme,
     champsModifiables,
+    couleurPourNouvelleEpreuve,
     joursDeManifestation,
     nomDeCopie,
     nomDejaPris,
@@ -241,6 +242,14 @@
                 contexte,
                 $state.snapshot(manifestations),
                 $state.snapshot(competitions),
+                // US-183 CA-1 : la couleur suivante de la manifestation (ou de la compétition seule).
+                donneesClub
+                  ? couleurPourNouvelleEpreuve(
+                      donneesClub.epreuves,
+                      $state.snapshot(competitions),
+                      saisie.competitionId,
+                    )
+                  : null,
               )
             : await modifierEpreuve(
                 journal,
