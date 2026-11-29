@@ -60,7 +60,7 @@ test('US-133 CA-1 à CA-5 et CA-7 : ajouter, régler, modifier, régénérer et 
   if (info.project.name === 'pc') {
     await page.setViewportSize({ width: 1360, height: 1100 });
     const boite = async (cible: ReturnType<Page['locator']>) => (await cible.boundingBox())!;
-    const documents = await boite(page.getByRole('tab', { name: 'Affiche et feuille de route' }));
+    const documents = await boite(page.getByRole('tab', { name: 'Affiche, feuille de route et logo' }));
     const ongletEcrans = await boite(page.getByRole('tab', { name: 'Écrans' }));
     expect(ongletEcrans.x).toBeGreaterThan(documents.x);
     expect(Math.abs(ongletEcrans.y - documents.y)).toBeLessThan(4);
