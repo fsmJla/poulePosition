@@ -33,7 +33,12 @@ test('US-056 CA-1 : la page montre le fil, le nom, les dates, le lieu, « Modifi
   await expect(page.getByRole('button', { name: 'Modifier', exact: true })).toBeVisible();
   await expect(menuDe(page, planche.manifestation)).toBeVisible();
   // US-133 : quatrième onglet, « Écrans ».
-  await expect(page.getByRole('tab')).toHaveText(['Compétitions', 'Plan', 'Affiche et feuille de route', 'Écrans']);
+  await expect(page.getByRole('tab')).toHaveText([
+    'Compétitions',
+    'Plan',
+    'Affiche, feuille de route et logo',
+    'Écrans',
+  ]);
   await expect(onglet(page, 'Compétitions')).toHaveAttribute('aria-selected', 'true');
 });
 
@@ -98,7 +103,7 @@ test('US-056 CA-4 : l’onglet « Affiche et feuille de route » affiche les doc
   page,
 }) => {
   await ouvrirPage(page);
-  await onglet(page, 'Affiche et feuille de route').click();
+  await onglet(page, 'Affiche, feuille de route et logo').click();
   await expect(page).toHaveURL(new RegExp(`/manifestations/${ID}/documents$`));
   await expect(page.getByRole('tabpanel')).toContainText(/Affiche/);
 });
@@ -111,7 +116,7 @@ test('US-056 CA-5 : un onglet se rouvre au rechargement, et les flèches changen
 
   await onglet(page, 'Plan').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(onglet(page, 'Affiche et feuille de route')).toHaveAttribute('aria-selected', 'true');
+  await expect(onglet(page, 'Affiche, feuille de route et logo')).toHaveAttribute('aria-selected', 'true');
   await expect(page).toHaveURL(new RegExp(`/documents$`));
   await page.keyboard.press('ArrowRight');
   await expect(onglet(page, 'Écrans')).toHaveAttribute('aria-selected', 'true');
@@ -272,7 +277,7 @@ test('US-056 CA-8 : conforme à la planche 2 (menu « ⋯ » de la première com
   const modifier = await boite(page.getByRole('button', { name: 'Modifier', exact: true }));
   const menu = await boite(menuDe(page, planche.manifestation));
   const premier = await boite(onglet(page, 'Compétitions'));
-  const dernier = await boite(onglet(page, 'Affiche et feuille de route'));
+  const dernier = await boite(onglet(page, 'Affiche, feuille de route et logo'));
   const cartes = await page.getByRole('article').all();
   const premiereCarte = await boite(cartes[0]!);
   const derniereCarte = await boite(cartes[cartes.length - 1]!);
