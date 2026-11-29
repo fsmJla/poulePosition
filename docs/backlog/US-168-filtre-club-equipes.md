@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F15 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-146
 - **Branche / PR :** `us/US-168-filtre-club-equipes`
 
@@ -57,3 +57,4 @@ Sans objet au-delà de l'existant : la fenêtre travaille sur le journal local d
 |---|---|
 | 2026-11-29 | Créée (retour de l'utilisateur : création d'équipes peu pratique avec beaucoup de tireurs). |
 | 2026-11-29 | Implémentée (`clubsProposes`, `tireursDuFiltre`, liste « Club » de la fenêtre) ; en revue. Le filtre ne suit pas le premier titulaire choisi : une équipe peut mêler plusieurs clubs. |
+| 2026-11-29 | Terminée : mergée dans `dev` à la demande de l'utilisateur ; recette détaillée reportée sur `dev`. |

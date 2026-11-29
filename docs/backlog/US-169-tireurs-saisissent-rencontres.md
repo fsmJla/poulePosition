@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F8, F15 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-152, US-103, US-104
 - **Branche / PR :** `us/US-169-tireurs-saisissent-rencontres`
 
@@ -69,3 +69,4 @@ Domaine : `vueSaisie` (droits sans `&& !equipes`), `deciderSaisie` (retirer le r
 |---|---|
 | 2026-11-29 | Créée (retour de recette : Challenge par équipes paramétré pour la saisie des tireurs). |
 | 2026-11-29 | Implémentée (droits de `vueSaisie`, refus retiré de `deciderSaisie`, `chercherTireurs` par nom d'équipe ou de titulaire) ; en revue. |
+| 2026-11-29 | Terminée : mergée dans `dev` à la demande de l'utilisateur ; recette détaillée reportée sur `dev`. |
