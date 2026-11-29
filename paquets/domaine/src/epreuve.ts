@@ -308,6 +308,11 @@ export interface Parametres {
   correctionScore: CorrectionScore;
   /** Montrer les noms au public sous la forme « Prénom N. ». */
   prenomInitiale: boolean;
+  /**
+   * US-183 : couleur de l'épreuve (rang dans la palette de `PALETTE_EPREUVES` couleurs), pour trier les feuilles à la
+   * table de marque ; null : couleur automatique (`couleurDeLEpreuve`). Jamais montrée au public.
+   */
+  couleur: number | null;
 }
 
 export function parametresParDefaut(): Parametres {
@@ -318,6 +323,7 @@ export function parametresParDefaut(): Parametres {
     tireurSaisitTableau: true,
     correctionScore: 'arbitre',
     prenomInitiale: false,
+    couleur: null,
   };
 }
 
@@ -328,9 +334,41 @@ const REGLAGES_OUI_NON = [
   'tireurSaisitTableau',
   'prenomInitiale',
 ] as const;
-export const CHAMPS_PARAMETRES: readonly string[] = [...REGLAGES_OUI_NON, 'correctionScore'];
+export const CHAMPS_PARAMETRES: readonly string[] = [...REGLAGES_OUI_NON, 'correctionScore', 'couleur'];
 
-export type ErreurParametres = 'PARAMETRE_INVALIDE' | 'CORRECTION_SCORE_INVALIDE';
+export type ErreurParametres = 'PARAMETRE_INVALIDE' | 'CORRECTION_SCORE_INVALIDE' | 'COULEUR_INVALIDE';
+
+/** US-183 : nombre de couleurs d'épreuve ; au-delà, elles se répètent. */
+export const PALETTE_EPREUVES = 16;
+
+/** US-183 : la couleur d'une épreuve : celle choisie, sinon une couleur stable tirée de son identifiant. */
+export function couleurDeLEpreuve(epreuve: { id: string; parametres: { couleur?: number | null } }): number {
+  const choisie = epreuve.parametres.couleur;
+  if (choisie !== null && choisie !== undefined) return choisie;
+  let somme = 0;
+  for (const caractere of epreuve.id) somme = (somme * 31 + caractere.charCodeAt(0)) % 9973;
+  return somme % PALETTE_EPREUVES;
+}
+
+/**
+ * US-183 CA-1 : la couleur proposée à une nouvelle épreuve : la suivante de la palette, après les épreuves déjà
+ * connues de sa manifestation (de sa compétition, pour une compétition seule) ; `decalage` pour un lot.
+ */
+export function couleurPourNouvelleEpreuve(
+  epreuves: readonly { rattachement: { competitionId: string } | null }[],
+  competitions: readonly { id: string; manifestationId: string | null }[],
+  competitionId: string,
+  decalage = 0,
+): number {
+  const manifestationDe = (id: string) => competitions.find((c) => c.id === id)?.manifestationId ?? null;
+  const manifestation = manifestationDe(competitionId);
+  const voisines = epreuves.filter(({ rattachement }) => {
+    const autre = rattachement?.competitionId;
+    if (!autre) return false;
+    return manifestation === null ? autre === competitionId : manifestationDe(autre) === manifestation;
+  });
+  return (voisines.length + decalage) % PALETTE_EPREUVES;
+}
 
 /** US-032 CA-2 : les seuls réglages changés. */
 export type ModificationParametres = Partial<Parametres>;
@@ -342,6 +380,7 @@ export function modificationParametres(courants: Parametres, saisie: Parametres)
     if (saisie[reglage] !== courants[reglage]) changes[reglage] = saisie[reglage];
   }
   if (saisie.correctionScore !== courants.correctionScore) changes.correctionScore = saisie.correctionScore;
+  if ((saisie.couleur ?? null) !== (courants.couleur ?? null)) changes.couleur = saisie.couleur ?? null;
   return changes;
 }
 
@@ -353,6 +392,14 @@ export function validerParametres(changes: ModificationParametres): ErreurParame
   const { correctionScore } = changes;
   if (correctionScore !== undefined && !comprend(CORRECTIONS_SCORE, correctionScore)) {
     return 'CORRECTION_SCORE_INVALIDE';
+  }
+  const { couleur } = changes;
+  if (
+    couleur !== undefined &&
+    couleur !== null &&
+    !(Number.isInteger(couleur) && couleur >= 0 && couleur < PALETTE_EPREUVES)
+  ) {
+    return 'COULEUR_INVALIDE';
   }
   return null;
 }

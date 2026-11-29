@@ -23,9 +23,11 @@ export async function creerLot(
   lot: readonly EpreuveDuLot[],
   formule: Formule | null,
   { clubId, ...contexte }: Omit<Contexte, 'clubId'> & { clubId: string | undefined },
+  /** US-183 CA-1 : la couleur de la n-ième épreuve du lot (suivantes de la manifestation) ; absent : automatique. */
+  couleurDe?: (rang: number) => number,
 ): Promise<CompteRenduLot> {
   const compteRendu: CompteRenduLot = { creees: [], manquantes: [], sansFormule: [] };
-  for (const { cle, donnees } of lot) {
+  for (const [rang, { cle, donnees }] of lot.entries()) {
     if (!clubId) {
       compteRendu.manquantes.push(cle);
       continue;
@@ -37,6 +39,14 @@ export async function creerLot(
       continue;
     }
     compteRendu.creees.push({ cle, epreuveId });
+    if (couleurDe) {
+      const couleur = couleurDe(rang);
+      await journal.enregistrer(
+        epreuveId,
+        { type: 'ParametresModifies', donnees: { couleur } },
+        { clubId, ...contexte },
+      );
+    }
     // CA-4 : la formule du lot n'est écrite que si elle diffère de la formule par défaut du type.
     if (formule && Object.keys(modificationFormule(formuleParDefaut(donnees.typeEpreuve), formule)).length > 0) {
       const ecrite = await modifierFormule(journal, epreuveId, formule, { clubId, ...contexte });

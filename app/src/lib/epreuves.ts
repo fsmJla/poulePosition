@@ -176,6 +176,8 @@ export async function creerEpreuve(
   { clubId, ...contexte }: Omit<Contexte, 'clubId'> & { clubId: string | undefined },
   manifestations: readonly ManifestationConnue[] = [],
   competitions: readonly CompetitionConnue[] = [],
+  /** US-183 CA-1 : la couleur proposée à l'épreuve (suivante de sa manifestation), ou null : couleur automatique. */
+  couleur: number | null = null,
 ): Promise<ResultatCreation> {
   const donnees = versDonnees(saisie);
   const cadre = cadreDe(saisie, manifestations, competitions);
@@ -186,7 +188,17 @@ export async function creerEpreuve(
   if (!clubId) return { ok: false, erreur: 'CLUB_INCONNU' };
   const epreuveId = crypto.randomUUID();
   const resultat = await journal.enregistrer(epreuveId, { type: 'EpreuveCreee', donnees }, { clubId, ...contexte });
-  if ('projection' in resultat) return { ok: true, epreuveId };
+  if ('projection' in resultat) {
+    // US-183 CA-1 : la couleur s'écrit juste après ; si elle échoue, l'épreuve garde sa couleur automatique.
+    if (couleur !== null) {
+      await journal.enregistrer(
+        epreuveId,
+        { type: 'ParametresModifies', donnees: { couleur } },
+        { clubId, ...contexte },
+      );
+    }
+    return { ok: true, epreuveId };
+  }
   // Une épreuve neuve n'a ni pilote ailleurs ni journal incohérent : il ne reste que l'échec d'écriture.
   return { ok: false, erreur: 'ECRITURE_IMPOSSIBLE' };
 }
@@ -232,6 +244,8 @@ export async function creerCompetitionSeule(
     contexte,
     [],
     [competition],
+    // US-183 CA-1 : la première épreuve d'une compétition seule prend la première couleur.
+    0,
   );
   if (!resultat.ok) void competitions.supprimer(competition.id);
   return resultat;

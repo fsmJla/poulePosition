@@ -4,7 +4,13 @@
   // pas le pilote, ou une fois l’épreuve archivée, ils sont en lecture seule. Ils sont seulement enregistrés ici :
   // la saisie smartphone (E5) et l'affichage public (E9) les appliqueront.
   import { onMount } from 'svelte';
-  import { CORRECTIONS_SCORE, type Epreuve, type Parametres } from '@poule-position/domaine';
+  import {
+    CORRECTIONS_SCORE,
+    couleurDeLEpreuve,
+    PALETTE_EPREUVES,
+    type Epreuve,
+    type Parametres,
+  } from '@poule-position/domaine';
   import AccesQr from '../composants/AccesQr.svelte';
   import GabaritEpreuve from '../composants/GabaritEpreuve.svelte';
   import type { AccesQrClient } from '../lib/acces-qr';
@@ -53,7 +59,10 @@
     tireurSaisitTableau: true,
     correctionScore: 'arbitre',
     prenomInitiale: false,
+    couleur: null,
   });
+  /** US-183 : la couleur montrée : celle choisie, sinon la couleur automatique de l'épreuve. */
+  const couleur = $derived(epreuve ? (saisie.couleur ?? couleurDeLEpreuve(epreuve)) : 0);
   const archivee = $derived(epreuve?.statut === 'archivee');
   const lectureSeule = $derived(!pilote || !ecriture || archivee);
 
@@ -213,6 +222,28 @@
         </fieldset>
       </section>
 
+      <!-- US-183 : la couleur de l'épreuve, pour trier les feuilles à la table de marque. -->
+      <section class="carte" aria-labelledby="titre-couleur">
+        <h3 id="titre-couleur">{tp.couleur}</h3>
+        <p class="aide">{tp.couleurAide}</p>
+        <fieldset class="couleurs">
+          <legend class="invisible">{tp.couleur}</legend>
+          {#each Array.from({ length: PALETTE_EPREUVES }, (_, i) => i) as i (i)}
+            <label class="pastille" style:--couleur="var(--epreuve-{i})" title={tp.couleurs[i]}>
+              <input
+                type="radio"
+                name="couleur"
+                value={i}
+                checked={couleur === i}
+                aria-label={tp.couleurs[i]}
+                disabled={lectureSeule || enCours}
+                onchange={() => (saisie.couleur = i)}
+              />
+            </label>
+          {/each}
+        </fieldset>
+      </section>
+
       {#if erreur}<p class="message" role="alert">{texteErreur(erreur)}</p>{/if}
       {#if enregistre}<p class="succes" role="status">{tp.enregistre}</p>{/if}
       {#if !lectureSeule}
@@ -231,6 +262,47 @@
 {/if}
 
 <style>
+  /* US-183 : une pastille par couleur ; la couleur choisie est cerclée. */
+  .couleurs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .pastille {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 3px solid transparent;
+    border-radius: var(--rayon);
+    background: var(--couleur);
+    cursor: pointer;
+  }
+
+  .pastille:has(input:checked) {
+    border-color: var(--texte);
+    box-shadow: inset 0 0 0 2px var(--fond);
+  }
+
+  .pastille:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .pastille input {
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .aide {
+    margin: 0;
+    color: var(--texte-discret);
+  }
+
   main {
     display: grid;
     justify-items: center;

@@ -206,6 +206,9 @@ describe('événement ParametresModifies (US-032)', () => {
       { prenomInitiale: true },
       { tireurSaisitPoule: false, tireurSaisitTableau: false },
       { correctionScore: 'personne' },
+      // US-183 : la couleur de l'épreuve, ou le retour à la couleur automatique.
+      { couleur: 5 },
+      { couleur: null },
       {
         arbitreSaisitScores: true,
         arbitreDeplace: false,
@@ -225,6 +228,8 @@ describe('événement ParametresModifies (US-032)', () => {
     expect(lireEvenement(parametres({ prenomInitiale: 'oui' }))).toBeNull();
     expect(lireEvenement(parametres({ arbitreDeplace: null }))).toBeNull();
     expect(lireEvenement(parametres({ correctionScore: 2 }))).toBeNull();
+    expect(lireEvenement(parametres({ couleur: 'rouge' }))).toBeNull();
+    expect(lireEvenement(parametres({ couleur: 1.5 }))).toBeNull();
     expect(lireEvenement(parametres({ prenomInitiale: undefined }))).toBeNull();
     expect(lireEvenement(brut({ type: 'ParametresModifies', donnees: [] }))).toBeNull();
   });

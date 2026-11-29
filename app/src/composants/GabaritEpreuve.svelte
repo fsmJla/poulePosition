@@ -5,6 +5,7 @@
   import {
     avancementPoules,
     couleurDeCompetition,
+    couleurDeLEpreuve,
     derouleDe,
     nomsCourts,
     poulesDe,
@@ -15,6 +16,7 @@
   import type { Accueil } from '../lib/accueil';
   import type { IdEtapeEpreuve } from '../lib/etapes-epreuve';
   import { filDeLEpreuve, type HierarchieClub } from '../lib/fil-ariane';
+  import { marquerOnglet, titreOnglet } from '../lib/onglet-epreuve';
   import { textes } from '../lib/textes';
   import BarreOngletsEpreuve from './BarreOngletsEpreuve.svelte';
   import FilAriane from './FilAriane.svelte';
@@ -90,6 +92,21 @@
   /** US-092 CA-1 et US-109 CA-1 : le classement et le tableau s'ouvrent au lancement des poules. */
   const indisponibles = $derived<IdEtapeEpreuve[]>(
     direct || poulesDe(epreuve).lancees ? [] : ['classement', 'tableau'],
+  );
+  /** US-183 CA-3 : l'onglet du navigateur porte l'épreuve (arme, catégorie, genre, étape) et ses couleurs. */
+  $effect(() =>
+    marquerOnglet(
+      titreOnglet(
+        {
+          arme: t.armes[epreuve.arme],
+          categorie: epreuve.categorie,
+          sexe: epreuve.sexe ? t.sexes[epreuve.sexe] : null,
+        },
+        suite ?? tp.etapes[courante],
+      ),
+      couleurDeLEpreuve(epreuve),
+      couleur,
+    ),
   );
   /** Nom court (« M13 Dames ») ; sans catégorie ou sans sexe, le nom complet. */
   const nomCourt = $derived(nomsCourts([epreuve], t.sexes).get(epreuve.id) ?? epreuve.nom);
