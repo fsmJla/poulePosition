@@ -8,9 +8,13 @@ import { Base, LIGNE_UNIQUE } from './stockage';
 const URL_SERVEUR = 'http://serveur.test';
 const MAINTENANT = 1_900_000_000_000;
 
+const sansClub = (donnees: SaisieManifestation) =>
+  Object.fromEntries(Object.entries(donnees).filter(([champ]) => champ !== 'clubOrganisateur'));
+
 const saisie = (champs: Partial<SaisieManifestation> = {}): SaisieManifestation => ({
   nom: 'Week-end des Championnats NA',
   debut: '2027-03-14',
+  clubOrganisateur: '',
   fin: '2027-03-15',
   lieu: 'Salle Bellegrave',
   commentaire: '',
@@ -73,12 +77,21 @@ const rattachee = (champs: Partial<EpreuveRattachee> = {}): EpreuveRattachee => 
 
 describe('manifestations côté application (US-023)', () => {
   it('CA-1 : le formulaire démarre vide ; un texte facultatif vide part à null', async () => {
-    expect(saisieVide()).toEqual({ nom: '', debut: '', fin: '', lieu: '', commentaire: '', coordonnees: null });
+    expect(saisieVide()).toEqual({
+      nom: '',
+      debut: '',
+      fin: '',
+      lieu: '',
+      commentaire: '',
+      clubOrganisateur: '',
+      coordonnees: null,
+    });
     const serveur = fauxServeur({
       'POST /manifestations': { statut: 201, corps: { ok: true, manifestation: manifestation() } },
     });
     expect(await client(serveur).creer(saisie())).toEqual({ ok: true, manifestation: manifestation() });
-    expect(serveur.requetes[0]?.corps).toEqual({ ...saisie(), commentaire: null });
+    // US-172 : un club vide n'est pas envoyé (absent plutôt que vide).
+    expect(serveur.requetes[0]?.corps).toEqual({ ...sansClub(saisie()), commentaire: null });
     expect(serveur.requetes[0]?.entetes.get('Authorization')).toBe('Bearer jeton');
   });
 
@@ -101,8 +114,21 @@ describe('manifestations côté application (US-023)', () => {
       manifestation: modifiee,
     });
     const envoi = serveur.requetes.find(({ route }) => route.startsWith('PATCH'));
-    expect(envoi?.corps).toEqual({ ...saisie({ lieu: 'Gymnase' }), commentaire: null, version: 1 });
+    expect(envoi?.corps).toEqual({ ...sansClub(saisie({ lieu: 'Gymnase' })), commentaire: null, version: 1 });
     expect(saisieDe(manifestation())).toEqual({ ...saisie(), commentaire: '', coordonnees: null });
+  });
+
+  it('US-172 CA-2 : le club organisateur part s’il est rempli, et revient à la modification', async () => {
+    const serveur = fauxServeur({
+      'POST /manifestations': {
+        statut: 201,
+        corps: { ok: true, manifestation: manifestation({ clubOrganisateur: 'Pessac (SPUC)' }) },
+      },
+    });
+    await client(serveur).creer(saisie({ clubOrganisateur: '  Pessac (SPUC) ' }));
+    expect(serveur.requetes[0]?.corps).toMatchObject({ clubOrganisateur: 'Pessac (SPUC)' });
+    expect(saisieDe(manifestation({ clubOrganisateur: 'Pessac (SPUC)' })).clubOrganisateur).toBe('Pessac (SPUC)');
+    expect(saisieDe(manifestation()).clubOrganisateur).toBe('');
   });
 
   it('CA-3 : une fin avant le début est refusée sans rien envoyer', async () => {

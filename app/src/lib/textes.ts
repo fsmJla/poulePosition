@@ -1632,6 +1632,7 @@ export const textes = {
       MANIFESTATION_INVALIDE: 'Manifestation invalide',
       ARME_INVALIDE: 'Choisissez une arme de la liste',
       COMMENTAIRE_TROP_LONG: 'Le commentaire fait au plus 2 000 caractères',
+      CLUB_TROP_LONG: 'Le club fait au plus 80 caractères',
     } satisfies Record<ErreurCompetition, string>,
     erreurs: {
       HORS_LIGNE: 'Réseau perdu : rien n’a changé, réessayez',
@@ -1705,6 +1706,11 @@ export const textes = {
       horsLigne: 'Suggestions d’adresses disponibles en ligne',
     },
     commentaire: 'Commentaire',
+    /** US-172 : club organisateur (nom accessible du logo, US-173). */
+    clubOrganisateur: 'Club organisateur',
+    clubOrganisateurAide: 'Proposé parmi les clubs des tireurs connus ; un autre nom peut être tapé.',
+    clubsConnus: 'Clubs connus',
+    nombreTireurs: (nombre: number) => `${nombre} tireur${nombre > 1 ? 's' : ''}`,
     facultatif: 'facultatif',
     creer: 'Créer la manifestation',
     enregistrer: 'Enregistrer',
@@ -1777,6 +1783,7 @@ export const textes = {
       LIEU_TROP_LONG: 'Le lieu fait au plus 200 caractères',
       COORDONNEES_INVALIDES: 'Adresse invalide : choisissez-la de nouveau',
       COMMENTAIRE_TROP_LONG: 'Le commentaire fait au plus 2 000 caractères',
+      CLUB_TROP_LONG: 'Le club fait au plus 80 caractères',
     } satisfies Record<ErreurManifestation, string>,
     erreurs: {
       HORS_LIGNE: 'Réseau perdu : rien n’a changé, réessayez',

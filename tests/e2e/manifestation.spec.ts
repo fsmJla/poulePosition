@@ -168,6 +168,23 @@ test('US-056 CA-7 : « Modifier » ouvre le formulaire sur la page, et l’enreg
   await expect(page.getByRole('heading', { name: /^Modifier « / })).toHaveCount(0);
 });
 
+test('US-172 CA-1 et CA-2 : le club organisateur se choisit parmi les clubs connus, s’enregistre et revient', async ({
+  page,
+}) => {
+  await ouvrirPage(page);
+  await page.getByRole('button', { name: 'Modifier', exact: true }).click();
+  const champ = page.getByLabel('Club organisateur');
+  await expect(champ).toHaveValue('');
+  await expect(champ).toHaveAttribute('list', 'clubs-organisateurs');
+  await champ.fill('Pessac (SPUC)');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('heading', { name: /^Modifier « / })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Modifier', exact: true }).click();
+  await expect(page.getByLabel('Club organisateur')).toHaveValue('Pessac (SPUC)');
+  // CA-2 : 80 caractères au plus.
+  await expect(page.getByLabel('Club organisateur')).toHaveAttribute('maxlength', '80');
+});
+
 test('US-056 CA-7 : « Nouvelle compétition » et « Modifier <nom> » ouvrent leur formulaire sur la page', async ({
   page,
 }) => {

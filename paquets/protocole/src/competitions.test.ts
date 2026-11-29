@@ -104,3 +104,30 @@ describe('réponses du serveur (US-024)', () => {
     });
   });
 });
+
+describe('club organisateur (US-172)', () => {
+  it('CA-2 : facultatif pour une compétition seule, dans les demandes et les réponses', () => {
+    expect(analyserDemandeCompetition(saisie({ manifestationId: null, clubOrganisateur: 'Pau' }))).toMatchObject({
+      ok: true,
+      demande: { clubOrganisateur: 'Pau' },
+    });
+    expect(analyserDemandeCompetition(saisie({ clubOrganisateur: 3 }))).toEqual({ ok: false });
+    expect(
+      analyserDemandeModificationCompetition({
+        nom: 'Challenge',
+        arme: null,
+        commentaire: null,
+        clubOrganisateur: 'Pau',
+        version: 1,
+      }),
+    ).toEqual({
+      ok: true,
+      demande: { nom: 'Challenge', arme: null, commentaire: null, clubOrganisateur: 'Pau', version: 1 },
+    });
+    expect(
+      analyserReponseCompetition({ ok: true, competition: { ...competition, clubOrganisateur: 'Pau' } }),
+    ).toMatchObject({
+      ok: true,
+    });
+  });
+});

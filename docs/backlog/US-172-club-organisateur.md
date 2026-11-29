@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F2 (exigences §3)
 - **Priorité :** P3
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-023, US-045
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-172-club-organisateur`
 
 ## Récit
 
@@ -46,6 +46,8 @@ vient des épreuves gardées sur le PC, donc aussi hors ligne.
 ## Hypothèses
 
 - Les clubs connus sont ceux des tireurs inscrits dans les épreuves présentes sur ce PC.
+- La fenêtre d'une compétition seule n'a pas encore le champ (le domaine, le protocole et le serveur l'acceptent) : le nom du club n'étant affiché nulle part, le logo d'une compétition seule prend son nom comme nom accessible.
+- La création d'une manifestation passe par l'assistant (US-047) : le club se renseigne ensuite par « Modifier ».
 
 ## Questions bloquantes
 
@@ -61,3 +63,4 @@ Champ facultatif `clubOrganisateur` (texte ou null) dans `DonneesManifestation` 
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée ; maquette « Club organisateur et logo » (planches 52 à 56) validée, sans mention « Organisé par ». |
+| 2026-11-29 | Implémentée (`clubOrganisateur` facultatif, `clubsDesEpreuves`, champ et liste des clubs connus dans « Modifier la manifestation ») ; en revue. |

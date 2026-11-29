@@ -47,3 +47,17 @@ describe('compétition (US-024)', () => {
     expect(estVideCompetition('e1', [autre, dans])).toBe(false);
   });
 });
+
+describe('club organisateur (US-172)', () => {
+  const seule = { manifestationId: null, nom: 'Challenge', arme: null, commentaire: null };
+
+  it('CA-2 et CA-3 : gardé pour une compétition seule ; celle d’une manifestation prend le club de sa manifestation', () => {
+    expect(normaliserCompetition({ ...seule, clubOrganisateur: ' Pau ' }).clubOrganisateur).toBe('Pau');
+    expect(
+      'clubOrganisateur' in normaliserCompetition({ ...seule, manifestationId: 'm1', clubOrganisateur: 'Pau' }),
+    ).toBe(false);
+    expect(validerCompetition({ ...seule, clubOrganisateur: 'x'.repeat(81) })).toEqual({
+      clubOrganisateur: 'CLUB_TROP_LONG',
+    });
+  });
+});

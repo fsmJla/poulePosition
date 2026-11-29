@@ -128,3 +128,19 @@ describe('coordonnées de l’adresse du lieu (US-070)', () => {
     expect(normaliserManifestation(donnees({ lieu: 'Salle' }))).not.toHaveProperty('coordonnees');
   });
 });
+
+describe('club organisateur (US-172)', () => {
+  const base = { nom: 'Grand Week-end', debut: '2026-11-11', fin: '2026-11-12', lieu: null, commentaire: null };
+
+  it('CA-2 : facultatif, sans espaces autour, absent s’il est vide ; 80 caractères au plus', () => {
+    expect(normaliserManifestation({ ...base, clubOrganisateur: '  Pessac (SPUC) ' }).clubOrganisateur).toBe(
+      'Pessac (SPUC)',
+    );
+    expect('clubOrganisateur' in normaliserManifestation({ ...base, clubOrganisateur: '  ' })).toBe(false);
+    expect('clubOrganisateur' in normaliserManifestation({ ...base, clubOrganisateur: null })).toBe(false);
+    expect(validerManifestation({ ...base, clubOrganisateur: 'x'.repeat(80) })).toEqual({});
+    expect(validerManifestation({ ...base, clubOrganisateur: 'x'.repeat(81) })).toEqual({
+      clubOrganisateur: 'CLUB_TROP_LONG',
+    });
+  });
+});
