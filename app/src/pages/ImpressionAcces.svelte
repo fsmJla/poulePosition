@@ -157,8 +157,9 @@
       margin: 15mm;
     }
 
+    /* US-178 : seul l'entête de l'application, jamais celui des feuilles (la règle s'applique à toute l'application). */
     .pas-imprime,
-    :global(header) {
+    :global(.pages-connectees > header) {
       display: none !important;
     }
 

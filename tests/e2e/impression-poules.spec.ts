@@ -58,6 +58,11 @@ test('US-122 CA-1, CA-3 et CA-4 : une feuille à remplir par poule, ou la poule 
   // CA-2 : sans jeton des arbitres gardé sur ce PC, pas de QR code.
   await expect(premiere.getByRole('img', { name: /^QR code des arbitres/ })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/impression-poules-vierges.png', fullPage: true });
+  // US-178 : à l'impression, l'en-tête de la feuille (contexte, titre) reste, comme dans l'aperçu.
+  await page.emulateMedia({ media: 'print' });
+  await expect(premiere.getByRole('heading', { level: 1, name: 'Poule 1 · Piste 1' })).toBeVisible();
+  await expect(premiere.locator('header .contexte')).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
 
   // La poule choisie seulement.
   await page.getByRole('button', { name: 'Retour aux impressions' }).click();
