@@ -7,7 +7,6 @@ import { accesQrOuvert } from './acces-qr';
 import {
   contexteTableau,
   participantsDe,
-  parEquipes,
   poulesDe,
   tableauDe,
   type Epreuve,
@@ -91,8 +90,7 @@ export function deciderSaisie(epreuve: Epreuve, saisie: SaisieScore): DecisionSa
   // US-105 CA-3 : une saisie d'un appareil exclu (encore dans la boîte, par exemple) est refusée.
   if ((epreuve.appareilsExclus ?? []).includes(saisie.appareilId))
     return { decision: 'refuse', motif: 'APPAREIL_EXCLU' };
-  // US-152 CA-3 : par équipes, seuls les arbitres saisissent les rencontres.
-  if (parEquipes(epreuve) && saisie.role !== 'arbitre') return { decision: 'refuse', motif: 'DROIT_RETIRE' };
+  // US-169 CA-3 (remplace US-152 CA-3) : par équipes, un tireur saisit au nom de son équipe, selon les mêmes droits.
   if (saisie.match !== undefined) return deciderSaisieTableau(epreuve, saisie, saisie.match);
   const { arbitreSaisitScores, tireurSaisitPoule } = epreuve.parametres;
   if (saisie.role === 'arbitre' ? !arbitreSaisitScores : !tireurSaisitPoule) {

@@ -329,6 +329,39 @@ test('US-152 CA-1 et CA-2 : l’arbitre saisit sur son smartphone une rencontre 
   } finally {
     await contexte.close();
   }
+
+  // US-169 CA-1 et CA-2 : une tireuse trouve son équipe par son nom, puis saisit une rencontre de sa poule.
+  await page.goto(`${adresse}/parametres`);
+  const tireurs = (await acces.getByLabel('Lien des tireurs').textContent({ timeout: 20_000 })) as string;
+  await page.goto(`${adresse}/poules`);
+  const { contexte: autre, page: tireuse } = await telephone(browser, baseURL);
+  try {
+    await tireuse.goto(tireurs);
+    await tireuse.getByLabel('Votre nom').fill('thomas', { timeout: 20_000 });
+    const choix = tireuse.getByRole('button', { name: /^Je suis Moyennes/ });
+    await expect(choix).toContainText('THOMAS Jade');
+    await choix.click();
+    await expect(tireuse.getByText('La saisie est faite par l’arbitre.')).toHaveCount(0);
+    await tireuse
+      .getByRole('button', { name: /^Saisir le score/ })
+      .first()
+      .click();
+    for (const dizaine of ['30', '20']) {
+      await tireuse
+        .getByRole('group', { name: /^Dizaines du score de/ })
+        .getByRole('button', { name: new RegExp(`^${dizaine} pour`) })
+        .click();
+      await tireuse
+        .getByRole('group', { name: /^Unités du score de/ })
+        .getByRole('button', { name: /^0 pour/ })
+        .click();
+    }
+    await tireuse.getByRole('button', { name: 'Envoyer à la table' }).click();
+    // CA-3 : la table l'accepte.
+    await expect(tireuse.getByText(/^Enregistré par la table à \d+ h \d{2}$/)).toBeVisible({ timeout: 15_000 });
+  } finally {
+    await autre.close();
+  }
 });
 
 test('US-167 CA-1 à CA-7 : en mode arbitrage, l’arbitre conduit les relais d’une rencontre, puis envoie le score', async ({

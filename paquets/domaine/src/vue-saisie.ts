@@ -155,12 +155,12 @@ export interface MembresVue {
 export function vueSaisie(epreuve: Epreuve, competition: string | null = null): VueSaisie {
   const touches = epreuve.formule.touchesPoules;
   const etat = poulesDe(epreuve);
-  // US-152 : par équipes, les poules et le tableau tirent des équipes ; les tireurs ne saisissent pas (CA-3).
+  // US-152 : par équipes, les poules et le tableau tirent des équipes ; US-169 : les tireurs saisissent au nom de leur
+  // équipe, selon les mêmes droits qu'en individuel.
   const parId = new Map(participantsDe(epreuve).map((tireur) => [tireur.id, tireur]));
   const equipes = parEquipes(epreuve);
   const { arbitreSaisitScores, correctionScore } = epreuve.parametres;
-  const tireurSaisitPoule = epreuve.parametres.tireurSaisitPoule && !equipes;
-  const tireurSaisitTableau = epreuve.parametres.tireurSaisitTableau && !equipes;
+  const { tireurSaisitPoule, tireurSaisitTableau } = epreuve.parametres;
   const poules: PouleVue[] = etat.lancees
     ? etat.poules.map((poule) => {
         const matchs = matchsDePoule(etat, poule, touches);
@@ -308,6 +308,8 @@ export function matchsDeLaPiste(vue: VueSaisie | null, piste: number): MatchsDeL
 export interface TireurDeLaVue extends TireurVue {
   poule: number;
   piste: number;
+  /** US-169 CA-2 : par équipes, le titulaire trouvé par la recherche (« NOM Prénom »). */
+  membre?: string;
 }
 
 /** Texte sans accents ni majuscules, pour chercher un nom. */
@@ -318,16 +320,24 @@ const sansAccents = (texte: string) =>
     .toLowerCase()
     .trim();
 
-/** US-103 CA-2 : les tireurs des poules dont le nom ou le prénom commence par ces lettres, triés par nom. */
+/**
+ * US-103 CA-2 : les tireurs des poules dont le nom ou le prénom commence par ces lettres, triés par nom. US-169 CA-2 :
+ * par équipes, une équipe se trouve par son nom, un mot de son nom, ou le nom ou le prénom d'un de ses titulaires.
+ */
 export function chercherTireurs(vue: VueSaisie | null, texte: string): TireurDeLaVue[] {
   const cherche = sansAccents(texte);
+  const commence = (mot: string) => sansAccents(mot).startsWith(cherche);
   const tous = (vue?.poules ?? []).flatMap(({ numero, piste, tireurs }) =>
     tireurs.map((tireur) => ({ ...tireur, poule: numero, piste })),
   );
   return tous
-    .filter(
-      ({ nom, prenom }) => !cherche || sansAccents(nom).startsWith(cherche) || sansAccents(prenom).startsWith(cherche),
-    )
+    .flatMap((tireur): TireurDeLaVue[] => {
+      if (!cherche || commence(tireur.nom) || commence(tireur.prenom)) return [tireur];
+      if (!vue?.equipes) return [];
+      if (tireur.nom.split(/\s+/).some(commence)) return [tireur];
+      const membre = titulairesDeLaVue(vue, tireur.id)?.find(({ nom, prenom }) => commence(nom) || commence(prenom));
+      return membre ? [{ ...tireur, membre: `${membre.nom} ${membre.prenom}` }] : [];
+    })
     .sort((a, b) => a.nom.localeCompare(b.nom, 'fr') || a.prenom.localeCompare(b.prenom, 'fr'));
 }
 
