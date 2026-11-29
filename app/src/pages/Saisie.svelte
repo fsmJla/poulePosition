@@ -6,6 +6,7 @@
   import AccesArbitre from '../composants/AccesArbitre.svelte';
   import EnteteSaisie from '../composants/EnteteSaisie.svelte';
   import MatchsPiste from '../composants/MatchsPiste.svelte';
+  import LectureFeuille from '../composants/LectureFeuille.svelte';
   import QuiEtesVous from '../composants/QuiEtesVous.svelte';
   import MesMatchs from '../composants/MesMatchs.svelte';
   import SaisieMatch from '../composants/SaisieMatch.svelte';
@@ -105,6 +106,18 @@
     const prochain = matchsDeLaPiste(vue, memoire.piste).maintenant;
     return prochain && !(prochain.poule === enSaisie.poule && prochain.numero === enSaisie.numero) ? prochain : null;
   });
+
+  // US-179 : la feuille photographiée en cours de lecture.
+  let lecture = $state<{ poule: number; photo: File } | null>(null);
+
+  /** US-179 CA-4 : un score lu sur la feuille, proposé à la table comme une saisie de l'arbitre. */
+  function envoyerLu(
+    match: { poule: number; tireurA: string; tireurB: string },
+    score: { touchesA: number; touchesB: number; auTemps: boolean },
+  ): string | null {
+    const id = crypto.randomUUID();
+    return saisie?.envoyerSaisie({ id, ...match, ...score, nom: nomDeLaSaisie }) ? id : null;
+  }
 
   function ouvrir(match: MatchDeLaPiste | null, corriger = false) {
     enSaisie = match;
@@ -230,7 +243,18 @@
     <AccesArbitre {vue} nom={memoire?.nom ?? ''} piste={memoire?.piste ?? null} {commencer} />
   {:else if memoire?.piste !== null && memoire?.piste !== undefined}
     <!-- US-098 (planche 13) : match à saisir, matchs suivants et terminés de la piste. -->
-    {#if enSaisie && vue}
+    {#if lecture && vue}
+      <!-- US-179 : la feuille de la poule, photographiée, lue puis vérifiée ; les scores partent comme des saisies. -->
+      <LectureFeuille
+        {vue}
+        poule={lecture.poule}
+        photo={lecture.photo}
+        table={etat.table}
+        accuses={etat.accuses}
+        envoyer={envoyerLu}
+        retour={() => (lecture = null)}
+      />
+    {:else if enSaisie && vue}
       {#key `${enSaisie.poule}-${enSaisie.numero}`}
         <SaisieMatch
           {vue}
@@ -256,6 +280,7 @@
         suspendue={!etat.table}
         raison={etat.connexion === 'connecte' ? 'table' : 'telephone'}
         dernierEchange={etat.dernierEchange}
+        photographier={(poule, photo) => (lecture = { poule, photo })}
       />
       {#if vue?.tableau}
         <MatchsTableau

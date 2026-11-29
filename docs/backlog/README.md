@@ -208,6 +208,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-176](US-176-logo-ecran-geant.md) | Afficher le logo du club sur l'écran géant (P3) | E9 | En revue | US-173, US-132, US-160 |
 | [US-177](US-177-feuille-poule-signature.md) | Feuille de poule à remplir : la grille et une colonne « Signature » (P2) | E7 | En revue | US-122 |
 | [US-178](US-178-entete-feuilles-imprimees.md) | Imprimer l'en-tête des feuilles comme dans l'aperçu (correction, P1) | E7 | En revue | US-120, US-129 |
+| [US-179](US-179-lire-feuille-poule-photo.md) | Lire une feuille de poule photographiée sur le téléphone de l'arbitre (P2) | E5 | En revue | US-098, US-099, US-177 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.
 

@@ -20,6 +20,8 @@
     /** US-102 CA-1 et CA-4 : pourquoi (table partie, ou téléphone sans réseau), et l'heure du dernier échange. */
     raison?: 'table' | 'telephone';
     dernierEchange?: number | null;
+    /** US-179 : lire la feuille de la poule en cours, photographiée ; absent si la saisie n'est pas possible. */
+    photographier?: (poule: number, photo: File) => void;
   }
 
   let {
@@ -32,6 +34,7 @@
     suspendue = false,
     raison = 'table',
     dernierEchange = null,
+    photographier,
   }: Proprietes = $props();
   const heure = (date: number) => {
     const d = new Date(date);
@@ -103,6 +106,24 @@
       <h2 id="titre-maintenant">{t.tousSaisis}</h2>
     {/if}
   </section>
+
+  {#if photographier && matchs.poule !== null && matchs.maintenant && peutSaisir && !suspendue && !vue?.equipes && (vue?.touches ?? 0) <= 9}
+    {@const poule = matchs.poule}
+    <!-- US-179 : la feuille remplie à la main, photographiée, lue sur le téléphone puis vérifiée. -->
+    <label class="photo">
+      <Icone nom="document" />{t.photographierFeuille(poule)}
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onchange={(evenement) => {
+          const photo = evenement.currentTarget.files?.[0];
+          evenement.currentTarget.value = '';
+          if (photo) photographier(poule, photo);
+        }}
+      />
+    </label>
+  {/if}
 
   {#if matchs.ensuite.length > 0}
     <section aria-labelledby="titre-ensuite">
@@ -328,6 +349,34 @@
   .crayon:disabled {
     color: var(--texte-inactif);
     cursor: not-allowed;
+  }
+
+  /* US-179 : bouton neutre ; le champ de fichier est caché, son libellé fait le bouton (atteignable au clavier). */
+  .photo {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    border: 1px solid var(--bordure-champ);
+    border-radius: var(--rayon);
+    background: var(--surface);
+    color: var(--texte);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .photo input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .photo:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 
   .principal {

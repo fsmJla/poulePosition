@@ -187,7 +187,34 @@ export const textes = {
     },
     pasDeConnexion: 'Pas de connexion : réessayez dès que le réseau revient.',
     poulesNonLancees: 'Les poules ne sont pas encore lancées : revenez dans un instant.',
+    /** US-179 : lecture d'une feuille de poule photographiée, puis vérification. */
+    lecture: {
+      titre: (poule: number) => `Feuille de la poule ${poule}`,
+      retour: 'Revenir aux matchs de la piste',
+      enCours: 'Lecture de la feuille…',
+      illisible:
+        'Feuille illisible : reprenez la photo de face, à plat, bien éclairée, la feuille entière dans le cadre.',
+      reprendre: 'Reprendre la photo',
+      aide: 'Vérifiez chaque score avec l’image de ses cases ; corrigez-le si besoin.',
+      match: (numero: number, a: string, b: string) => `Match ${numero} : ${a} – ${b}`,
+      cases: (numero: number) => `Cases du match ${numero} sur la photo`,
+      touchesDe: (nom: string, numero: number) => `Touches de ${nom}, match ${numero}`,
+      dejaEnregistre: (a: number, b: number) => `Déjà enregistré : ${a}–${b}`,
+      alertes: {
+        EGALITE: () => 'Égalité impossible en poule : corrigez le score.',
+        TROP_DE_TOUCHES: () => 'Plus de touches que le match n’en compte : corrigez le score.',
+        GRILLE_DIFFERENTE: (grille: number) => `La grille indique ${grille} pour le perdant : vérifiez.`,
+      },
+      envoyer: (n: number) => (n > 1 ? `Envoyer les ${n} scores à la table` : 'Envoyer le score à la table'),
+      enAttente: 'Envoyé, en attente de la table',
+      enregistre: 'Enregistré par la table',
+      refuse: 'Refusé par la table',
+      nonParti: 'Non envoyé : réessayez',
+      retourMatchs: 'Retour aux matchs de la piste',
+    },
     arbitre: {
+      /** US-179 : photographier la feuille de poule remplie à la main. */
+      photographierFeuille: (poule: number) => `Photographier la feuille de la poule ${poule}`,
       titre: 'Accès arbitre',
       nom: 'Votre nom',
       piste: 'Votre piste',
