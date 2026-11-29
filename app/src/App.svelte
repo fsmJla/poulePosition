@@ -535,7 +535,7 @@
         {/key}
       {:else if route.page === 'imprimerDocument' && route.epreuveId}
         {#key chemin}
-          <Imprimer epreuveId={route.epreuveId} {journal} {accueil} {acces} {naviguer} />
+          <Imprimer epreuveId={route.epreuveId} {journal} {accueil} {acces} {naviguer} {fichiers} />
         {/key}
       {:else if route.page === 'impressionAcces' && route.epreuveId}
         {#key route.epreuveId}

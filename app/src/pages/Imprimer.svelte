@@ -37,6 +37,9 @@
   import ImpressionClassementFinal from '../composants/impressions/ImpressionClassementFinal.svelte';
   import ImpressionFeuillesRencontre from '../composants/impressions/ImpressionFeuillesRencontre.svelte';
   import type { AccesQrClient } from '../lib/acces-qr';
+  import type { ClientFichiers } from '../lib/fichiers';
+  import { fournirLogoImpression } from '../lib/logo-impression';
+  import { contenuLogo } from '../lib/logo-club';
   import type { Accueil } from '../lib/accueil';
   import { documentLivre } from '../lib/impressions';
   import type { Journal } from '../lib/journal';
@@ -52,9 +55,42 @@
     naviguer: (chemin: string) => void;
     /** Lance l'impression du navigateur (remplaçable dans les tests). */
     imprimer?: () => void;
+    /** US-174 : les fichiers joints, pour le logo du club organisateur (gardé sur le PC, donc aussi hors ligne). */
+    fichiers?: Pick<ClientFichiers, 'lister' | 'contenu'>;
   }
 
-  let { epreuveId, journal, accueil, acces, naviguer, imprimer = () => window.print() }: Proprietes = $props();
+  let {
+    epreuveId,
+    journal,
+    accueil,
+    acces,
+    naviguer,
+    imprimer = () => window.print(),
+    fichiers,
+  }: Proprietes = $props();
+
+  /** US-174 : l'adresse du logo, prête (image décodée) avant l'ouverture de la fenêtre d'impression. */
+  let logo = $state<string | null>(null);
+  fournirLogoImpression(() => logo);
+
+  async function chargerLogo(competitionId: string | undefined, manifestationId: string | null | undefined) {
+    if (!fichiers) return;
+    const contenu = await contenuLogo(fichiers, [
+      { proprietaire: 'epreuve', id: epreuveId },
+      { proprietaire: 'competition', id: competitionId },
+      { proprietaire: 'manifestation', id: manifestationId },
+    ]);
+    if (!contenu) return;
+    const adresse = URL.createObjectURL(contenu);
+    const image = new Image();
+    image.src = adresse;
+    try {
+      await image.decode();
+      logo = adresse;
+    } catch {
+      URL.revokeObjectURL(adresse);
+    }
+  }
 
   const t = textes.impressions;
   const options: OptionsImpression | null = optionsImpression(location.search);
@@ -136,7 +172,9 @@
     void (async () => {
       epreuve = (await journal.lire(epreuveId)).epreuve;
       const hierarchie = await accueil.hierarchie().catch(() => null);
-      competition = hierarchie?.competitions.find(({ id }) => id === epreuve?.rattachement?.competitionId)?.nom ?? null;
+      const sienne = hierarchie?.competitions.find(({ id }) => id === epreuve?.rattachement?.competitionId);
+      competition = sienne?.nom ?? null;
+      await chargerLogo(epreuve?.rattachement?.competitionId, sienne?.manifestationId);
       jetonArbitres = (await acces.lire(epreuveId).catch(() => null))?.arbitre ?? null;
       charge = true;
       await tick();
