@@ -1,0 +1,336 @@
+<title>Club organisateur et logo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+  /* Planches 52 à 56 : le club organisateur et son logo, de la manifestation aux impressions, pages publiques et écran géant.
+     Charte « Calme rétro » (app.css) ; l'écran géant garde son fond sombre, le papier reste noir sur blanc. */
+  :root {
+    --fond: #f7f4ef; --surface: #ffffff; --surface-2: #efe9e0; --texte: #1c2b2a; --discret: #55615f;
+    --bordure: #e2dbd0; --bordure-champ: #7d8886; --accent: #066f6c; --accent-teinte: #e3f1f0;
+    --tiffany: #0abab5; --sur-tiffany: #0f1716; --marque: #2f4b4a; --sur-marque: #f7f4ef;
+    --nouveau: #0abab5; --nouveau-fond: rgb(10 186 181 / 0.12);
+    --ecran-fond: #0f1716; --ecran-surface: #172221; --ecran-texte: #e6eeec; --ecran-discret: #9fb0ad; --ecran-trait: #2a3a39;
+    --papier: #ffffff; --encre: #111111; --encre-discrete: #555555; --trait-papier: #bbbbbb;
+    --ombre: 0 8px 24px rgb(0 0 0 / 0.14);
+    --police-titre: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+    --police-texte: 'Figtree', 'Segoe UI', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --fond: #0f1716; --surface: #172221; --surface-2: #1f2d2c; --texte: #e6eeec; --discret: #9fb0ad; --bordure: #2a3a39;
+    --bordure-champ: #6b7f7c; --accent: #0abab5; --accent-teinte: #12302f; --marque: #1f2d2c; --sur-marque: #e6eeec;
+    --nouveau-fond: rgb(10 186 181 / 0.18); color-scheme: dark; } }
+  :root[data-theme="dark"] {
+    --fond: #0f1716; --surface: #172221; --surface-2: #1f2d2c; --texte: #e6eeec; --discret: #9fb0ad; --bordure: #2a3a39;
+    --bordure-champ: #6b7f7c; --accent: #0abab5; --accent-teinte: #12302f; --marque: #1f2d2c; --sur-marque: #e6eeec;
+    --nouveau-fond: rgb(10 186 181 / 0.18); color-scheme: dark; }
+  html, body { background: var(--fond); color: var(--texte); }
+  body { font-family: var(--police-texte); font-size: 15px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 24px 48px; }
+  .page { max-width: 1240px; margin: 0 auto; display: grid; gap: 36px; }
+  .intro h1 { font-family: var(--police-titre); font-size: 1.7rem; margin: 0; text-wrap: balance; }
+  .intro p { margin: 8px 0 0; color: var(--discret); max-width: 78ch; line-height: 1.55; }
+  .reglage { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; font-size: 14px; color: var(--discret); }
+  .reglage button { font: inherit; border: 1px solid var(--bordure-champ); background: var(--surface); color: var(--texte);
+    border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .reglage button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+  button:focus-visible { outline: 3px solid var(--tiffany); outline-offset: 2px; }
+  figure.planche { margin: 0; display: grid; gap: 12px; min-width: 0; }
+  figcaption { font-size: 14px; line-height: 1.5; color: var(--discret); max-width: 90ch; }
+  figcaption b { color: var(--texte); font-family: var(--police-titre); font-size: 16px; display: block; margin-bottom: 2px; }
+  .nouveau { outline: 2px dashed var(--nouveau); outline-offset: 3px; border-radius: 6px; }
+  .defile { overflow-x: auto; border-radius: 14px; }
+  .sans-logo .logo-seul { display: none !important; }
+
+  /* Le logo d'exemple : un écusson, dessiné en SVG. */
+  .logo { flex: none; display: block; }
+
+  /* ——— PC : entête et manifestation ——— */
+  .pc { min-width: 980px; background: var(--fond); border: 1px solid var(--bordure); border-radius: 14px; overflow: hidden; box-shadow: var(--ombre); }
+  .barre { background: var(--marque); color: var(--sur-marque); display: flex; align-items: center; gap: 18px; padding: 12px 22px; }
+  .barre b { font-family: var(--police-titre); font-size: 20px; }
+  .barre .recherche { flex: 1; max-width: 440px; background: var(--fond); color: var(--discret); border-radius: 8px; padding: 9px 14px; font-size: 14px; }
+  .barre .creer { margin-left: auto; background: var(--tiffany); color: var(--sur-tiffany); border-radius: 8px; padding: 8px 14px; font-weight: 600; }
+  .contenu { padding: 22px 120px 34px; display: grid; gap: 16px; }
+  .ariane { font-size: 14px; color: var(--discret); } .ariane u { color: var(--accent); }
+  .tete { display: flex; align-items: center; gap: 16px; }
+  .tete h2 { font-family: var(--police-titre); font-size: 30px; margin: 0; }
+  .tete .meta { display: flex; gap: 18px; flex-wrap: wrap; color: var(--discret); margin-top: 4px; font-size: 15px; }
+  .tete .actions { margin-left: auto; display: flex; gap: 8px; }
+  .btn { border: 1px solid var(--bordure-champ); background: var(--surface); color: var(--texte); border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 500; }
+  .btn.principal { background: var(--tiffany); border-color: var(--tiffany); color: var(--sur-tiffany); font-weight: 600; }
+  .onglets { display: flex; gap: 28px; border-bottom: 1px solid var(--bordure); font-size: 15px; color: var(--discret); }
+  .onglets span { padding: 10px 2px; } .onglets .actif { color: var(--accent); font-weight: 600; border-bottom: 3px solid var(--accent); }
+  .cartes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .carte { background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; padding: 16px; display: grid; gap: 10px; align-content: start; }
+  .carte h3 { margin: 0; font-size: 16px; }
+  .apercu { height: 150px; border-radius: 8px; background: var(--surface-2); display: grid; place-items: center; color: var(--discret); font-size: 13px; }
+  .apercu.damier { background-color: var(--surface-2);
+    background-image: linear-gradient(45deg, var(--bordure) 25%, transparent 25%), linear-gradient(-45deg, var(--bordure) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--bordure) 75%), linear-gradient(-45deg, transparent 75%, var(--bordure) 75%);
+    background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
+  .aide { color: var(--discret); font-size: 13px; line-height: 1.45; margin: 0; }
+  .liens { display: flex; gap: 14px; font-size: 14px; color: var(--accent); font-weight: 600; }
+
+  /* Fenêtre de modification */
+  .voile { background: rgb(0 0 0 / 0.38); padding: 34px; display: grid; place-items: center; }
+  .fenetre { width: 620px; background: var(--fond); border-radius: 16px; padding: 26px 28px; display: grid; gap: 16px; box-shadow: var(--ombre); }
+  .fenetre h3 { font-family: var(--police-titre); font-size: 24px; margin: 0; }
+  .champ { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+  .entree { border: 1px solid var(--bordure-champ); background: var(--surface); border-radius: 8px; padding: 11px 12px; font-weight: 400; font-size: 15px; }
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .liste-clubs { border: 1px solid var(--bordure); background: var(--surface); border-radius: 8px; box-shadow: var(--ombre); margin-top: -2px; font-weight: 400; }
+  .liste-clubs div { padding: 9px 12px; display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .liste-clubs div + div { border-top: 1px solid var(--bordure); }
+  .liste-clubs .survol { background: var(--accent-teinte); }
+  .liste-clubs small { color: var(--discret); }
+  .pied-fenetre { display: flex; gap: 8px; }
+
+  /* ——— Papier ——— */
+  .table-papier { background: var(--surface-2); padding: 28px; display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; }
+  .feuille { width: 520px; aspect-ratio: 210 / 297; max-width: 100%; background: var(--papier); color: var(--encre); box-shadow: var(--ombre);
+    padding: 30px 32px 24px; display: flex; flex-direction: column; gap: 12px; font-size: 11px; }
+  .feuille header { display: flex; align-items: center; gap: 12px; border-bottom: 1.5px solid var(--encre); padding-bottom: 8px; }
+  .feuille .ctx { color: var(--encre-discrete); font-size: 10px; }
+  .feuille h4 { margin: 2px 0 0; font-family: var(--police-titre); font-size: 19px; }
+  .feuille header .qr { margin-left: auto; width: 46px; height: 46px; border: 1px solid var(--trait-papier); display: grid; place-items: center; font-size: 8px; color: var(--encre-discrete); }
+  .feuille table { width: 100%; border-collapse: collapse; }
+  .feuille td, .feuille th { border: 1px solid var(--trait-papier); padding: 5px 6px; text-align: left; }
+  .feuille th { background: #f2f2f2; font-size: 10px; }
+  .feuille footer { margin-top: auto; display: flex; justify-content: space-between; color: var(--encre-discrete); font-size: 9.5px; border-top: 1px solid var(--trait-papier); padding-top: 6px; }
+  .feuille .logo { width: 44px; height: 52px; }
+
+  /* ——— Téléphone ——— */
+  .tels { display: flex; gap: 24px; flex-wrap: wrap; }
+  .tel { width: 360px; max-width: 100%; height: 700px; background: var(--fond); color: var(--texte); border: 1px solid var(--bordure); border-radius: 26px; overflow: hidden; box-shadow: var(--ombre); display: flex; flex-direction: column; }
+  .tel .haut { display: flex; justify-content: flex-end; gap: 6px; padding: 10px 12px 0; }
+  .pilule { border: 1px solid var(--bordure); border-radius: 999px; height: 34px; min-width: 34px; display: grid; place-items: center; color: var(--discret); font-size: 12px; padding: 0 9px; background: var(--surface); }
+  .tel .corps { padding: 6px 16px 16px; display: grid; gap: 12px; overflow: hidden; align-content: start; }
+  .tel .banniere { text-align: center; font-family: var(--police-titre); font-weight: 800; font-size: 26px; color: var(--accent); }
+  .tel .soustitre { text-align: center; color: var(--discret); margin-top: -8px; }
+  .manif { background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+  .manif .ligne { display: flex; gap: 12px; align-items: center; }
+  .manif h3 { margin: 0; font-family: var(--police-titre); font-size: 18px; }
+  .manif .org { font-size: 13px; color: var(--discret); }
+  .manif .org b { color: var(--texte); font-weight: 600; }
+  .manif .logo { width: 48px; height: 56px; }
+  .comp { border-top: 1px solid var(--bordure); padding-top: 9px; display: grid; gap: 6px; font-size: 14px; }
+  .comp b { font-weight: 600; }
+  .epr { display: flex; flex-wrap: wrap; gap: 6px; }
+  .epr span { border: 1px solid var(--bordure); border-radius: 999px; padding: 3px 10px; font-size: 13px; color: var(--accent); }
+  .direct-tete { display: flex; gap: 12px; align-items: center; padding: 4px 0 4px; }
+  .direct-tete .logo { width: 40px; height: 47px; }
+  .direct-tete h3 { margin: 0; font-family: var(--police-titre); font-size: 20px; }
+  .direct-tete small { color: var(--discret); font-size: 13px; }
+  .onglets-tel { display: flex; gap: 6px; }
+  .onglets-tel span { border-radius: 999px; padding: 6px 12px; font-size: 13px; border: 1px solid var(--bordure); }
+  .onglets-tel .actif { background: var(--texte); color: var(--fond); border-color: var(--texte); }
+  .poule-tel { background: var(--surface); border: 1px solid var(--bordure); border-radius: 12px; padding: 12px; font-size: 13px; display: grid; gap: 6px; }
+  .poule-tel div { display: flex; justify-content: space-between; }
+
+  /* ——— Écran géant (toujours sombre) ——— */
+  .ecran { width: 1100px; aspect-ratio: 16 / 9; background: var(--ecran-fond); color: var(--ecran-texte); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--ombre); }
+  .ecran .entete-ecran { display: flex; align-items: center; gap: 22px; padding: 24px 34px 18px; border-bottom: 1px solid var(--ecran-trait); }
+  .ecran .logo { width: 62px; height: 72px; }
+  .ecran .ctx { color: var(--ecran-discret); font-size: 15px; }
+  .ecran h3 { margin: 2px 0 0; font-family: var(--police-titre); font-size: 34px; }
+  .ecran .etat { margin-left: auto; background: rgb(10 186 181 / 0.14); color: var(--tiffany); border-radius: 999px; padding: 8px 16px; font-weight: 600; font-size: 17px; }
+  .ecran .heure { font-family: var(--police-titre); font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ecran .grille { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 22px 34px; }
+  .ecran .poule { background: var(--ecran-surface); border-radius: 14px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; font-size: 15px; }
+  .ecran .poule b { font-family: var(--police-titre); font-size: 22px; }
+  .ecran .poule div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--ecran-trait); padding-bottom: 6px; }
+  .ecran .bas { display: flex; justify-content: space-between; color: var(--ecran-discret); padding: 12px 34px; border-top: 1px solid var(--ecran-trait); font-size: 14px; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ecusson" viewBox="0 0 60 70">
+      <path d="M30 2 L56 10 V34 C56 52 44 63 30 68 C16 63 4 52 4 34 V10 Z" fill="#1d4f7a" stroke="#c9a227" stroke-width="3"/>
+      <path d="M30 9 L50 15 V34 C50 48 41 57 30 61 C19 57 10 48 10 34 V15 Z" fill="#245f91"/>
+      <path d="M17 50 L43 20 M43 50 L17 20" stroke="#f2f2f2" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="17" cy="50" r="3" fill="#c9a227"/><circle cx="43" cy="50" r="3" fill="#c9a227"/>
+      <text x="30" y="38" text-anchor="middle" font-family="Figtree, sans-serif" font-weight="700" font-size="9" fill="#ffffff">SPUC</text>
+    </symbol>
+  </defs>
+</svg>
+
+<main class="page" id="page">
+  <header class="intro">
+    <h1>Club organisateur et logo</h1>
+    <p>Une manifestation (ou une compétition seule) nomme son club organisateur et peut recevoir son logo. Une compétition
+      d'une manifestation reprend ceux de sa manifestation. Le logo apparaît alors sur toutes les impressions, les pages
+      publiques et l'écran géant. Les ajouts sont entourés de pointillés.</p>
+    <div class="reglage" role="group" aria-label="Logo présent ou non">
+      <span>Afficher :</span>
+      <button type="button" id="avec" aria-pressed="true">Avec logo</button>
+      <button type="button" id="sans" aria-pressed="false">Sans logo</button>
+      <span>(sans logo, la mise en page reste celle d'aujourd'hui)</span>
+    </div>
+  </header>
+
+  <figure class="planche">
+    <figcaption><b>Planche 52 · Modifier la manifestation : le club organisateur</b>
+      Nouveau champ « Club organisateur », avec la liste des clubs connus (clubs des tireurs déjà inscrits ou importés sur ce
+      PC, par nombre de tireurs). On peut aussi taper un club absent de la liste. Même champ dans « Modifier la compétition »
+      d'une compétition seule. Le nom du club n'est pas affiché ailleurs : il sert de nom accessible au logo.</figcaption>
+    <div class="defile">
+      <div class="voile pc" style="min-width:760px">
+        <div class="fenetre">
+          <h3>Modifier la manifestation</h3>
+          <label class="champ">Nom<span class="entree">Grand Week-end du SPUC</span></label>
+          <div class="deux">
+            <label class="champ">Début<span class="entree">11/11/2026</span></label>
+            <label class="champ">Fin<span class="entree">12/11/2026</span></label>
+          </div>
+          <label class="champ">Lieu<span class="entree">Salle d'armes, Pessac</span></label>
+          <div class="champ nouveau">Club organisateur
+            <span class="entree">Pes|</span>
+            <div class="liste-clubs" role="listbox" aria-label="Clubs connus">
+              <div class="survol"><span>Pessac (SPUC)</span><small>42 tireurs</small></div>
+              <div><span>Pessac Escrime Loisir</span><small>3 tireurs</small></div>
+            </div>
+            <span class="aide">Proposé parmi les clubs des tireurs connus ; un autre nom peut être tapé.</span>
+          </div>
+          <div class="pied-fenetre"><span class="btn principal">Enregistrer</span><span class="btn">Annuler</span></div>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <figure class="planche">
+    <figcaption><b>Planche 53 · Page de la manifestation : logo, club et onglet des fichiers</b>
+      Le logo se place devant le nom. L'onglet « Affiche et feuille de route » devient
+      « Affiche, feuille de route et logo » et reçoit une troisième carte : PNG, JPEG ou WebP, fond transparent conseillé,
+      réduit à 512 px au plus. Comme l'affiche, il s'envoie en ligne et reste affichable et imprimable hors ligne.</figcaption>
+    <div class="defile">
+      <div class="pc">
+        <div class="barre"><b>Poule Position</b><span class="recherche">Rechercher une épreuve, une compétition…</span><span class="creer">+ Créer</span></div>
+        <div class="contenu">
+          <div class="ariane"><u>Accueil</u> › Grand Week-end du SPUC</div>
+          <div class="tete">
+            <svg class="logo logo-seul nouveau" width="58" height="68"><use href="#ecusson"/></svg>
+            <div>
+              <h2>Grand Week-end du SPUC</h2>
+              <div class="meta"><span>11 et 12 novembre 2026</span><span>Pessac</span></div>
+            </div>
+            <div class="actions"><span class="btn">Modifier</span><span class="btn">⋯</span></div>
+          </div>
+          <div class="onglets"><span>Compétitions</span><span>Plan</span><span class="actif nouveau">Affiche, feuille de route et logo</span></div>
+          <div class="cartes">
+            <div class="carte"><h3>Affiche</h3><div class="apercu">affiche.jpg</div><div class="liens"><span>Remplacer</span><span>Retirer</span></div></div>
+            <div class="carte"><h3>Feuille de route</h3><div class="apercu">feuille-de-route.pdf</div><div class="liens"><span>Remplacer</span><span>Retirer</span></div></div>
+            <div class="carte nouveau"><h3>Logo du club</h3>
+              <div class="apercu damier"><svg class="logo logo-seul" width="96" height="112"><use href="#ecusson"/></svg><span class="sans-seul" hidden>Aucun logo</span></div>
+              <p class="aide">PNG, JPEG ou WebP. Fond transparent conseillé. Il figure sur les impressions, les pages publiques et l'écran géant.</p>
+              <div class="liens"><span>Remplacer</span><span>Retirer</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <figure class="planche">
+    <figcaption><b>Planche 54 · Toutes les impressions</b>
+      Le gabarit commun des feuilles (présence, poules, feuilles de match, tableau, classements, feuilles de rencontre…)
+      reçoit le logo à gauche de l'en-tête, à 14 mm de haut. Sans logo, l'en-tête reste celui d'aujourd'hui.</figcaption>
+    <div class="table-papier">
+      <article class="feuille" aria-label="Feuille de présence imprimée">
+        <header>
+          <svg class="logo logo-seul nouveau" width="44" height="52"><use href="#ecusson"/></svg>
+          <div>
+            <div class="ctx">Poule Position · Sabre M13 Dames · Grand Week-end du SPUC · 11/11/2026</div>
+            <h4>Feuille de présence</h4>
+          </div>
+          <div class="qr">QR</div>
+        </header>
+        <table>
+          <thead><tr><th>N°</th><th>Nom</th><th>Club</th><th>Présent</th><th>Signature</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>BERNARD Inès</td><td>Mérignac</td><td>☑</td><td></td></tr>
+            <tr><td>2</td><td>DUBOIS Chloé</td><td>Pessac (SPUC)</td><td>☑</td><td></td></tr>
+            <tr><td>3</td><td>DURAND Emma</td><td>Talence</td><td>☐</td><td></td></tr>
+            <tr><td>4</td><td>LEROY Alice</td><td>Mérignac</td><td>☑</td><td></td></tr>
+            <tr><td>5</td><td>MARTIN Léa</td><td>Talence</td><td>☑</td><td></td></tr>
+            <tr><td>6</td><td>PETIT Louise</td><td>Bayonne</td><td>☐</td><td></td></tr>
+            <tr><td>7</td><td>RICHARD Zoé</td><td>Pessac (SPUC)</td><td>☑</td><td></td></tr>
+            <tr><td>8</td><td>THOMAS Jade</td><td>Bordeaux BEC</td><td>☑</td><td></td></tr>
+          </tbody>
+        </table>
+        <footer><span>Imprimé le 29/11/2026 à 10 h 12 · 6 présentes sur 8</span><span>Page 1 / 1</span></footer>
+      </article>
+    </div>
+  </figure>
+
+  <figure class="planche">
+    <figcaption><b>Planche 55 · Pages publiques : accueil et suivi en direct</b>
+      Sur l'accueil public, chaque manifestation porte son logo. Le suivi en direct d'une épreuve reprend le logo dans son
+      en-tête. Une compétition seule montre le sien de la même façon.</figcaption>
+    <div class="tels">
+      <div class="tel" aria-label="Accueil public sur smartphone">
+        <div class="haut"><span class="pilule">👤</span><span class="pilule">☀ ☾ ▭</span></div>
+        <div class="corps">
+          <div class="banniere">Poule Position</div>
+          <div class="soustitre">Escrime</div>
+          <article class="manif">
+            <div class="ligne">
+              <svg class="logo logo-seul nouveau" width="48" height="56"><use href="#ecusson"/></svg>
+              <div><h3>Grand Week-end du SPUC</h3><div class="org">11 et 12 nov. · Pessac</div></div>
+            </div>
+            <div class="comp"><b>Championnats de Nouvelle-Aquitaine · Sabre</b><div class="epr"><span>M13 Dames</span><span>M13 Hommes</span><span>M15 Dames</span></div></div>
+            <div class="comp"><b>Challenge Lambart · Épée</b><div class="epr"><span>Senior Hommes</span></div></div>
+          </article>
+        </div>
+      </div>
+      <div class="tel" aria-label="Suivi en direct sur smartphone">
+        <div class="haut"><span class="pilule">👤</span><span class="pilule">☀ ☾ ▭</span></div>
+        <div class="corps">
+          <div class="direct-tete">
+            <svg class="logo logo-seul nouveau" width="40" height="47"><use href="#ecusson"/></svg>
+            <div><h3>Sabre M13 Dames</h3><small>Grand Week-end du SPUC</small></div>
+          </div>
+          <div class="onglets-tel"><span class="actif">Poules</span><span>Tableau</span><span>Classement</span><span>Mes tireurs</span></div>
+          <div class="poule-tel"><b>Poule 1 · Piste 1</b><div><span>MARTIN Léa</span><span>2 V · +4</span></div><div><span>DUBOIS Chloé</span><span>2 V · +3</span></div><div><span>LEROY Alice</span><span>1 V · −1</span></div></div>
+          <div class="poule-tel"><b>Poule 2 · Piste 2</b><div><span>BERNARD Inès</span><span>1 V · +2</span></div><div><span>RICHARD Zoé</span><span>1 V · +1</span></div></div>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <figure class="planche">
+    <figcaption><b>Planche 56 · Écran géant : le logo en haut à gauche</b>
+      Sur toutes les vues (accueil, appel, poules, tableau, classement, podium), le logo se place en haut à gauche, devant
+      le nom de l'épreuve, à la hauteur des deux lignes du titre : la place utile ne change pas. Sans logo, l'en-tête reste
+      celui d'aujourd'hui.</figcaption>
+    <div class="defile">
+      <div class="ecran" aria-label="Écran géant, vue des poules">
+        <div class="entete-ecran">
+          <svg class="logo logo-seul nouveau" width="62" height="72"><use href="#ecusson"/></svg>
+          <div><div class="ctx">Grand Week-end du SPUC · Gymnase Bellegrave</div><h3>Sabre M13 Dames</h3></div>
+          <span class="etat">Poules 1 et 2 sur 4</span><span class="heure">14:32</span>
+        </div>
+        <div class="grille">
+          <div class="poule"><b>Poule 1 · Piste 1</b><div><span>1 · MARTIN Léa</span><span>2 V · +4</span></div><div><span>2 · DUBOIS Chloé</span><span>2 V · +3</span></div><div><span>3 · LEROY Alice</span><span>1 V · −1</span></div><div><span>4 · ROUX Romane</span><span>1 V · −4</span></div></div>
+          <div class="poule"><b>Poule 2 · Piste 2</b><div><span>1 · BERNARD Inès</span><span>1 V · +2</span></div><div><span>2 · RICHARD Zoé</span><span>1 V · +1</span></div><div><span>3 · MOREAU Lina</span><span>1 V · +1</span></div><div><span>4 · DURAND Emma</span><span>1 V · +1</span></div></div>
+        </div>
+        <div class="bas"><span>Page 2 sur 6 · suivante : poules 3 et 4</span><span>Mis à jour à 14:32</span></div>
+      </div>
+    </div>
+  </figure>
+</main>
+
+<script>
+  const page = document.getElementById('page');
+  const avec = document.getElementById('avec');
+  const sans = document.getElementById('sans');
+  function choisir(logo) {
+    page.classList.toggle('sans-logo', !logo);
+    avec.setAttribute('aria-pressed', String(logo));
+    sans.setAttribute('aria-pressed', String(!logo));
+    document.querySelectorAll('.sans-seul').forEach((el) => { el.hidden = logo; });
+  }
+  avec.addEventListener('click', () => choisir(true));
+  sans.addEventListener('click', () => choisir(false));
+</script>
