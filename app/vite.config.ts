@@ -34,7 +34,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2,png,ico}'],
         // US-072 : pdf.js (aperçu des feuilles de route, chargé à la demande) n'est pas précaché : il alourdirait l'installation.
-        globIgnores: ['**/assets/pdf-*.js'],
+        // US-179 : OpenCV (lecture d'une feuille de poule photographiée, à la demande) non plus.
+        globIgnores: ['**/assets/pdf-*.js', '**/assets/opencv-*.js'],
         navigateFallback: 'index.html',
       },
     }),

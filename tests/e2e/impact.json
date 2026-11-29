@@ -372,7 +372,13 @@
   ],
   "app/src/lib/acces-qr.ts": ["acces-qr", "smartphone-arbitre"],
   "app/src/lib/saisie-smartphone.ts": ["smartphone-arbitre", "matchs-piste", "saisie-suspendue"],
-  "app/src/composants/MatchsPiste.svelte": ["matchs-piste", "saisie-match", "correction-score", "saisie-suspendue"],
+  "app/src/composants/MatchsPiste.svelte": [
+    "matchs-piste",
+    "saisie-match",
+    "correction-score",
+    "saisie-suspendue",
+    "lecture-feuille"
+  ],
   "app/src/composants/AppareilsConnectes.svelte": ["appareils-connectes"],
   "app/src/composants/QuiEtesVous.svelte": ["acces-tireur"],
   "app/src/composants/MesMatchs.svelte": ["acces-tireur", "mes-matchs-tireur"],
@@ -396,7 +402,8 @@
     "saisie-match",
     "acces-tireur",
     "mes-matchs-tireur",
-    "equipes"
+    "equipes",
+    "lecture-feuille"
   ],
   "app/src/composants/AccesArbitre.svelte": ["smartphone-arbitre"],
   "app/src/composants/EnteteSaisie.svelte": ["smartphone-arbitre"],
@@ -602,5 +609,8 @@
   "app/src/lib/alerte-arbitrage.ts": ["mode-arbitrage"],
   "app/src/lib/ecran-telephone.ts": ["mode-arbitrage"],
   "paquets/domaine/src/arbitrage.ts": ["mode-arbitrage", "equipes"],
-  "paquets/domaine/src/temps.ts": ["formule", "mode-arbitrage"]
+  "paquets/domaine/src/temps.ts": ["formule", "mode-arbitrage"],
+  "app/src/composants/LectureFeuille.svelte": ["lecture-feuille"],
+  "app/src/lib/lecture-feuille/lecture.ts": ["lecture-feuille"],
+  "paquets/domaine/src/lecture-feuille.ts": ["lecture-feuille"]
 }
