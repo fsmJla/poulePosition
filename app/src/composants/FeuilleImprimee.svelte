@@ -109,13 +109,15 @@
     position: relative;
   }
 
-  /* US-183 : le liseré de la couleur de l'épreuve, sur toute la hauteur (visible sur la tranche d'une pile). */
+  /* US-183 : le liseré de la couleur de l'épreuve, sur toute la hauteur. US-184 : à 6 mm du bord, hors de la marge que
+     les imprimantes n'impriment pas (il y était presque entièrement coupé). */
   .lisere {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
+    top: 6mm;
+    bottom: 6mm;
+    left: 6mm;
     width: 5mm;
+    border-radius: 1mm;
     background: var(--couleur-epreuve);
     print-color-adjust: exact;
   }
@@ -225,9 +227,20 @@
   }
 
   @media print {
+    /* US-184 : un rien sous la hauteur de la page, pour qu'un arrondi du navigateur n'ajoute pas une page vide (imprimée
+       avec le fond sombre de l'application). */
     .feuille {
+      height: 296mm;
       box-shadow: none;
       break-after: page;
+    }
+
+    .feuille.paysage {
+      height: 209mm;
+    }
+
+    .feuille.paysage.a3 {
+      height: 296mm;
     }
 
     .feuille:last-child {

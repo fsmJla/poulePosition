@@ -5,7 +5,9 @@ import { expect, test } from '@playwright/test';
 import { seConnecter } from './compte';
 import { importerEpreuve, poulesJouees } from './tableau-outils';
 
-test('US-183 CA-1 à CA-4 : la couleur de l’épreuve sur ses impressions et dans l’onglet', async ({ page }) => {
+test('US-183 CA-1 à CA-4 et US-184 : la couleur de l’épreuve sur ses impressions et dans l’onglet', async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {
     window.print = () => {};
@@ -34,6 +36,19 @@ test('US-183 CA-1 à CA-4 : la couleur de l’épreuve sur ses impressions et da
   await expect(pastilles.first()).toHaveCSS('background-color', 'rgb(21, 101, 192)');
   await expect(feuille.locator('.lisere')).toHaveCSS('background-color', 'rgb(21, 101, 192)');
   await page.screenshot({ path: 'test-results/code-couleur-impression.png', fullPage: true });
+  // US-184 : à l'impression, le liseré est hors de la marge non imprimable (6 mm du bord) et la feuille reste sous la
+  // hauteur de la page (pas de page vide en plus).
+  await page.emulateMedia({ media: 'print' });
+  const [boiteFeuille, boiteLisere] = await Promise.all([
+    feuille.boundingBox(),
+    feuille.locator('.lisere').boundingBox(),
+  ]);
+  const mm = 96 / 25.4;
+  expect(boiteLisere!.x - boiteFeuille!.x).toBeGreaterThanOrEqual(5.9 * mm);
+  expect(boiteFeuille!.height).toBeLessThan(297 * mm - 1);
+  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)).toHaveLength(1);
+  await page.emulateMedia({ media: 'screen' });
 
   // Pas sur les pages publiques : la page en direct garde le titre et l'icône habituels.
   await page.goto(`/direct/${adresse.split('/').at(-1)}`);
