@@ -16,6 +16,7 @@
     "@poule-position/protocole": "*",
     "@techstark/opencv-js": "4.10.0-release.1",
     "dexie": "^4.4.7",
+    "jsqr": "1.4.0",
     "pdfjs-dist": "^6.5.438",
     "qrcode-generator": "2.0.4"
   },

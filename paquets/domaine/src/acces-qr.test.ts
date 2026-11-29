@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { accesQrOuvert, lienQr, MOTIF_JETON_QR, verifierDonneesJetonQr } from './acces-qr';
+import {
+  accesQrOuvert,
+  lienQr,
+  lienQrFeuille,
+  lireLienFeuille,
+  MOTIF_JETON_QR,
+  verifierDonneesJetonQr,
+} from './acces-qr';
 import { accesDe, projeter, verifierEvenement, type Evenement, type Proposition } from './journal';
 
 const enTete = (seq: number) => ({
@@ -77,5 +84,23 @@ describe('accès par QR code (US-096)', () => {
     expect(MOTIF_JETON_QR.test('Q3f9abcdefghijklmnopqr')).toBe(true);
     expect(MOTIF_JETON_QR.test('court')).toBe(false);
     expect(verifierDonneesJetonQr({ role: 'tireur', empreinte: E1 })).toBeNull();
+  });
+});
+
+describe('US-180 : le QR de la feuille de poule', () => {
+  const lien = lienQr('https://exemple.fr', 'ep-1', 'a'.repeat(22));
+
+  it('CA-2 : le QR d’une feuille porte le numéro de la poule, relu avec l’épreuve', () => {
+    expect(lireLienFeuille(lienQrFeuille(lien, 3), 'ep-1')).toEqual({ memeEpreuve: true, poule: 3 });
+  });
+
+  it('CA-2 : une feuille d’une autre épreuve, ou imprimée sans numéro de poule', () => {
+    expect(lireLienFeuille(lienQrFeuille(lien, 2), 'ep-2')).toEqual({ memeEpreuve: false, poule: 2 });
+    expect(lireLienFeuille(lien, 'ep-1')).toEqual({ memeEpreuve: true, poule: null });
+    expect(lireLienFeuille(`${lien}&p=x`, 'ep-1')).toEqual({ memeEpreuve: true, poule: null });
+  });
+
+  it('CA-2 : un QR qui n’est pas un lien de saisie', () => {
+    expect(lireLienFeuille('https://ailleurs.fr/', 'ep-1')).toBeNull();
   });
 });

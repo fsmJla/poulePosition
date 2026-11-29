@@ -209,6 +209,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-177](US-177-feuille-poule-signature.md) | Feuille de poule à remplir : la grille et une colonne « Signature » (P2) | E7 | En revue | US-122 |
 | [US-178](US-178-entete-feuilles-imprimees.md) | Imprimer l'en-tête des feuilles comme dans l'aperçu (correction, P1) | E7 | En revue | US-120, US-129 |
 | [US-179](US-179-lire-feuille-poule-photo.md) | Lire une feuille de poule photographiée sur le téléphone de l'arbitre (P2) | E5 | En revue | US-098, US-099, US-177 |
+| [US-180](US-180-photo-feuille-poule-fiable.md) | Photo de feuille de poule : poule lue sur le QR, photo gardée pendant une coupure, photo avant le choix de la piste (bug, P1) | E5 | En revue | US-179 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.
 

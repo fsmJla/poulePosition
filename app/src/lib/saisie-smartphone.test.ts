@@ -10,6 +10,7 @@ import {
 import type { VueSaisie } from '@poule-position/domaine';
 import type { SocketMinimale } from './connexion';
 import {
+  ABSENCE_MAX_MS,
   creerSaisieSmartphone,
   ecrireMemoire,
   jetonDuFragment,
@@ -253,6 +254,39 @@ describe('saisie suspendue (US-102)', () => {
     FausseSocket.creees[0]!.recevoir(messageBienvenue('e1'), messageTable(true));
     fenetre.dispatchEvent(new Event('offline'));
     expect(saisie.etat()).toMatchObject({ connexion: 'injoignable', table: false });
+    saisie.arreter();
+  });
+
+  it('US-180 CA-1 : au retour de l’appareil photo, une longue absence refait la connexion aussitôt', async () => {
+    const page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    const saisie = creerSaisieSmartphone({
+      urlServeur: 'wss://serveur.test',
+      epreuveId: 'e1',
+      memoire: memoireVide(),
+      garder: () => {},
+      creerSocket: (url) => new FausseSocket(url),
+      cible: new EventTarget(),
+      page,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    FausseSocket.creees[0]!.recevoir(messageBienvenue('e1'), messageTable(true));
+    const changer = (visibilite: string) => {
+      page.visibilityState = visibilite;
+      page.dispatchEvent(new Event('visibilitychange'));
+    };
+    // Courte absence, connexion ouverte : rien ne change.
+    changer('hidden');
+    await vi.advanceTimersByTimeAsync(2_000);
+    changer('visible');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(FausseSocket.creees).toHaveLength(1);
+    // Longue absence : nouvelle connexion sans attendre.
+    changer('hidden');
+    await vi.advanceTimersByTimeAsync(ABSENCE_MAX_MS + 1);
+    changer('visible');
+    expect(saisie.etat().connexion).toBe('injoignable');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(FausseSocket.creees).toHaveLength(2);
     saisie.arreter();
   });
 });
