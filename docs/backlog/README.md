@@ -211,6 +211,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-179](US-179-lire-feuille-poule-photo.md) | Lire une feuille de poule photographiée sur le téléphone de l'arbitre (P2) | E5 | En revue | US-098, US-099, US-177 |
 | [US-180](US-180-photo-feuille-poule-fiable.md) | Photo de feuille de poule : poule lue sur le QR, photo gardée pendant une coupure, photo avant le choix de la piste (bug, P1) | E5 | En revue | US-179 |
 | [US-181](US-181-poule-lue-sur-le-titre.md) | Photo de feuille de poule : poule lue dans le titre imprimé (bug, P1) | E5 | En revue | US-180 |
+| [US-182](US-182-affichage-impressions.md) | Poules par piste sans déborder sur le pied de page ; un seul cadre de focus sur les champs de recherche (bug, P1) | E7 | En revue | US-124 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.
 

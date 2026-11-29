@@ -135,7 +135,10 @@ test('US-123 CA-1 à CA-3 : les feuilles de poule avec résultats, provisoires o
   await page.screenshot({ path: 'test-results/impression-poules-resultats.png', fullPage: true });
 });
 
-test('US-124 CA-1 : les poules par piste, une page pour 4 poules, sans réseau', async ({ page, context }) => {
+test('US-124 CA-1 et US-182 CA-1 : les poules par piste, une page pour 4 poules, sans déborder, sans réseau', async ({
+  page,
+  context,
+}) => {
   test.setTimeout(120_000);
   await compterImpressions(page);
   await seConnecter(page);
@@ -150,6 +153,10 @@ test('US-124 CA-1 : les poules par piste, une page pour 4 poules, sans réseau',
   for (const n of [1, 2, 3, 4]) {
     await expect(feuille.getByRole('region', { name: `Poule ${n} · Piste ${n}` }).getByRole('listitem')).toHaveCount(6);
   }
+  // US-182 CA-1 : les poules restent au-dessus du pied de page (elles débordaient dessus à six poules de 6).
+  const pied = await feuille.locator('footer').boundingBox();
+  const derniere = await feuille.getByRole('region', { name: 'Poule 4 · Piste 4' }).boundingBox();
+  expect(derniere!.y + derniere!.height).toBeLessThanOrEqual(pied!.y);
   await page.screenshot({ path: 'test-results/impression-poules-pistes.png', fullPage: true });
   await context.setOffline(false);
 });

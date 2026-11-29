@@ -200,3 +200,44 @@ export function pagesTableau(structure: StructureTableau, format: 'a4' | 'a3'): 
   );
   return [...pages, { colonnes: fin, troisieme: structure.troisieme }];
 }
+
+/** US-182 : les mesures (en mm) d'une page de poules par piste, pour la découper sans déborder. */
+export interface MesuresPoules {
+  /** Hauteur disponible pour les poules sur la première page (sous le sous-titre), puis sur les suivantes. */
+  premiere: number;
+  suivantes: number;
+  /** Hauteur d'un cadre de poule sans ses tireurs (bandeau, marges), puis par tireur. */
+  cadre: number;
+  parTireur: number;
+  /** Écart entre deux rangées de poules. */
+  ecart: number;
+}
+
+/**
+ * US-182 : les poules par piste, deux par rangée, réparties en pages selon leur hauteur (une rangée prend la hauteur de
+ * sa plus grande poule) ; une rangée n'est jamais coupée.
+ */
+export function pagesDePoules<T extends { tireurIds: readonly unknown[] }>(
+  poules: readonly T[],
+  { premiere, suivantes, cadre, parTireur, ecart }: MesuresPoules,
+): T[][] {
+  const pages: T[][] = [];
+  let page: T[] = [];
+  let hauteur = 0;
+  let disponible = premiere;
+  for (let i = 0; i < poules.length; i += 2) {
+    const rangee = poules.slice(i, i + 2);
+    const haute = cadre + parTireur * Math.max(...rangee.map((p) => p.tireurIds.length));
+    const besoin = (page.length > 0 ? ecart : 0) + haute;
+    if (page.length > 0 && hauteur + besoin > disponible) {
+      pages.push(page);
+      page = [];
+      hauteur = 0;
+      disponible = suivantes;
+    }
+    page.push(...rangee);
+    hauteur += page.length > rangee.length ? besoin : haute;
+  }
+  pages.push(page);
+  return pages;
+}
