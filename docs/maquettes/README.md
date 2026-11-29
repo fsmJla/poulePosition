@@ -438,6 +438,23 @@ une capture `.png` par planche, 390 × 844. Inspiration fonctionnelle et visuell
 | 50 | Équipes : alternance et ordre | [`arbitrage/50-equipes-alternance.png`](arbitrage/50-equipes-alternance.png) | Équipe qui prend 1 à 3 (choix ou tirage au sort), ordre des tireurs (monter, descendre), « Commencer la rencontre » (US-167) |
 | 51 | Équipes : relais | [`arbitrage/51-equipes-relais.png`](arbitrage/51-equipes-relais.png) | « Relais 4 / 9 », « jusqu'à 20 », numéro et nom du tireur de chaque équipe, score cumulé, « Relais » (liste des 9 relais) (US-167) |
 
+US-170 (2026-11-29) : la planche 50 se lit en étapes : tirage au sort (ou équipe gagnante désignée), à deux le choix
+ABAB / ABBA de l'équipe gagnante, puis les lettres (A, B / C, D) ou numéros de chaque tireur.
+
+## Maquette « Club organisateur et logo » (validée le 2026-11-29)
+
+Page de planches (`club-organisateur/ClubOrganisateur.html`, canevas : https://claude.ai/artifact/CRZd7EcsH42L5dhJktuzdr),
+avec un bouton « Avec logo / Sans logo ». Le nom du club n'est affiché nulle part : seul le logo apparaît (décision de
+l'utilisateur) ; sans logo, chaque écran reste celui d'avant.
+
+| N° | Planche | Contenu |
+|---|---|---|
+| 52 | Modifier la manifestation | Champ « Club organisateur » avec la liste des clubs connus et leur nombre de tireurs ; même champ pour une compétition seule (US-172) |
+| 53 | Page de la manifestation | Logo devant le nom ; onglet « Affiche, feuille de route et logo » avec la carte « Logo du club » sur damier (US-173) |
+| 54 | Impressions | Logo à gauche de l'en-tête du gabarit commun, 14 mm de haut (US-174) |
+| 55 | Pages publiques | Logo devant le nom de la manifestation sur l'accueil public, et dans l'en-tête du suivi en direct (US-175) |
+| 56 | Écran géant | Logo en haut à gauche, devant le nom de l'épreuve, sur toutes les vues (US-176) |
+
 ## Règle pour les nouvelles US
 
 Une US qui crée ou modifie un écran :
