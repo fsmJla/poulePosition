@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F13 (exigences §3)
 - **Priorité :** P3
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-173, US-031
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-175-logo-pages-publiques`
 
 ## Récit
 
@@ -58,3 +58,4 @@ lisible.
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée ; maquette validée. |
+| 2026-11-29 | Implémentée (logo propre de la manifestation ou de la compétition seule sur l'accueil public, `nomLogoPublic` pour le suivi en direct) ; en revue. |

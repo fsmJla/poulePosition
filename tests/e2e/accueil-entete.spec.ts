@@ -121,3 +121,51 @@ test('US-171 CA-1 et CA-2 : la pastille « Se connecter » sur toutes les pages 
   await expect(page).toHaveURL(/\/connexion$/);
   await expect(page.getByRole('link', { name: 'Se connecter' })).toHaveCount(0);
 });
+
+const NOM_LOGO = `${'b'.repeat(64)}.png`;
+const PNG_LOGO = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+/** US-175 : la même page publique, avec le logo du club organisateur joint à la manifestation. */
+const AVEC_LOGO = {
+  ...PUBLIC,
+  fichiers: [
+    ...PUBLIC.fichiers,
+    {
+      proprietaire: 'manifestation',
+      proprietaireId: 'm1',
+      sorte: 'logo',
+      nom: NOM_LOGO,
+      type: 'png',
+      taille: 70,
+      ajouteLe: 1,
+    },
+  ],
+};
+
+test('US-175 CA-1 et CA-2 : le logo du club devant le nom de la manifestation, et dans l’en-tête du suivi en direct', async ({
+  page,
+}) => {
+  await page.route('**/public', (route) => route.fulfill({ json: AVEC_LOGO }));
+  await page.route('**/public/epreuves/e1', (route) =>
+    route.fulfill({ json: { ok: true, epreuve: PUBLIC.epreuves[0] } }),
+  );
+  await page.route(`**/fichiers/${NOM_LOGO}`, (route) => route.fulfill({ body: PNG_LOGO, contentType: 'image/png' }));
+  await page.goto('/');
+  const manifestation = page.getByRole('article', { name: 'Grand Week-end du SPUC' });
+  await expect(manifestation.locator('header img.logo-club')).toBeVisible({ timeout: 20_000 });
+  // Le logo est devant le nom.
+  const logo = (await manifestation.locator('header img.logo-club').boundingBox())!;
+  const nom = (await manifestation.getByRole('heading', { name: 'Grand Week-end du SPUC' }).boundingBox())!;
+  expect(logo.x + logo.width).toBeLessThanOrEqual(nom.x);
+  // CA-2 : le suivi en direct de l'épreuve reprend le logo de sa manifestation.
+  await page.goto('/direct/e1');
+  await expect(page.getByRole('heading', { level: 2, name: 'M13 Dames' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.titre-epreuve img.logo-club')).toBeVisible();
+});
+
+test('US-175 CA-3 : sans logo, les pages publiques restent celles d’avant', async ({ page }) => {
+  await accueilSimule(page);
+  await expect(page.locator('img.logo-club')).toHaveCount(0);
+});

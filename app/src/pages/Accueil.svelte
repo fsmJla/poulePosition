@@ -100,6 +100,21 @@
   {/if}
 {/snippet}
 
+<!-- US-175 CA-1 : le logo du club organisateur devant le nom (le sien : manifestation ou compétition seule). -->
+{#snippet logo(proprietaire: ProprietaireFichier, id: string)}
+  {@const propre = documentsDe(proprietaire, id).logo}
+  {@const adresse = propre ? client.adresseFichier(propre.nom) : null}
+  {#if adresse}
+    <img
+      class="logo-club"
+      src={adresse}
+      alt={textes.fichiers.logo}
+      loading="lazy"
+      onerror={(evenement) => ((evenement.currentTarget as HTMLImageElement).hidden = true)}
+    />
+  {/if}
+{/snippet}
+
 <!-- CA-7 à CA-9 : la compétition en intertitre, ses épreuves en lignes courtes ; `lieuParent` est celui de la manifestation. -->
 {#snippet competition(noeud: CompetitionPublique, lieuParent: string | null, couleur: number)}
   {@const courts = nomsCourts(noeud.epreuves, te.sexes)}
@@ -110,6 +125,7 @@
   <section class="competition" aria-label={noeud.competition.nom} style="--couleur: var(--plan-{couleur})">
     <div class="intertitre">
       <span class="carre" aria-hidden="true"></span>
+      {@render logo('competition', noeud.competition.id)}
       <h4>
         {noeud.competition.nom}{#if arme}<span class="arme">{` · ${te.armes[arme]}`}</span>{/if}
       </h4>
@@ -176,6 +192,7 @@
         <article class="manifestation" aria-label={manifestation.nom}>
           <!-- CA-6 : le nom et la ville sur la même ligne, puis les dates en toutes lettres et l'adresse, une seule fois. -->
           <header>
+            {@render logo('manifestation', manifestation.id)}
             <div class="identite">
               <div class="titre">
                 <h3>{manifestation.nom}</h3>
@@ -361,6 +378,18 @@
   .arme {
     color: var(--texte-discret);
     font-weight: 400;
+  }
+
+  .logo-club {
+    flex: none;
+    width: auto;
+    max-width: 8rem;
+    height: 3.5rem;
+    object-fit: contain;
+  }
+
+  .intertitre .logo-club {
+    height: 2.25rem;
   }
 
   .documents {
