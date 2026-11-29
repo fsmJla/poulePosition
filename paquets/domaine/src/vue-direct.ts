@@ -106,10 +106,11 @@ export interface AccueilDirect {
   affiche: string | null;
 }
 
-/** US-160 : ce que le pilote ajoute à la vue, hors du journal (compétition, affiche). */
+/** US-160 : ce que le pilote ajoute à la vue, hors du journal (compétition, affiche ; US-176 : logo). */
 export interface ComplementDirect {
   competition?: string | null;
   affiche?: string | null;
+  logo?: string | null;
 }
 
 export interface VueDirect {
@@ -141,6 +142,8 @@ export interface VueDirect {
   finAnticipee?: true;
   /** US-160 : le mode Accueil de l'écran géant ; absent d'une vue publiée avant cette US. */
   accueil?: AccueilDirect;
+  /** US-176 : le nom du fichier du logo du club organisateur (hérité) ; absent sans logo. */
+  logo?: string;
 }
 
 /** CA-2 : « MARTIN Léa », ou « Léa M. » quand le public ne voit que l'initiale du nom. */
@@ -294,6 +297,7 @@ export function vueDirect(
       : null,
     scoresRecents: scoresRecents(evenements, new Map((tableau?.matchs ?? []).map(({ id, tour }) => [id, tour]))),
     ...(tableauDe(epreuve).finAnticipee && { finAnticipee: true as const }),
+    ...(complement.logo && { logo: complement.logo }),
     ...(equipes && {
       equipes: equipesDe(epreuve).map((e) => ({
         id: e.id,

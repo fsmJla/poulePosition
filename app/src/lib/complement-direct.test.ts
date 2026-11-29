@@ -21,6 +21,7 @@ describe('complément de la vue en direct (US-160 CA-3)', () => {
     expect(await complementDirect(epreuve, sources(tous))).toEqual({
       competition: 'Championnats',
       affiche: `${'a'.repeat(64)}.png`,
+      logo: null,
     });
     expect((await complementDirect(epreuve, sources(tous.slice(0, 2)))).affiche).toBe(`${'b'.repeat(64)}.png`);
     expect((await complementDirect(epreuve, sources(tous.slice(0, 1)))).affiche).toBe(`${'c'.repeat(64)}.png`);
@@ -28,6 +29,13 @@ describe('complément de la vue en direct (US-160 CA-3)', () => {
 
   it('sans copie des compétitions ni fichier : rien', async () => {
     const vide = { competitions: async () => null, fichiers: async () => [] };
-    expect(await complementDirect(epreuve, vide)).toEqual({ competition: null, affiche: null });
+    expect(await complementDirect(epreuve, vide)).toEqual({ competition: null, affiche: null, logo: null });
+  });
+});
+
+describe('logo de la vue en direct (US-176 CA-1)', () => {
+  it('le logo de la manifestation, hérité comme l’affiche', async () => {
+    const logo = { ...fichier('manifestation', 'm1', 'd'), sorte: 'logo' } as FichierJoint;
+    expect((await complementDirect(epreuve, sources([logo]))).logo).toBe(`${'d'.repeat(64)}.png`);
   });
 });

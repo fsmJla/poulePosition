@@ -89,6 +89,14 @@ describe('vue en direct dans le protocole (US-132)', () => {
     expect(complete.finAnticipee).toBeUndefined();
   });
 
+  it('US-176 CA-1 : `logo` facultatif, le nom d’un fichier joint ; absent sans logo', () => {
+    const avecLogo: VueDirect = { ...complete, logo: `${'e'.repeat(64)}.png` };
+    expect(analyserVueDirect(JSON.parse(JSON.stringify(avecLogo)))).toEqual(avecLogo);
+    expect(analyserVueDirect({ ...complete, logo: 'logo.png' })).toBeNull();
+    expect(analyserVueDirect({ ...complete, logo: null })).toBeNull();
+    expect(complete.logo).toBeUndefined();
+  });
+
   it('refuse une vue mal formée ou porteuse d’un champ en trop', () => {
     expect(analyserVueDirect(null)).toBeNull();
     expect(analyserVueDirect({ ...complete, licence: 'x' })).toBeNull();
