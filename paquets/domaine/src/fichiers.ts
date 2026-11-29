@@ -18,8 +18,8 @@ export const COTE_MAX_AFFICHE = 1600;
 export const TYPES_FICHIER = ['pdf', 'png', 'jpeg', 'webp'] as const;
 export type TypeFichier = (typeof TYPES_FICHIER)[number];
 
-export const SORTES_FICHIER = ['affiche', 'feuilleDeRoute'] as const;
-/** Une affiche est une image, une feuille de route est un PDF. */
+export const SORTES_FICHIER = ['affiche', 'feuilleDeRoute', 'logo'] as const;
+/** Une affiche et un logo (US-173) sont des images, une feuille de route est un PDF. */
 export type SorteFichier = (typeof SORTES_FICHIER)[number];
 
 export const PROPRIETAIRES_FICHIER = ['manifestation', 'competition', 'epreuve'] as const;
@@ -38,7 +38,11 @@ const EXTENSION: Record<TypeFichier, string> = { pdf: 'pdf', png: 'png', jpeg: '
 export const TYPES_PAR_SORTE: Record<SorteFichier, readonly TypeFichier[]> = {
   affiche: ['png', 'jpeg', 'webp'],
   feuilleDeRoute: ['pdf'],
+  logo: ['png', 'jpeg', 'webp'],
 };
+
+/** US-173 CA-1 : un logo est réduit à 512 px au plus sur son côté le plus long. */
+export const COTE_MAX_LOGO = 512;
 
 /** Type d'un fichier d'après l'extension de son nom d'empreinte, ou null si le nom n'en est pas un. */
 export function typeDeNom(nom: string): TypeFichier | null {
@@ -155,7 +159,7 @@ export function controlerFichier(sorte: SorteFichier, octets: Uint8Array): Resul
   const type = typeReel(octets);
   if (!type) return { ok: false, raison: 'TYPE_REFUSE' };
   if (!TYPES_PAR_SORTE[sorte].includes(type)) return { ok: false, raison: 'TYPE_INCOMPATIBLE' };
-  if (sorte === 'affiche') {
+  if (sorte !== 'feuilleDeRoute') {
     if (estAnimee(octets)) return { ok: false, raison: 'IMAGE_ANIMEE' };
     const taille = dimensionsImage(octets);
     if (taille && taille.largeur * taille.hauteur > PIXELS_MAX) return { ok: false, raison: 'IMAGE_TROP_GRANDE' };

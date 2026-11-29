@@ -985,7 +985,7 @@ Le serveur les garde dans le DO `Club`, en morceaux de 1 Mo. Même CORS qu'au §
 | `DELETE /fichiers/<élément>/<id>/<sorte>` | — | `200 {"ok":true}` ; `404 FICHIER_INCONNU` s'il n'y en a pas |
 | `GET /fichiers/<nom>` | — | `200` : le contenu, **sans session** ; `404` si le nom n'est plus gardé |
 
-`<élément>` : `manifestation`, `competition` ou `epreuve`. `<sorte>` : `affiche` ou `feuilleDeRoute`. `<id>` : l'identifiant de l'élément
+`<élément>` : `manifestation`, `competition` ou `epreuve`. `<sorte>` : `affiche`, `feuilleDeRoute` ou `logo` (US-173 : image du club organisateur, contrôlée comme une affiche, réduite par l’application à 512 px). `<id>` : l'identifiant de l'élément
 (même forme qu'au §1). L'envoi, le remplacement, le retrait et la liste demandent une session d'un compte au mot de passe
 définitif (`401` sans session, `403 ACCES_REFUSE` avec un mot de passe temporaire).
 

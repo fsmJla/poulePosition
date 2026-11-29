@@ -11,9 +11,13 @@ export interface DependancesReduction {
 
 const QUALITE_WEBP = 0.85;
 
-/** Dimensions après réduction : le côté le plus long ne dépasse pas `COTE_MAX_AFFICHE`, jamais d'agrandissement. */
-export function dimensionsReduites(largeur: number, hauteur: number): { largeur: number; hauteur: number } {
-  const rapport = Math.min(1, COTE_MAX_AFFICHE / Math.max(largeur, hauteur));
+/** Dimensions après réduction : le côté le plus long ne dépasse pas `cote`, jamais d'agrandissement. */
+export function dimensionsReduites(
+  largeur: number,
+  hauteur: number,
+  cote: number = COTE_MAX_AFFICHE,
+): { largeur: number; hauteur: number } {
+  const rapport = Math.min(1, cote / Math.max(largeur, hauteur));
   return { largeur: Math.max(1, Math.round(largeur * rapport)), hauteur: Math.max(1, Math.round(hauteur * rapport)) };
 }
 
@@ -28,10 +32,14 @@ const navigateur: DependancesReduction = {
   },
 };
 
-/** Image réduite en WebP, ou null si le navigateur ne sait pas la décoder ou l'encoder. */
+/**
+ * Image réduite en WebP, ou null si le navigateur ne sait pas la décoder ou l'encoder. US-173 : un logo l'est à
+ * `COTE_MAX_LOGO` ; le WebP garde la transparence (le canevas part transparent).
+ */
 export async function reduireAffiche(
   image: Blob,
   dependances: DependancesReduction = navigateur,
+  cote: number = COTE_MAX_AFFICHE,
 ): Promise<Blob | null> {
   let decodee;
   try {
@@ -40,7 +48,7 @@ export async function reduireAffiche(
     return null;
   }
   try {
-    const { largeur, hauteur } = dimensionsReduites(decodee.width, decodee.height);
+    const { largeur, hauteur } = dimensionsReduites(decodee.width, decodee.height, cote);
     return await dependances.encoder(decodee, largeur, hauteur);
   } catch {
     return null;

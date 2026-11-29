@@ -40,8 +40,10 @@ const pdf = (taille = 2_000) => {
 };
 
 const documents = (page: Page) => page.getByRole('region', { name: 'Documents' });
-const sorte = (page: Page, nom: 'affiche' | 'feuilleDeRoute') => documents(page).locator(`[data-sorte="${nom}"]`);
-const champ = (page: Page, nom: 'affiche' | 'feuilleDeRoute') => sorte(page, nom).locator('input[type="file"]');
+const sorte = (page: Page, nom: 'affiche' | 'feuilleDeRoute' | 'logo') =>
+  documents(page).locator(`[data-sorte="${nom}"]`);
+const champ = (page: Page, nom: 'affiche' | 'feuilleDeRoute' | 'logo') =>
+  sorte(page, nom).locator('input[type="file"]');
 
 /** Crée au serveur une manifestation du 14 au 15 mars 2027 (US-056 : ses documents sont dans l'onglet « Affiche et feuille de route »). */
 async function creerManifestation(page: Page, nom: string) {
@@ -55,7 +57,7 @@ async function ouvrirLesDocuments(page: Page, nom: string) {
 }
 
 /** Envoie le fichier choisi et rend le fichier décrit par la réponse du serveur. */
-async function joindre(page: Page, nom: 'affiche' | 'feuilleDeRoute', fichier: ReturnType<typeof pngUnique>) {
+async function joindre(page: Page, nom: 'affiche' | 'feuilleDeRoute' | 'logo', fichier: ReturnType<typeof pngUnique>) {
   const envoi = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes(`/${nom}`));
   await champ(page, nom).setInputFiles(fichier);
   const reponse = await envoi;
@@ -187,4 +189,28 @@ test('US-030 CA-4 et CA-6 : une épreuve montre l’affiche de sa manifestation,
   await expect(sorte(page, 'affiche').getByText('Nécessite une connexion internet')).toBeVisible();
   await expect(champ(page, 'affiche')).toBeDisabled();
   await context.setOffline(false);
+});
+
+test('US-173 CA-1 et CA-2 : joindre le logo du club à une manifestation ; il se place devant son nom', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const manifestation = nomUnique();
+  await seConnecter(page);
+  await creerManifestation(page, manifestation);
+  await ouvrirLesDocuments(page, manifestation);
+  await expect(page.getByRole('tab', { name: 'Affiche, feuille de route et logo' })).toBeVisible();
+  await expect(sorte(page, 'logo').getByText('Aucun logo')).toBeVisible();
+  await expect(page.locator('img.logo-club')).toHaveCount(0);
+  // CA-1 : réduit en WebP (transparence gardée), envoyé, montré sur un damier.
+  const logo = await joindre(page, 'logo', pngUnique());
+  expect(logo.type).toBe('webp');
+  await expect(sorte(page, 'logo').getByRole('img', { name: 'Logo du club' })).toBeVisible({ timeout: 20_000 });
+  await expect(sorte(page, 'logo').locator('.vignette.damier')).toHaveCount(1);
+  // CA-2 : devant le nom de la manifestation, au rechargement.
+  await page.reload();
+  await expect(page.locator('header img.logo-club')).toBeVisible({ timeout: 20_000 });
+  // Retirer : plus de logo.
+  await sorte(page, 'logo').getByRole('button', { name: 'Retirer : Logo du club' }).click();
+  await expect(sorte(page, 'logo').getByText('Aucun logo')).toBeVisible({ timeout: 20_000 });
 });

@@ -393,12 +393,18 @@ describe('fichiersPropres (US-073 CA-4)', () => {
     expect(fichiersPropres([deManifestation, feuilleEpreuve], 'manifestation', 'm1')).toEqual({
       affiche: deManifestation,
       feuilleDeRoute: null,
+      logo: null,
     });
     expect(fichiersPropres([deManifestation, feuilleEpreuve], 'epreuve', 'e1')).toEqual({
       affiche: null,
       feuilleDeRoute: feuilleEpreuve,
+      logo: null,
     });
-    expect(fichiersPropres([deManifestation], 'competition', 'c1')).toEqual({ affiche: null, feuilleDeRoute: null });
+    expect(fichiersPropres([deManifestation], 'competition', 'c1')).toEqual({
+      affiche: null,
+      feuilleDeRoute: null,
+      logo: null,
+    });
   });
 });
 

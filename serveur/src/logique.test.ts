@@ -97,7 +97,7 @@ describe('analyserChemin', () => {
     });
     expect(analyserChemin(`/fichiers/${nom}`)).toEqual({ route: 'fichier-public', nom });
     expect(analyserChemin('/fichiers/club/x/affiche')).toBeNull();
-    expect(analyserChemin(`/fichiers/epreuve/${id}/logo`)).toBeNull();
+    expect(analyserChemin(`/fichiers/epreuve/${id}/programme`)).toBeNull();
     expect(analyserChemin('/fichiers/Pas Un Nom')).toBeNull();
     expect(analyserChemin(`/fichiers/../${nom}`)).toBeNull();
   });

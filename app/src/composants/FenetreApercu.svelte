@@ -18,7 +18,7 @@
   let { sorte, adresse, surFermeture, choix }: Proprietes = $props();
 
   const t = textes.fichiers.apercu;
-  const libelle = $derived(sorte === 'affiche' ? textes.fichiers.affiche : textes.fichiers.feuilleDeRoute);
+  const libelle = $derived(textes.fichiers[sorte]);
 
   let fenetre: HTMLDialogElement | undefined = $state();
   let ouverte = $state(false);

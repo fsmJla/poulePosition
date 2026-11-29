@@ -3,6 +3,8 @@
 // description des fichiers et le contenu de ceux qu'on a besoin d'afficher sont gardés dans IndexedDB pour rester
 // affichables et imprimables hors ligne (CA-6).
 import {
+  COTE_MAX_AFFICHE,
+  COTE_MAX_LOGO,
   controlerFichier,
   fichierHerite,
   type ProprietaireFichier,
@@ -47,7 +49,7 @@ export interface OptionsFichiers {
   enLigne?: () => boolean;
   maintenant?: () => number;
   /** Réduction de l'affiche (WebP, 1 600 px) ; remplaçable pour les tests. */
-  reduire?: (image: Blob) => Promise<Blob | null>;
+  reduire?: (image: Blob, cote: number) => Promise<Blob | null>;
   /** Un envoi de 5 Mo sur un réseau mobile est plus long qu'une requête ordinaire. */
   delai?: number;
 }
@@ -76,7 +78,7 @@ export function fichiersEffectifs<F extends Pick<FichierJoint, 'proprietaire' | 
           : null,
       ),
     );
-  return { affiche: de('affiche'), feuilleDeRoute: de('feuilleDeRoute') };
+  return { affiche: de('affiche'), feuilleDeRoute: de('feuilleDeRoute'), logo: de('logo') };
 }
 
 /** US-073 : les fichiers que porte un élément lui-même (sans héritage) : seule sa ligne montre le repère (CA-4). */
@@ -87,7 +89,7 @@ export function fichiersPropres<F extends Pick<FichierJoint, 'proprietaire' | 'p
 ): Record<SorteFichier, F | null> {
   const de = (sorte: SorteFichier) =>
     fichiers.find((f) => f.proprietaire === proprietaire && f.proprietaireId === id && f.sorte === sorte) ?? null;
-  return { affiche: de('affiche'), feuilleDeRoute: de('feuilleDeRoute') };
+  return { affiche: de('affiche'), feuilleDeRoute: de('feuilleDeRoute'), logo: de('logo') };
 }
 
 export function creerClientFichiers({
@@ -97,7 +99,7 @@ export function creerClientFichiers({
   envoyer = (...args) => fetch(...args),
   enLigne = () => navigator.onLine,
   maintenant = () => Date.now(),
-  reduire = (image) => reduireAffiche(image),
+  reduire = (image, cote) => reduireAffiche(image, undefined, cote),
   delai = DELAI_ENVOI,
 }: OptionsFichiers) {
   const base = new Base(nomBase);
@@ -192,8 +194,8 @@ export function creerClientFichiers({
       const controle = controlerFichier(sorte, new Uint8Array(await choisi.arrayBuffer()));
       if (!controle.ok) return { ok: false, erreur: 'REFUSE', raison: controle.raison };
       let contenu: Blob = choisi;
-      if (sorte === 'affiche') {
-        contenu = (await reduire(choisi)) ?? choisi;
+      if (sorte !== 'feuilleDeRoute') {
+        contenu = (await reduire(choisi, sorte === 'logo' ? COTE_MAX_LOGO : COTE_MAX_AFFICHE)) ?? choisi;
         const reduit = controlerFichier(sorte, new Uint8Array(await contenu.arrayBuffer()));
         if (!reduit.ok) return { ok: false, erreur: 'REFUSE', raison: reduit.raison };
       }

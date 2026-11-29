@@ -53,3 +53,22 @@ describe('reduireAffiche (US-030 CA-1)', () => {
     expect(close).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('réduction d’un logo (US-173 CA-1)', () => {
+  it('512 px au plus sur le côté le plus long', async () => {
+    expect(dimensionsReduites(2048, 1024, 512)).toEqual({ largeur: 512, hauteur: 256 });
+    const tailles: number[][] = [];
+    await reduireAffiche(
+      new Blob(['x']),
+      {
+        decoder: async () => ({ width: 1000, height: 1000 }),
+        encoder: async (_image, largeur, hauteur) => {
+          tailles.push([largeur, hauteur]);
+          return new Blob(['y']);
+        },
+      },
+      512,
+    );
+    expect(tailles).toEqual([[512, 512]]);
+  });
+});

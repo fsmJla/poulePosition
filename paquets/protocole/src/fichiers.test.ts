@@ -29,7 +29,7 @@ describe('analyserFichierJoint', () => {
     ['un champ en trop', { ...fichier, secret: 1 }],
     ['un champ manquant', { ...fichier, ajoutePar: undefined }],
     ['un propriétaire inconnu', { ...fichier, proprietaire: 'club' }],
-    ['une sorte inconnue', { ...fichier, sorte: 'logo' }],
+    ['une sorte inconnue', { ...fichier, sorte: 'programme' }],
     ['un type inconnu', { ...fichier, type: 'gif' }],
     ['un nom qui n’est pas une empreinte', { ...fichier, nom: '../secret.pdf' }],
     ['une taille non entière', { ...fichier, taille: 1.5 }],
