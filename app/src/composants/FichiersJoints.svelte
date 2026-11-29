@@ -18,15 +18,18 @@
     modifiable?: boolean;
     /** Vrai pour garder le contenu sur l'appareil, afin qu'il reste affichable et imprimable hors ligne (CA-6). */
     garder?: boolean;
+    /** US-173 : la carte « Logo du club » (manifestation, compétition seule). */
+    logo?: boolean;
   }
 
-  let { client, chaine, modifiable = true, garder = false }: Proprietes = $props();
+  let { client, chaine, modifiable = true, garder = false, logo = false }: Proprietes = $props();
 
   const t = textes.fichiers;
-  const SORTES: SorteFichier[] = ['affiche', 'feuilleDeRoute'];
+  const SORTES = $derived<SorteFichier[]>(logo ? ['affiche', 'feuilleDeRoute', 'logo'] : ['affiche', 'feuilleDeRoute']);
   const ACCEPTE: Record<SorteFichier, string> = {
     affiche: 'image/png,image/jpeg,image/webp',
     feuilleDeRoute: 'application/pdf',
+    logo: 'image/png,image/jpeg,image/webp',
   };
 
   let liste: FichierJoint[] | null = $state(null);
@@ -123,9 +126,11 @@
     else dire(sorte, erreurDe(resultat.erreur));
   }
 
-  const libelle = (sorte: SorteFichier) => (sorte === 'affiche' ? t.affiche : t.feuilleDeRoute);
-  const sans = (sorte: SorteFichier) => (sorte === 'affiche' ? t.aucuneAffiche : t.aucuneFeuille);
-  const joindre = (sorte: SorteFichier) => (sorte === 'affiche' ? t.joindreAffiche : t.joindreFeuille);
+  const libelle = (sorte: SorteFichier) => t[sorte];
+  const sans = (sorte: SorteFichier) =>
+    ({ affiche: t.aucuneAffiche, feuilleDeRoute: t.aucuneFeuille, logo: t.aucunLogo })[sorte];
+  const joindre = (sorte: SorteFichier) =>
+    ({ affiche: t.joindreAffiche, feuilleDeRoute: t.joindreFeuille, logo: t.joindreLogo })[sorte];
 </script>
 
 <section class="documents" aria-label={t.titre}>

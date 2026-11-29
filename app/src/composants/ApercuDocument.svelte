@@ -22,7 +22,7 @@
   let { sorte, nom, taille, adresse }: Proprietes = $props();
 
   const t = textes.fichiers.apercu;
-  const libelle = $derived(sorte === 'affiche' ? textes.fichiers.affiche : textes.fichiers.feuilleDeRoute);
+  const libelle = $derived(textes.fichiers[sorte]);
   type Etat = 'chargement' | 'pret' | 'illisible' | 'introuvable';
 
   let etat = $state<Etat>('chargement');
@@ -87,11 +87,18 @@
       <Icone nom="document" taille={32} />
       <span>{enLigne ? t.indisponible : t.horsLigne}</span>
     </div>
-  {:else if sorte === 'affiche'}
+  {:else if sorte !== 'feuilleDeRoute'}
     {#if etat === 'introuvable'}
       <div class="remplacement" role="status"><Icone nom="document" taille={32} /><span>{t.introuvable}</span></div>
     {:else}
-      <button type="button" class="vignette" bind:this={bouton} onclick={ouvrir} aria-label={t.agrandir(libelle)}>
+      <button
+        type="button"
+        class="vignette"
+        class:damier={sorte === 'logo'}
+        bind:this={bouton}
+        onclick={ouvrir}
+        aria-label={t.agrandir(libelle)}
+      >
         <img src={adresse} alt={libelle} onerror={() => (etat = 'introuvable')} />
       </button>
     {/if}
@@ -130,6 +137,11 @@
     background: var(--surface);
     cursor: zoom-in;
     overflow: hidden;
+  }
+
+  /* US-173 : un logo se montre sur un damier, qui laisse voir sa transparence. */
+  .vignette.damier {
+    background: repeating-conic-gradient(var(--surface-2) 0% 25%, var(--surface) 0% 50%) 0 0 / 16px 16px;
   }
 
   .vignette:focus-visible {

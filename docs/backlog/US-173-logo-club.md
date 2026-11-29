@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F2 (exigences §3)
 - **Priorité :** P3
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-030, US-172
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-173-logo-club`
 
 ## Récit
 
@@ -47,6 +47,7 @@ rester affichable et imprimable hors ligne.
 ## Hypothèses
 
 - Le logo est une nouvelle sorte de fichier joint (`logo`) ; le serveur l'accepte après son déploiement.
+- Aucune page ne gère encore les fichiers d'une compétition seule : sa carte « Logo » viendra avec elle ; l'héritage et l'affichage la prennent déjà en compte.
 
 ## Questions bloquantes
 
@@ -61,3 +62,4 @@ Domaine `fichiers.ts` (sorte `logo`, images), réduction sans fond, `FichiersJoi
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée ; maquette validée. |
+| 2026-11-29 | Implémentée (sorte `logo`, `COTE_MAX_LOGO`, carte « Logo du club » sur damier, `LogoClub` devant le nom de la manifestation) ; en revue. |

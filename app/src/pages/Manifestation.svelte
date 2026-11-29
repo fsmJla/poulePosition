@@ -25,6 +25,7 @@
   import FormulaireCompetition from '../composants/FormulaireCompetition.svelte';
   import FormulaireManifestation from '../composants/FormulaireManifestation.svelte';
   import Icone from '../composants/Icone.svelte';
+  import LogoClub from '../composants/LogoClub.svelte';
   import PlanLieu from '../composants/PlanLieu.svelte';
   import Lien from '../composants/Lien.svelte';
   import MenuActions, { type ActionMenu } from '../composants/MenuActions.svelte';
@@ -447,17 +448,26 @@
     {/if}
 
     <header class="bandeau">
-      <div class="identite">
-        <h1>
-          {manifestation.nom}{#if archivee}<span class="etiquette-archivee">{te.statuts.archivee}</span>{/if}
-        </h1>
-        <p class="infos">
-          <span class="info"
-            ><Icone nom="calendrier" taille={18} />{t.dates(manifestation.debut, manifestation.fin)}</span
-          >
-          {#if manifestation.lieu}<span class="info"><Icone nom="lieu" taille={18} />{manifestation.lieu}</span>{/if}
-        </p>
-        <PlanLieu lieu={manifestation.lieu} coordonnees={manifestationComplete?.coordonnees} />
+      <!-- US-173 CA-2 : le logo du club organisateur devant le nom. -->
+      <div class="marque-club">
+        <LogoClub
+          client={fichiers}
+          chaine={[{ proprietaire: 'manifestation', id: manifestationId }]}
+          club={manifestationComplete?.clubOrganisateur}
+          hauteur="64px"
+        />
+        <div class="identite">
+          <h1>
+            {manifestation.nom}{#if archivee}<span class="etiquette-archivee">{te.statuts.archivee}</span>{/if}
+          </h1>
+          <p class="infos">
+            <span class="info"
+              ><Icone nom="calendrier" taille={18} />{t.dates(manifestation.debut, manifestation.fin)}</span
+            >
+            {#if manifestation.lieu}<span class="info"><Icone nom="lieu" taille={18} />{manifestation.lieu}</span>{/if}
+          </p>
+          <PlanLieu lieu={manifestation.lieu} coordonnees={manifestationComplete?.coordonnees} />
+        </div>
       </div>
       <div class="actions">
         <button
@@ -533,7 +543,7 @@
           {imposerLocalement}
         />
       {:else}
-        <FichiersJoints client={fichiers} chaine={[{ proprietaire: 'manifestation', id: manifestationId }]} />
+        <FichiersJoints client={fichiers} chaine={[{ proprietaire: 'manifestation', id: manifestationId }]} logo />
       {/if}
     </div>
   {/if}
@@ -567,6 +577,13 @@
     gap: 1rem;
     align-items: flex-start;
     justify-content: space-between;
+  }
+
+  .marque-club {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    min-width: 0;
   }
 
   .identite {

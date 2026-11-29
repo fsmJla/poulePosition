@@ -2000,7 +2000,7 @@ export const textes = {
       donneesPersonnelles: 'Ce fichier contient les noms des tireurs : gardez-le pour vous (ADR-0014).',
     },
   },
-  /** US-056 : page d'une manifestation (onglets Compétitions, Plan, Affiche et feuille de route). */
+  /** US-056 : page d'une manifestation (onglets Compétitions, Plan, Affiche et feuille de route ; US-173 : et logo). */
   pageManifestation: {
     chargement: 'Chargement de la manifestation…',
     introuvable: 'Cette manifestation n’existe plus',
@@ -2038,7 +2038,7 @@ export const textes = {
     onglets: 'Vues de la manifestation',
     competitions: 'Compétitions',
     plan: 'Plan',
-    documents: 'Affiche et feuille de route',
+    documents: 'Affiche, feuille de route et logo',
     ecrans: 'Écrans',
     nouvelleCompetition: 'Nouvelle compétition',
     plusEpreuves: '+ Épreuves',
@@ -3124,6 +3124,10 @@ export const textes = {
     feuilleDeRoute: 'Feuille de route',
     aucuneAffiche: 'Aucune affiche',
     aucuneFeuille: 'Aucune feuille de route',
+    /** US-173 : logo du club organisateur. */
+    logo: 'Logo du club',
+    aucunLogo: 'Aucun logo',
+    joindreLogo: 'Joindre un logo',
     chargement: 'Chargement des documents…',
     joindreAffiche: 'Joindre une affiche',
     joindreFeuille: 'Joindre une feuille de route',
@@ -3163,6 +3167,7 @@ export const textes = {
     aide: {
       affiche: 'PNG, JPEG ou WebP, 5 Mo au plus',
       feuilleDeRoute: 'PDF, 5 Mo au plus',
+      logo: 'PNG, JPEG ou WebP, fond transparent conseillé. Il figure sur les impressions, les pages publiques et l’écran géant.',
     },
     erreurs: {
       HORS_LIGNE: 'Nécessite une connexion internet',

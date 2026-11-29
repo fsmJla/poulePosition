@@ -1,7 +1,9 @@
 // Fichiers joints (US-030) : type réel par les octets, contrôles, dimensions d'image et héritage.
 import { describe, expect, it } from 'vitest';
 import {
+  COTE_MAX_LOGO,
   controlerFichier,
+  SORTES_FICHIER,
   dimensionsImage,
   estAnimee,
   fichierHerite,
@@ -184,5 +186,15 @@ describe('fichierHerite (US-030 CA-4)', () => {
   it('renvoie null quand personne n’en a', () => {
     expect(fichierHerite([null, undefined, null])).toBeNull();
     expect(fichierHerite([])).toBeNull();
+  });
+});
+
+describe('logo du club (US-173 CA-1)', () => {
+  it('une image fixe, contrôlée comme une affiche ; un PDF ou une image animée est refusé', () => {
+    expect(SORTES_FICHIER).toContain('logo');
+    expect(controlerFichier('logo', png(10, 10))).toEqual({ ok: true, type: 'png' });
+    expect(controlerFichier('logo', PDF)).toEqual({ ok: false, raison: 'TYPE_INCOMPATIBLE' });
+    expect(controlerFichier('logo', png(10, 10, 'acTL'))).toEqual({ ok: false, raison: 'IMAGE_ANIMEE' });
+    expect(COTE_MAX_LOGO).toBe(512);
   });
 });
