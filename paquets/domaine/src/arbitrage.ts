@@ -22,10 +22,16 @@ export interface ReglesArbitrage {
 }
 
 /** US-167 : la préparation d'une rencontre : l'équipe (tireur 0 ou 1) qui prend les premiers numéros, et l'ordre des titulaires. */
+/** US-170 : à deux, l'ordre choisi par l'équipe gagnante du tirage ; l'autre reçoit le complément (CDDC ou CDCD). */
+export type SchemaRelais = 'ABAB' | 'ABBA';
+
 export interface EquipesArbitrage {
+  /** US-170 : l'équipe gagnante du tirage au sort : elle prend les numéros 1 à 3 (les lettres A et B à deux). */
   premiere: IndexTireur | null;
   /** Pour chaque équipe, les indices de ses titulaires dans l'ordre des numéros. */
   ordres: [number[], number[]];
+  /** US-170 CA-1 : à deux, l'ordre choisi par l'équipe gagnante ; null tant qu'il n'est pas choisi (et à trois). */
+  schema: SchemaRelais | null;
 }
 
 export type IndexTireur = 0 | 1;
@@ -127,7 +133,11 @@ export function nouvelArbitrage(regles: ReglesArbitrage): EtatArbitrage {
     relais: 0,
     historique: [],
     equipes: regles.relais
-      ? { premiere: null, ordres: [ordreInitial(regles.relais.taille), ordreInitial(regles.relais.taille)] }
+      ? {
+          premiere: null,
+          ordres: [ordreInitial(regles.relais.taille), ordreInitial(regles.relais.taille)],
+          schema: null,
+        }
       : null,
   };
 }
@@ -153,6 +163,8 @@ export const completer = (etat: Partial<EtatArbitrage> & Pick<EtatArbitrage, 'sc
   historique: [],
   equipes: null,
   ...etat,
+  // US-170 : un état d'avant le choix ABAB / ABBA n'en a pas encore.
+  ...(etat.equipes && { equipes: { ...etat.equipes, schema: etat.equipes.schema ?? null } }),
 });
 
 const restant = (reste: number, depuis: number | null, maintenant: number) =>
@@ -364,7 +376,9 @@ function relaisSuivant(etat: EtatArbitrage, regles: ReglesArbitrage): EtatArbitr
 /** US-167 CA-1 : l'équipe (tireur 0 ou 1) qui prend les premiers numéros (choisie, ou tirée au sort par l'appareil). */
 export function choisirPremiere(etat: EtatArbitrage, equipe: IndexTireur): EtatArbitrage {
   if (etat.phase !== 'preparation' || !etat.equipes) return etat;
-  return { ...etat, equipes: { ...etat.equipes, premiere: equipe } };
+  // US-170 : un autre gagnant du tirage refait son choix ABAB / ABBA.
+  const schema = etat.equipes.premiere === equipe ? etat.equipes.schema : null;
+  return { ...etat, equipes: { ...etat.equipes, premiere: equipe, schema } };
 }
 
 /** US-167 CA-2 : monter (−1) ou descendre (+1) un titulaire dans l'ordre de son équipe. */
@@ -381,9 +395,53 @@ export function deplacerTitulaire(etat: EtatArbitrage, equipe: IndexTireur, rang
 
 /** US-167 CA-2 : la rencontre commence (ou reprend après un changement d'ordre), une fois l'alternance fixée. */
 export function commencerRencontre(etat: EtatArbitrage): EtatArbitrage {
-  if (etat.phase !== 'preparation' || etat.equipes?.premiere == null) return etat;
-  return { ...etat, phase: 'combat' };
+  return pretACommencer(etat) ? { ...etat, phase: 'combat' } : etat;
 }
+
+/** US-170 CA-1 et CA-3 : le tirage est fait et, à deux, l'équipe gagnante a choisi son ordre. */
+export function pretACommencer(etat: EtatArbitrage): boolean {
+  const equipes = etat.equipes;
+  if (etat.phase !== 'preparation' || !equipes || equipes.premiere === null) return false;
+  return equipes.ordres[0].length !== 2 || equipes.schema !== null;
+}
+
+/** US-170 CA-1 : l'équipe gagnante du tirage choisit ABAB ou ABBA (équipes de deux). */
+export function choisirSchema(etat: EtatArbitrage, schema: SchemaRelais): EtatArbitrage {
+  const equipes = etat.equipes;
+  if (etat.phase !== 'preparation' || !equipes || equipes.premiere === null || equipes.ordres[0].length !== 2) {
+    return etat;
+  }
+  return { ...etat, equipes: { ...equipes, schema } };
+}
+
+/** US-170 CA-5 : refaire le tirage, tant que la rencontre n'a pas commencé (aucune touche). */
+export function refaireTirage(etat: EtatArbitrage): EtatArbitrage {
+  if (etat.phase !== 'preparation' || !etat.equipes || etat.scores[0] + etat.scores[1] > 0) return etat;
+  return { ...etat, equipes: { ...etat.equipes, premiere: null, schema: null } };
+}
+
+/** US-170 CA-2 : l'ordre ABBA de l'équipe gagnante (et CDCD pour l'autre) ; ABAB / CDDC est celui de la feuille. */
+const ORDRE_ABBA: readonly (readonly [number, number])[] = [
+  [1, 3],
+  [2, 4],
+  [2, 3],
+  [1, 4],
+];
+
+/** US-170 CA-2 et CA-3 : les deux numéros qui tirent le relais `relais` (le premier pour l'équipe gagnante). */
+export function paireDuRelais(
+  etat: EtatArbitrage,
+  regles: ReglesArbitrage,
+  relais = etat.relais,
+): readonly [number, number] | null {
+  const r = regles.relais?.liste[relais];
+  if (!r) return null;
+  return regles.relais?.taille === 2 && etat.equipes?.schema === 'ABBA' ? ORDRE_ABBA[relais % 4]! : r.tireurs;
+}
+
+/** US-170 CA-4 : le repère d'un numéro : une lettre à deux (A, B / C, D), le numéro à trois (1 à 6). */
+export const repereNumero = (taille: 2 | 3, numero: number): string =>
+  taille === 2 ? ('ABCD'[numero - 1] ?? String(numero)) : String(numero);
 
 /** US-167 cas limite : revenir à l'ordre des tireurs en cours de rencontre (chrono arrêté), le score conservé. */
 export function modifierOrdre(etat: EtatArbitrage, maintenant: number): EtatArbitrage {
@@ -397,11 +455,11 @@ export function tireursDuRelais(
   regles: ReglesArbitrage,
   relais = etat.relais,
 ): [{ numero: number; titulaire: number }, { numero: number; titulaire: number }] | null {
-  const r = regles.relais?.liste[relais];
+  const paire = paireDuRelais(etat, regles, relais);
   const equipes = etat.equipes;
-  if (!r || !equipes || equipes.premiere === null || !regles.relais) return null;
+  if (!paire || !equipes || equipes.premiere === null || !regles.relais) return null;
   const taille = regles.relais.taille;
-  const [premiers, seconds] = r.tireurs;
+  const [premiers, seconds] = paire;
   const place = (numero: number, equipe: IndexTireur) => ({
     numero,
     titulaire: equipes.ordres[equipe][numero <= taille ? numero - 1 : numero - taille - 1] ?? 0,

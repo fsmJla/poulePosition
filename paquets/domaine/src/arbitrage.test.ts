@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   arreter,
   choisirPremiere,
+  choisirSchema,
+  paireDuRelais,
+  pretACommencer,
+  refaireTirage,
+  repereNumero,
   commencerRencontre,
   deplacerTitulaire,
   modifierOrdre,
@@ -431,5 +436,72 @@ describe('US-167 rencontre par équipes : alternance, ordre et relais', () => {
     expect(e).toMatchObject({ phase: 'preparation', scores: [2, 0], resteMs: 150_000, marcheDepuis: null });
     expect(commencerRencontre(e).phase).toBe('combat');
     expect(modifierOrdre(nouvelArbitrage(poule), 0)).toEqual(nouvelArbitrage(poule));
+  });
+});
+
+describe('US-170 tirage de l’ordre des relais', () => {
+  const deux = reglesArbitrage('epee', 40, { minutes: 3, periodes: 1 }, { equipes: 2 });
+  const trois = reglesArbitrage('sabre', 45, { minutes: 3, periodes: 1 }, { equipes: 3 });
+  const paires = (e: ReturnType<typeof nouvelArbitrage>, regles: typeof deux) =>
+    regles.relais!.liste.map((_, i) => paireDuRelais(e, regles, i)!.join('-'));
+
+  it('CA-1 : à deux, le gagnant du tirage choisit ABAB ou ABBA avant de commencer', () => {
+    const tire = choisirPremiere(nouvelArbitrage(deux), 1);
+    expect(pretACommencer(tire)).toBe(false);
+    expect(commencerRencontre(tire)).toBe(tire);
+    const choisi = choisirSchema(tire, 'ABBA');
+    expect(choisi.equipes).toMatchObject({ premiere: 1, schema: 'ABBA' });
+    expect(pretACommencer(choisi)).toBe(true);
+    expect(commencerRencontre(choisi).phase).toBe('combat');
+    // Un autre gagnant refait le choix ; sans gagnant, pas de choix.
+    expect(choisirPremiere(choisi, 0).equipes?.schema).toBeNull();
+    expect(choisirPremiere(choisi, 1).equipes?.schema).toBe('ABBA');
+    expect(choisirSchema(nouvelArbitrage(deux), 'ABAB')).toEqual(nouvelArbitrage(deux));
+    expect(choisirSchema(choisirPremiere(nouvelArbitrage(trois), 0), 'ABAB').equipes?.schema).toBeNull();
+  });
+
+  it('CA-2 : à deux, les relais suivent ABAB / CDDC ou ABBA / CDCD, puis recommencent', () => {
+    const tire = choisirPremiere(nouvelArbitrage(deux), 0);
+    expect(paires(choisirSchema(tire, 'ABAB'), deux)).toEqual(['1-3', '2-4', '1-4', '2-3', '1-3', '2-4', '1-4', '2-3']);
+    const abba = commencerRencontre(choisirSchema(tire, 'ABBA'));
+    expect(paires(abba, deux)).toEqual(['1-3', '2-4', '2-3', '1-4', '1-3', '2-4', '2-3', '1-4']);
+    expect(tireursDuRelais(abba, deux, 2)).toEqual([
+      { numero: 2, titulaire: 1 },
+      { numero: 3, titulaire: 0 },
+    ]);
+    expect(paireDuRelais(abba, poule)).toBeNull();
+  });
+
+  it('CA-3 : à trois, le gagnant prend 1 à 3 et les 9 relais suivent l’ordre de la FIE', () => {
+    const e = commencerRencontre(choisirPremiere(nouvelArbitrage(trois), 1));
+    expect(e.phase).toBe('combat');
+    expect(paires(e, trois)).toEqual(['3-6', '1-5', '2-4', '1-6', '3-4', '2-5', '1-4', '2-6', '3-5']);
+    expect(tireursDuRelais(e, trois)?.map(({ numero }) => numero)).toEqual([6, 3]);
+  });
+
+  it('CA-4 : le repère d’un numéro : une lettre à deux, le numéro à trois', () => {
+    expect([1, 2, 3, 4].map((n) => repereNumero(2, n))).toEqual(['A', 'B', 'C', 'D']);
+    expect(repereNumero(2, 9)).toBe('9');
+    expect(repereNumero(3, 5)).toBe('5');
+  });
+
+  it('CA-5 : refaire le tirage avant la première touche ; un état ancien reçoit le choix vide', () => {
+    const choisi = choisirSchema(choisirPremiere(nouvelArbitrage(deux), 0), 'ABAB');
+    expect(refaireTirage(choisi).equipes).toMatchObject({ premiere: null, schema: null });
+    const touche = { ...choisi, scores: [1, 0] as [number, number] };
+    expect(refaireTirage(touche)).toBe(touche);
+    expect(refaireTirage(nouvelArbitrage(poule))).toEqual(nouvelArbitrage(poule));
+    const ancien = completer({
+      ...choisi,
+      equipes: {
+        premiere: 0,
+        ordres: [
+          [0, 1],
+          [0, 1],
+        ],
+      } as never,
+    });
+    expect(ancien.equipes?.schema).toBeNull();
+    expect(completer({ scores: [0, 0] }).equipes).toBeNull();
   });
 });
