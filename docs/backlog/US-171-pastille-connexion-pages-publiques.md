@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F2 (exigences §3)
 - **Priorité :** P3
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-157
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-171-pastille-connexion-pages-publiques`
 
 ## Récit
 
@@ -52,3 +52,4 @@ Comme sur l'accueil (US-157) : la pastille reste affichée ; la connexion elle-m
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée (retour de l'utilisateur). |
+| 2026-11-29 | Implémentée (`BarreOutils` porte la pastille : accueil, suivi en direct, mot de passe oublié, réinitialisation) ; en revue. |

@@ -61,7 +61,7 @@ Inchangé (US-102) : sans réseau, la saisie est suspendue sur le téléphone ; 
 ## Notes techniques
 
 Domaine : `vueSaisie` (droits sans `&& !equipes`), `deciderSaisie` (retirer le refus des tireurs par équipes),
-`chercherTireurs` (titulaires et remplaçants via `membres`). Le protocole ne change pas.
+`chercherTireurs` (nom de l’équipe et titulaires via `membres`). Le protocole ne change pas.
 
 ## Suivi
 

@@ -200,7 +200,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-168](US-168-filtre-club-equipes.md) | Filtrer par club les tireurs proposés à la composition d'une équipe (P2) | E10 | En revue | US-146 |
 | [US-169](US-169-tireurs-saisissent-rencontres.md) | Laisser les tireurs saisir les rencontres par équipes quand le paramètre le permet (P2) | E10 | En revue | US-152, US-103, US-104 |
 | [US-170](US-170-ordre-relais-tirage.md) | Tirer au sort l'ordre des relais : ABAB ou ABBA à deux, numéros 1 à 3 à trois (P2) | E10 | En revue | US-167 |
-| [US-171](US-171-pastille-connexion-pages-publiques.md) | Afficher la pastille « Se connecter » sur toutes les pages publiques (P3) | E2 | Prête | US-157 |
+| [US-171](US-171-pastille-connexion-pages-publiques.md) | Afficher la pastille « Se connecter » sur toutes les pages publiques (P3) | E2 | En revue | US-157 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.
 

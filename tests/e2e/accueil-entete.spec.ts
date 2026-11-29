@@ -106,3 +106,18 @@ test('US-157 CA-4 et hors ligne : connectée, la pastille mène à l’accueil d
   await expect(page).toHaveURL(/\/organisateur$/);
   await context.setOffline(false);
 });
+
+test('US-171 CA-1 et CA-2 : la pastille « Se connecter » sur toutes les pages publiques, sauf la connexion', async ({
+  page,
+}) => {
+  for (const chemin of ['/direct/inconnue', '/mot-de-passe-oublie', '/reinitialisation']) {
+    await page.goto(chemin);
+    const pastille = page.getByRole('link', { name: 'Se connecter' });
+    await expect(pastille).toBeVisible({ timeout: 20_000 });
+    const [p, t] = [(await pastille.boundingBox())!, (await page.getByRole('group', { name: 'Thème' }).boundingBox())!];
+    expect(p.x + p.width).toBeLessThanOrEqual(t.x);
+  }
+  await page.getByRole('link', { name: 'Se connecter' }).click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  await expect(page.getByRole('link', { name: 'Se connecter' })).toHaveCount(0);
+});
