@@ -1,7 +1,8 @@
 <script lang="ts">
   // Poules par piste, à afficher (US-124, planche 26) : un cadre par poule, « Poule N · Piste P », ses tireurs numérotés
-  // (nom, prénom, club), en gros caractères ; six poules par page, sans couper une poule.
-  import { decouperEnPages, type Poule, type Tireur } from '@poule-position/domaine';
+  // (nom, prénom, club), en gros caractères ; deux poules par rangée, autant de rangées que la page en contient (US-182 :
+  // six poules de 6 tireurs débordaient de la page), sans couper une poule.
+  import { pagesDePoules, type Poule, type Tireur } from '@poule-position/domaine';
   import { textes } from '../../lib/textes';
   import FeuilleImprimee from '../FeuilleImprimee.svelte';
 
@@ -16,7 +17,11 @@
 
   const t = textes.impressions.poulesPistes;
   const tf = textes.impressions.feuillePoule;
-  const pages = $derived(decouperEnPages(poules, 6));
+  /**
+   * Mesures de la page A4 (mm), relevées sur l’aperçu : 229 mm sous le sous-titre de la première page, 239 ensuite (4 mm gardés en marge) ; un
+   * cadre de poule fait 18 mm plus 14 mm par tireur (deux lignes : nom, puis club) ; 6 mm entre deux rangées.
+   */
+  const pages = $derived(pagesDePoules(poules, { premiere: 225, suivantes: 235, cadre: 18, parTireur: 14, ecart: 6 }));
 </script>
 
 {#each pages as groupe, i (i)}

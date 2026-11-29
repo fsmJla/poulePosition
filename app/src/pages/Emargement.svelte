@@ -685,6 +685,16 @@
     color: var(--texte-discret);
   }
 
+  /* US-182 : un seul cadre de focus, autour du champ de recherche (pas un second autour de la zone de saisie). */
+  .recherche:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .recherche input:focus-visible {
+    outline: none;
+  }
+
   .recherche input {
     flex: 1;
     min-width: 0;

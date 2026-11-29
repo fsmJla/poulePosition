@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DOCUMENTS_IMPRIMES,
   decouperEnPages,
+  pagesDePoules,
   lignesPresence,
   matchsAImprimer,
   pagesTableau,
@@ -136,5 +137,23 @@ describe('tableau imprimé (US-127)', () => {
   it('CA-4 : le match pour la 3e place va avec la finale', () => {
     const pages = pagesTableau(tableau(8, true), 'a4');
     expect(pages.map((p) => p.troisieme?.id ?? null)).toEqual(['3e']);
+  });
+});
+
+describe('US-182 : les poules par piste réparties selon leur hauteur', () => {
+  const mesures = { premiere: 229, suivantes: 239, cadre: 18, parTireur: 14, ecart: 6 };
+  const poules = (...tailles: number[]) => tailles.map((n, i) => ({ numero: i + 1, tireurIds: Array(n).fill('t') }));
+  const numeros = (pages: { numero: number }[][]) => pages.map((p) => p.map(({ numero }) => numero));
+
+  it('CA-1 : six poules de 6 ne tiennent pas sur une page : deux rangées par page', () => {
+    expect(numeros(pagesDePoules(poules(6, 6, 6, 6, 6, 5), mesures))).toEqual([
+      [1, 2, 3, 4],
+      [5, 6],
+    ]);
+  });
+
+  it('CA-1 : de petites poules tiennent à six par page ; une rangée n’est jamais coupée', () => {
+    expect(numeros(pagesDePoules(poules(3, 3, 3, 3, 3, 3, 3), mesures))).toEqual([[1, 2, 3, 4, 5, 6], [7]]);
+    expect(numeros(pagesDePoules(poules(), mesures))).toEqual([[]]);
   });
 });
