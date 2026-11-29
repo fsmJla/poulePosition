@@ -31,7 +31,6 @@
   import BandeauSauvegarde from './composants/BandeauSauvegarde.svelte';
   import FenetreSauvegarde from './composants/FenetreSauvegarde.svelte';
   import BarreOutils from './composants/BarreOutils.svelte';
-  import PastilleConnexion from './composants/PastilleConnexion.svelte';
   import Entete from './composants/Entete.svelte';
   import Accueil from './pages/Accueil.svelte';
   import Direct from './pages/Direct.svelte';
@@ -359,12 +358,11 @@
 
 {#if pret && 'page' in route}
   {#if route.page === 'accueil'}
-    <BarreOutils>
-      {#snippet avant()}<PastilleConnexion connecte={session !== null} {naviguer} />{/snippet}
-    </BarreOutils>
+    <BarreOutils connexion={{ connecte: session !== null, naviguer }} />
     <Accueil client={publication} {naviguer} />
   {:else if route.page === 'direct' && route.epreuveId}
-    <BarreOutils />
+    <!-- US-171 : la pastille « Se connecter » sur toutes les pages publiques, sauf la connexion. -->
+    <BarreOutils connexion={{ connecte: session !== null, naviguer }} />
     <Direct client={publication} epreuveId={route.epreuveId} {urlServeur} {naviguer} />
   {:else if route.page === 'ecran' && route.ecranId}
     <!-- US-134 : écran géant ouvert par son lien, sans compte ni entête. -->
@@ -380,10 +378,10 @@
     <BarreOutils />
     <Connexion {client} {surConnexion} {naviguer} />
   {:else if route.page === 'motDePasseOublie'}
-    <BarreOutils />
+    <BarreOutils connexion={{ connecte: session !== null, naviguer }} />
     <MotDePasseOublie {client} {naviguer} />
   {:else if route.page === 'reinitialisation'}
-    <BarreOutils />
+    <BarreOutils connexion={{ connecte: session !== null, naviguer }} />
     <Reinitialisation {client} {surConnexion} {naviguer} />
   {:else if session}
     <!-- Pages réservées : entête commun (US-014) ; action principale tiffany (US-054, app.css). -->
