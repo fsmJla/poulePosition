@@ -8,6 +8,7 @@
   import {
     alerteScore,
     lireLienFeuille,
+    pouleDuTitre,
     scoresDeLaFeuille,
     type ScoreLu,
     type VueSaisie,
@@ -130,6 +131,21 @@
     }
   }
 
+  /**
+   * US-181 : la poule du titre imprimé, si elle existe dans l'épreuve (et sur la piste lue, si la piste est lue) ; null
+   * sinon. La reconnaissance de texte est chargée à la demande.
+   */
+  async function pouleDuTitreDeLaPhoto(canevas: HTMLCanvasElement): Promise<number | null> {
+    try {
+      const { texteDeLEnTete } = await import('../lib/lecture-feuille/titre');
+      const titre = pouleDuTitre(await texteDeLEnTete(canevas));
+      const trouvee = titre && vue.poules.find(({ numero }) => numero === titre.poule);
+      return trouvee && (titre.piste === null || titre.piste === trouvee.piste) ? trouvee.numero : null;
+    } catch {
+      return null;
+    }
+  }
+
   onMount(async () => {
     try {
       const { image, canevas, qr } = await preparer();
@@ -144,7 +160,15 @@
         pouleLue = lien.poule;
         verifiee = true;
       }
-      // US-180 CA-3 : sans QR lisible et sans piste choisie, l'arbitre dit de quelle poule est la feuille.
+      // US-181 : sinon, la poule est lue dans le titre imprimé (« Poule 3 · Piste 2 »).
+      if (!verifiee) {
+        const titre = await pouleDuTitreDeLaPhoto(canevas);
+        if (titre !== null) {
+          pouleLue = titre;
+          verifiee = true;
+        }
+      }
+      // US-180 CA-3 : sans poule lue et sans piste choisie, l'arbitre dit de quelle poule est la feuille.
       if (pouleLue === null) {
         etat = 'choixPoule';
         return;

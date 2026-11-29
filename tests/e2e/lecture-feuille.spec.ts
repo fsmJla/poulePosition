@@ -31,16 +31,22 @@ async function lancer(page: Page, nombre: number): Promise<string> {
   return lien;
 }
 
-/** La photo de test, avec le QR imprimé d'une feuille (en haut à droite, à la taille de la feuille imprimée). */
-async function photoAvecQr(page: Page, texte: string): Promise<Buffer> {
-  const qr = qrcode(0, 'M');
-  qr.addData(texte);
-  qr.make();
-  const n = qr.getModuleCount();
-  const modules = Array.from({ length: n }, (_, l) => Array.from({ length: n }, (_, c) => qr.isDark(l, c)));
+/**
+ * La photo de test, avec l'en-tête imprimé d'une feuille : le QR (en haut à droite, à la taille de la feuille
+ * imprimée) et/ou le titre « Poule N » (US-181).
+ */
+async function photoAvec(page: Page, { qr: texte, titre }: { qr?: string; titre?: string }): Promise<Buffer> {
+  let modules: boolean[][] = [];
+  if (texte) {
+    const qr = qrcode(0, 'M');
+    qr.addData(texte);
+    qr.make();
+    const n = qr.getModuleCount();
+    modules = Array.from({ length: n }, (_, l) => Array.from({ length: n }, (_, c) => qr.isDark(l, c)));
+  }
   const source = `data:image/jpeg;base64,${fs.readFileSync(PHOTO).toString('base64')}`;
   const base64 = await page.evaluate(
-    async ({ source, modules }) => {
+    async ({ source, modules, titre }) => {
       const image = new Image();
       image.src = source;
       await image.decode();
@@ -49,6 +55,12 @@ async function photoAvecQr(page: Page, texte: string): Promise<Buffer> {
       canevas.height = image.naturalHeight;
       const contexte = canevas.getContext('2d')!;
       contexte.drawImage(image, 0, 0);
+      if (titre) {
+        contexte.fillStyle = '#333';
+        contexte.font = `bold ${Math.round(canevas.width * 0.035)}px sans-serif`;
+        contexte.fillText(titre, canevas.width * 0.2, canevas.height * 0.12);
+      }
+      if (modules.length === 0) return canevas.toDataURL('image/jpeg', 0.9).split(',')[1]!;
       const module = Math.round((canevas.width * 0.11) / modules.length);
       const [x0, y0] = [canevas.width - (modules.length + 12) * module, 4 * module];
       contexte.fillStyle = '#fff';
@@ -59,7 +71,7 @@ async function photoAvecQr(page: Page, texte: string): Promise<Buffer> {
       );
       return canevas.toDataURL('image/jpeg', 0.9).split(',')[1]!;
     },
-    { source, modules },
+    { source, modules, titre },
   );
   return Buffer.from(base64, 'base64');
 }
@@ -94,7 +106,7 @@ test('US-179 CA-1 à CA-4 : l’arbitre photographie la feuille, vérifie les sc
     const matchs = arbitre.getByRole('listitem', { name: /^Match \d+ : / });
     await expect(matchs).toHaveCount(10, { timeout: 60_000 });
     // US-180 CA-3 : sans QR sur la photo, la poule n'est pas vérifiée : l'arbitre est prévenu.
-    await expect(arbitre.getByRole('alert')).toContainText('QR code de la feuille non lu');
+    await expect(arbitre.getByRole('alert')).toContainText('Numéro de poule non lu sur la feuille');
     // CA-2 : au moins 9 matchs sur 10 lus juste ; chaque match montre l'image de ses cases.
     const lus: string[] = [];
     for (const match of await matchs.all()) {
@@ -131,7 +143,7 @@ test('US-179 CA-1 à CA-4 : l’arbitre photographie la feuille, vérifie les sc
   }
 });
 
-test('US-180 CA-2 et CA-4 : la poule est lue sur le QR de la feuille, avant ou après le choix de la piste', async ({
+test('US-180 CA-2 et CA-4, US-181 : la poule est lue sur la feuille (titre ou QR), avant ou après le choix de la piste', async ({
   page,
   browser,
   baseURL,
@@ -142,11 +154,13 @@ test('US-180 CA-2 et CA-4 : la poule est lue sur le QR de la feuille, avant ou a
 
   const { contexte, page: arbitre } = await telephone(browser, baseURL);
   try {
-    const feuilleDeLaPoule2 = { buffer: await photoAvecQr(arbitre, `${arbitres}&p=2`) };
+    const feuilleDeLaPoule2 = { buffer: await photoAvec(arbitre, { qr: `${arbitres}&p=2` }) };
+    // US-181 : une feuille imprimée avant US-180 (QR sans poule) : la poule est lue dans son titre.
+    const titreDeLaPoule2 = { buffer: await photoAvec(arbitre, { qr: arbitres, titre: 'Poule 2' }) };
     // CA-4 : depuis l'accès arbitre, avant de choisir la piste : la feuille dit sa poule.
     await arbitre.goto(arbitres);
     await arbitre.getByLabel('Votre nom').fill('Paul');
-    await photographier(arbitre, 'Photographier une feuille de poule', feuilleDeLaPoule2);
+    await photographier(arbitre, 'Photographier une feuille de poule', titreDeLaPoule2);
     await expect(arbitre.getByRole('heading', { name: 'Feuille de la poule 2' })).toBeVisible({ timeout: 60_000 });
     const matchs = arbitre.getByRole('listitem', { name: /^Match \d+ : / });
     await expect(matchs).toHaveCount(10, { timeout: 60_000 });
@@ -169,9 +183,7 @@ test('US-180 CA-2 et CA-4 : la poule est lue sur le QR de la feuille, avant ou a
     await arbitre.getByRole('button', { name: 'Commencer' }).click();
     await photographier(arbitre, 'Photographier la feuille de la poule 1', feuilleDeLaPoule2);
     await expect(arbitre.getByRole('heading', { name: 'Feuille de la poule 2' })).toBeVisible({ timeout: 60_000 });
-    await expect(arbitre.getByRole('alert')).toContainText(
-      'celle de la poule 2 (lue sur son QR code), pas de la poule 1',
-    );
+    await expect(arbitre.getByRole('alert')).toContainText('celle de la poule 2, pas de la poule 1');
     await expect(matchs.first()).toContainText('Déjà enregistré', { timeout: 60_000 });
   } finally {
     await contexte.close();
