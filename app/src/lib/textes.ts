@@ -193,13 +193,13 @@ export const textes = {
       titreSansPoule: 'Feuille de poule',
       retour: 'Revenir aux matchs de la piste',
       retourAcces: 'Revenir à l’accès arbitre',
-      /** US-180 : la poule de la feuille, lue sur son QR code. */
+      /** US-180 et US-181 : la poule de la feuille, lue sur son QR code ou dans son titre imprimé. */
       autrePoule: (lue: number, attendue: number) =>
-        `Cette feuille est celle de la poule ${lue} (lue sur son QR code), pas de la poule ${attendue} : les scores iront à la poule ${lue}.`,
+        `Cette feuille est celle de la poule ${lue}, pas de la poule ${attendue} : les scores iront à la poule ${lue}.`,
       pouleNonVerifiee: (poule: number) =>
-        `QR code de la feuille non lu : vérifiez que c’est bien la feuille de la poule ${poule}.`,
+        `Numéro de poule non lu sur la feuille : vérifiez que c’est bien la feuille de la poule ${poule}.`,
       autreEpreuve: 'Cette feuille est celle d’une autre épreuve (lue sur son QR code).',
-      qrIllisible: 'QR code de la feuille non lu : de quelle poule est cette feuille ?',
+      qrIllisible: 'Numéro de poule non lu sur la feuille : de quelle poule est cette feuille ?',
       quellePoule: 'Poule de la feuille',
       poule: (poule: number, piste: number) => `Poule ${poule} · piste ${piste}`,
       enCours: 'Lecture de la feuille…',

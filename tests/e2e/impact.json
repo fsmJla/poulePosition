@@ -613,5 +613,6 @@
   "app/src/composants/LectureFeuille.svelte": ["lecture-feuille"],
   "app/src/lib/lecture-feuille/lecture.ts": ["lecture-feuille"],
   "app/src/lib/lecture-feuille/qr.ts": ["lecture-feuille"],
+  "app/src/lib/lecture-feuille/titre.ts": ["lecture-feuille"],
   "paquets/domaine/src/lecture-feuille.ts": ["lecture-feuille"]
 }

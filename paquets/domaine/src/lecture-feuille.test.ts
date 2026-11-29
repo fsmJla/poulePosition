@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alerteScore, scoresDeLaFeuille } from './lecture-feuille';
+import { alerteScore, pouleDuTitre, scoresDeLaFeuille } from './lecture-feuille';
 
 describe('scores lus sur une feuille de poule (US-179)', () => {
   it('CA-2 : dans l’ordre officiel des matchs, avec la victoire au temps', () => {
@@ -25,5 +25,19 @@ describe('scores lus sur une feuille de poule (US-179)', () => {
     expect(alerteScore(4, 5, 5, 1)).toBe('GRILLE_DIFFERENTE');
     expect(alerteScore(4, 5, 5, 4)).toBeNull();
     expect(alerteScore(4, 5, 5, null)).toBeNull();
+  });
+});
+
+describe('US-181 : la poule lue dans le titre imprimé', () => {
+  it('CA-1 : « Poule N · Piste P », tel que la reconnaissance de texte le rend', () => {
+    const lu = 'Poule Position : Championnats de Nouvelle Aquitaine M13\n| rc PES\nPoule 3 · Piste 2\n5 tireurs';
+    expect(pouleDuTitre(lu)).toEqual({ poule: 3, piste: 2 });
+    expect(pouleDuTitre('Poule12 - Piste 4')).toEqual({ poule: 12, piste: 4 });
+    expect(pouleDuTitre('Poule 7 :')).toEqual({ poule: 7, piste: null });
+  });
+
+  it('CA-1 : pas de titre lisible', () => {
+    expect(pouleDuTitre('Poule Position · Championnats')).toBeNull();
+    expect(pouleDuTitre('')).toBeNull();
   });
 });

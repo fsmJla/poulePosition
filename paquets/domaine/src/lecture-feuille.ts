@@ -50,3 +50,13 @@ export function scoresDeLaFeuille(taille: number, touches: number, lectures: rea
     };
   });
 }
+
+/**
+ * US-181 : la poule (et la piste) lues dans le titre imprimé de la feuille, « Poule 3 · Piste 2 », tel que la
+ * reconnaissance de texte le rend (séparateur et espaces approximatifs) ; null si le titre n'y est pas.
+ */
+export function pouleDuTitre(texte: string): { poule: number; piste: number | null } | null {
+  const trouve = /Poule\s*(\d{1,3})\b(?:[^\dA-Za-z\n]{0,6}Piste\s*(\d{1,3})\b)?/i.exec(texte);
+  if (!trouve) return null;
+  return { poule: Number(trouve[1]), piste: trouve[2] ? Number(trouve[2]) : null };
+}
