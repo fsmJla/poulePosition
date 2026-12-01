@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F13 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-140, US-176
 - **Branche / PR :** `us/US-195-style-ecran-orpi`
 
@@ -89,3 +89,4 @@ fenêtre locale de l'écran (US-136) garde le style et le logo sans internet.
 |---|---|
 | 2026-12-01 | Créée à la demande de l'utilisateur (challenge Orpi) ; planche 63 |
 | 2026-12-01 | Implémentée (thème, fenêtre de réglage, logo) ; en revue |
+| 2026-12-01 | Relais preview redéployé ; mergée dans dev à la demande de l'utilisateur ; terminée |
