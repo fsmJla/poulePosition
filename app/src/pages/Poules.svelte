@@ -227,6 +227,7 @@
     {:else if etat.lancees}
       <!-- US-102 CA-7 : les saisies smartphone écartées au retour de la table (le papier fait foi). -->
       <BandeauEcartees
+        {epreuveId}
         {lignes}
         {etat}
         touches={epreuve.formule.touchesPoules}
