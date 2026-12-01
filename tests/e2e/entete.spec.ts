@@ -273,7 +273,7 @@ test('US-054 CA-8 : l’entête emploie les variables de la charte, pas des coul
   }
 });
 
-test('US-054 CA-9 : la page d’une épreuve, menu « ⋯ » ouvert, est conforme aux planches 1 à 3', async ({
+test('US-054 CA-9 et US-193 CA-1 à CA-3 : la page d’une épreuve, menu « ⋯ » ouvert, est conforme aux planches 1 à 3 et 62', async ({
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
@@ -303,17 +303,28 @@ test('US-054 CA-9 : la page d’une épreuve, menu « ⋯ » ouvert, est conform
   expect(positions).toEqual([...positions].sort((a, b) => a - b));
   expect(positions[0]!).toBeGreaterThan((await creer.boundingBox())!.x);
 
-  // Fil d'Ariane : sous l'entête, liens en couleur d'accent soulignés, dernier niveau en texte courant.
+  // Fil d'Ariane (US-193, planche 62) : sous l'entête, un bandeau segmenté sur fond de carte ; l'accueil en maison
+  // (nommé « Accueil »), les parents en texte discret sans soulignement, la page courante teintée en texte courant.
   const sousEntete = (await entete(page).boundingBox())!.y + (await entete(page).boundingBox())!.height;
   expect((await fil(page).boundingBox())!.y).toBeGreaterThanOrEqual(sousEntete);
+  const bandeau = fil(page).getByRole('list');
+  expect(await fondDe(bandeau)).toBe(await couleurDe(page, 'var(--surface)'));
   const premierLien = fil(page).getByRole('link').first();
-  expect(await premierLien.evaluate((a) => getComputedStyle(a).color)).toBe(await couleurDe(page, 'var(--accent)'));
-  expect(await premierLien.evaluate((a) => getComputedStyle(a).textDecorationLine)).toBe('underline');
-  expect(
-    await fil(page)
-      .locator('[aria-current="page"]')
-      .evaluate((s) => getComputedStyle(s).color),
-  ).toBe(await couleurDe(page, 'var(--texte)'));
+  await expect(premierLien).toHaveAccessibleName('Accueil');
+  await expect(premierLien.locator('svg')).toBeVisible();
+  const deuxieme = fil(page).getByRole('link').nth(1);
+  expect(await deuxieme.evaluate((a) => getComputedStyle(a).color)).toBe(await couleurDe(page, 'var(--texte-discret)'));
+  expect(await deuxieme.evaluate((a) => getComputedStyle(a).textDecorationLine)).toBe('none');
+  const courant = fil(page).locator('[aria-current="page"]');
+  expect(await courant.evaluate((s) => getComputedStyle(s).color)).toBe(await couleurDe(page, 'var(--texte)'));
+  expect(await fondDe(courant)).toBe(await couleurDe(page, 'var(--accent-teinte)'));
+  // US-193 CA-2 : fenêtre étroite (tablette), le bandeau tient sur une ligne, dans la largeur.
+  await page.setViewportSize({ width: 820, height: 1000 });
+  const boiteBandeau = (await bandeau.boundingBox())!;
+  expect(boiteBandeau.x + boiteBandeau.width).toBeLessThanOrEqual(820);
+  expect(boiteBandeau.height).toBeLessThan(2 * (await courant.boundingBox())!.height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(820);
+  await page.setViewportSize(LARGE);
   await expect(fil(page).getByRole('link').nth(1)).toHaveAccessibleName(manifestation);
   await expect(fil(page).getByRole('link').nth(2)).toHaveText(competition);
 

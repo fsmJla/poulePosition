@@ -1,0 +1,177 @@
+<title>Fil d'Ariane poulePosition</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+  /* Planche de comparaison : chaque proposition dans un faux haut de page de l'app, en clair et en sombre côte à côte. */
+  :root {
+    --page: #ece8e1;
+    --page-texte: #1c2b2a;
+    --page-discret: #55615f;
+    --police-titre: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+    --police-texte: 'Figtree', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --page: #0a1110; --page-texte: #e6eeec; --page-discret: #9fb0ad; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --page: #0a1110; --page-texte: #e6eeec; --page-discret: #9fb0ad; color-scheme: dark; }
+
+  /* Jetons de l'app (app/src/app.css), forcés par panneau. */
+  .clair {
+    --fond: #f7f4ef; --surface: #ffffff; --texte: #1c2b2a; --texte-discret: #55615f; --texte-inactif: #8d9694;
+    --bordure: #e2dbd0; --accent: #066f6c; --accent-survol: #044e4c; --accent-teinte: #e3f1f0; --accent-teinte-bordure: #b9dcda;
+    color-scheme: light;
+  }
+  .sombre {
+    --fond: #0f1716; --surface: #172221; --texte: #e6eeec; --texte-discret: #9fb0ad; --texte-inactif: #6f7f7c;
+    --bordure: #2a3a39; --accent: #0abab5; --accent-survol: #5fd6d2; --accent-teinte: #12302f; --accent-teinte-bordure: #1f4a49;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--page-texte); font-family: var(--police-texte); font-size: 15px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 2rem 4rem;
+  }
+  main { max-width: 1180px; margin: 0 auto; display: grid; gap: 2.5rem; }
+  header.intro h1 { font-family: var(--police-titre); font-size: 1.9rem; margin: 0 0 0.4rem; text-wrap: balance; }
+  header.intro p { margin: 0; color: var(--page-discret); max-width: 68ch; }
+
+  section.prop { display: grid; gap: 0.9rem; }
+  .prop-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+  .prop-tete h2 { font-family: var(--police-titre); font-size: 1.25rem; margin: 0; }
+  .lettre {
+    display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%;
+    background: var(--page-texte); color: var(--page); font-weight: 700; font-size: 0.9rem; margin-right: 0.4rem;
+  }
+  .prop-tete p { margin: 0; color: var(--page-discret); flex-basis: 100%; max-width: 75ch; }
+  .duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1rem; }
+
+  /* Faux haut de page. */
+  .ecran { background: var(--fond); color: var(--texte); border-radius: 12px; overflow: hidden; border: 1px solid var(--bordure); min-width: 0; }
+  .barre {
+    display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 1rem; background: var(--surface);
+    border-bottom: 1px solid var(--bordure); font-family: var(--police-titre); font-weight: 700; color: var(--accent);
+  }
+  .barre .rond { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); }
+  .barre .recherche { margin-left: auto; height: 26px; width: 38%; border-radius: 999px; border: 1px solid var(--bordure); background: var(--fond); }
+  .contenu { padding: 1rem 1.25rem 1.25rem; display: grid; gap: 0.35rem; }
+  .titre { font-family: var(--police-titre); font-size: 1.6rem; font-weight: 700; margin: 0; line-height: 1.15; }
+  .sous { color: var(--texte-discret); font-size: 0.9rem; margin: 0; }
+  .etapes { display: flex; gap: 0.4rem; margin-top: 0.6rem; flex-wrap: wrap; }
+  .etapes span { font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--bordure); color: var(--texte-discret); }
+  .etapes span.on { background: var(--accent-teinte); border-color: var(--accent-teinte-bordure); color: var(--texte); font-weight: 600; }
+
+  ol.fil { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
+  ol.fil li { display: flex; align-items: center; min-width: 0; }
+  ol.fil a, ol.fil span.ici { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 24ch; }
+  ol.fil a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  svg.ico { flex: none; }
+
+  /* A — actuel */
+  .fA { gap: 0.25rem 0.5rem; font-size: 0.95rem; margin-bottom: 0.6rem; }
+  .fA li { gap: 0.5rem; color: var(--texte-discret); }
+  .fA a { color: var(--accent); text-decoration: underline; }
+  .fA .ici { color: var(--texte); }
+
+  /* B — discret */
+  .fB { gap: 0.2rem 0.55rem; font-size: 0.875rem; margin-bottom: 0.7rem; }
+  .fB li { gap: 0.55rem; }
+  .fB .sep { color: var(--texte-inactif); font-weight: 300; }
+  .fB a { color: var(--texte-discret); text-decoration: none; border-radius: 4px; padding: 0.1rem 0.15rem; margin: -0.1rem -0.15rem; }
+  .fB a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .fB .ici { color: var(--texte); font-weight: 600; }
+  .fB .maison { display: inline-flex; color: var(--texte-discret); }
+
+  /* C — pastilles */
+  .fC { gap: 0.35rem; font-size: 0.85rem; margin-bottom: 0.75rem; }
+  .fC li { gap: 0.35rem; color: var(--texte-inactif); }
+  .fC a, .fC .ici { padding: 0.22rem 0.7rem; border-radius: 999px; line-height: 1.3; }
+  .fC a { background: var(--accent-teinte); border: 1px solid var(--accent-teinte-bordure); color: var(--accent); text-decoration: none; font-weight: 600; }
+  .fC a:hover { background: var(--surface); border-color: var(--accent); }
+  .fC .ici { border: 1px solid var(--bordure); color: var(--texte); background: var(--surface); font-weight: 600; }
+  .fC .maison { display: inline-flex; padding: 0.3rem 0.45rem; }
+
+  /* D — surtitre : le dernier niveau est le titre de la page, le fil ne montre que les parents. */
+  .fD { gap: 0.1rem 0.35rem; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; margin-bottom: 0.1rem; }
+  .fD li { gap: 0.35rem; color: var(--texte-inactif); }
+  .fD a { color: var(--texte-discret); text-decoration: none; }
+  .fD a:hover { color: var(--accent); }
+  .fD .retour { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 6px; border: 1px solid var(--bordure); color: var(--texte-discret); margin-right: 0.25rem; background: var(--surface); }
+
+  /* E — bandeau segmenté */
+  .fE { font-size: 0.85rem; margin-bottom: 0.8rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; overflow: hidden; width: fit-content; max-width: 100%; flex-wrap: nowrap; }
+  .fE li { min-width: 0; }
+  .fE a, .fE .ici { display: block; padding: 0.4rem 0.85rem 0.4rem 1.25rem; position: relative; text-decoration: none; }
+  .fE li:first-child a { padding-left: 0.8rem; }
+  .fE a { color: var(--texte-discret); }
+  .fE a:hover { color: var(--accent); background: var(--accent-teinte); }
+  .fE .ici { background: var(--accent-teinte); color: var(--texte); font-weight: 600; }
+  .fE li + li { border-left: 1px solid var(--bordure); }
+  .fE .maison { display: inline-flex; vertical-align: -3px; }
+
+  .note { font-size: 0.85rem; color: var(--page-discret); margin: 0; }
+  .note b { color: var(--page-texte); }
+</style>
+
+<main>
+  <header class="intro">
+    <h1>Fil d'Ariane : propositions</h1>
+    <p>Chaque proposition est montrée dans le haut d'une page d'épreuve, en clair puis en sombre, avec les couleurs de l'app. Passe la souris sur les niveaux pour voir le survol. La A est le fil actuel, pour comparer.</p>
+  </header>
+</main>
+
+<template id="haut">
+  <div class="barre"><span class="rond"></span>Poule Position<span class="recherche"></span></div>
+  <div class="contenu">
+    <!--FIL-->
+    <p class="titre">M13 Dames</p>
+    <p class="sous">Épreuve individuelle · 14 tireuses · samedi 12 décembre</p>
+    <div class="etapes"><span>Tireurs</span><span>Formule</span><span>Poules</span><span class="on">Tableau</span><span>Impressions</span></div>
+  </div>
+</template>
+
+<script>
+  const niveaux = ['Accueil', 'Challenge de Noël 2026', 'Fleuret M13', 'M13 Dames'];
+  const chevron = '<svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  const chevronFin = '<svg class="ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  const maison = (t = 16) => `<svg class="ico" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/></svg>`;
+  const fleche = '<svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
+  const lien = (txt, html = txt, extra = '') => `<a href="#" title="${txt}"${extra} onclick="return false">${html}</a>`;
+  const ici = (txt) => `<span class="ici" aria-current="page" title="${txt}">${txt}</span>`;
+
+  const fils = {
+    A: () => `<ol class="fil fA" aria-label="Fil d’Ariane">${niveaux.map((n, i) => i < niveaux.length - 1 ? `<li>${lien(n)}${chevron}</li>` : `<li>${ici(n)}</li>`).join('')}</ol>`,
+    B: () => `<ol class="fil fB" aria-label="Fil d’Ariane">${niveaux.map((n, i) =>
+      i === 0 ? `<li>${lien(n, maison(16), ' class="maison" aria-label="Accueil"')}<span class="sep" aria-hidden="true">/</span></li>`
+      : i < niveaux.length - 1 ? `<li>${lien(n)}<span class="sep" aria-hidden="true">/</span></li>` : `<li>${ici(n)}</li>`).join('')}</ol>`,
+    C: () => `<ol class="fil fC" aria-label="Fil d’Ariane">${niveaux.map((n, i) =>
+      i === 0 ? `<li>${lien(n, maison(15), ' class="maison" aria-label="Accueil"')}${chevronFin}</li>`
+      : i < niveaux.length - 1 ? `<li>${lien(n)}${chevronFin}</li>` : `<li>${ici(n)}</li>`).join('')}</ol>`,
+    D: () => `<ol class="fil fD" aria-label="Fil d’Ariane"><li>${lien('Revenir à Fleuret M13', fleche, ' class="retour" aria-label="Revenir à Fleuret M13"')}</li>${niveaux.slice(0, -1).map((n, i, t) =>
+      `<li>${lien(n)}${i < t.length - 1 ? chevronFin : ''}</li>`).join('')}</ol>`,
+    E: () => `<ol class="fil fE" aria-label="Fil d’Ariane">${niveaux.map((n, i) =>
+      i === 0 ? `<li>${lien(n, `${maison(15)}`, ' class="maison" aria-label="Accueil"')}</li>`
+      : i < niveaux.length - 1 ? `<li>${lien(n)}</li>` : `<li>${ici(n)}</li>`).join('')}</ol>`,
+  };
+
+  const props = [
+    ['A', 'Actuel', 'Liens soulignés en couleur d’accent et chevrons épais : chaque niveau tire l’œil autant que le titre.', ''],
+    ['B', 'Discret', 'Liens en gris, soulignés seulement au survol, séparés par une barre oblique fine ; une maison pour l’accueil ; la page courante en gras. Le fil se fait oublier et le titre reprend la vedette.', '<b>Le plus sûr :</b> même place et même structure, seul le style change.'],
+    ['C', 'Pastilles', 'Chaque niveau parent est une pastille teintée cliquable, la page courante une pastille neutre. Rappelle les pilules des étapes et des tours du tableau.', '<b>Le plus visible :</b> de vraies cibles de clic (utile sur tablette), mais plus chargé.'],
+    ['D', 'Surtitre', 'Le fil devient un surtitre en petites capitales juste au-dessus du titre, sans répéter la page courante (c’est le titre). Un bouton ← remonte d’un niveau.', '<b>Le plus élégant :</b> le fil et le titre forment un bloc ; le bouton retour sert aussi au smartphone.'],
+    ['E', 'Bandeau segmenté', 'Un bandeau en segments sur fond de carte, la page courante teintée. Se lit comme un onglet de navigation.', '<b>Le plus structuré :</b> net sur PC, mais tient moins bien quand les noms sont longs.'],
+  ];
+
+  const main = document.querySelector('main');
+  const gabarit = document.getElementById('haut').innerHTML;
+  for (const [l, nom, desc, note] of props) {
+    const s = document.createElement('section');
+    s.className = 'prop';
+    const ecran = (theme) => `<div class="ecran ${theme}" aria-label="${nom}, thème ${theme}">${gabarit.replace('<!--FIL-->', fils[l]())}</div>`;
+    s.innerHTML = `<div class="prop-tete"><h2><span class="lettre">${l}</span>${nom}</h2><p>${desc}</p></div>
+      <div class="duo">${ecran('clair')}${ecran('sombre')}</div>${note ? `<p class="note">${note}</p>` : ''}`;
+    main.appendChild(s);
+  }
+</script>
