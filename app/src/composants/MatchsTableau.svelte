@@ -1,7 +1,7 @@
 <script lang="ts">
   // Matchs du tableau sur le smartphone (US-106 CA-1) : ceux de la piste de l'arbitre, ou ceux du tireur, sous la liste
   // des matchs de poule. Un match à tirer s'ouvre en saisie ; un match terminé se corrige au crayon (arbitre, US-101).
-  import { placesAffichees, type MatchTableauVue, type TireurVue } from '@poule-position/domaine';
+  import { origineDe, placesAffichees, type MatchTableauVue, type TireurVue } from '@poule-position/domaine';
   import { textes } from '../lib/textes';
   import Icone from './Icone.svelte';
 
@@ -17,15 +17,20 @@
 
   const t = textes.saisie.tableau;
   const tt = textes.tableau;
-  const titre = (m: MatchTableauVue) => (m.tour === 0 ? t.troisieme : t.titre(m.numero, tt.nomDuTour(m.tour)));
+  // US-191 CA-1 : un match de classement ou de la consolante porte le nom de son tableau.
+  const titre = (m: MatchTableauVue) =>
+    m.consolante || (m.premiere ?? 1) > 3
+      ? tt.titreMatch(m.tour, m.numero, m.premiere, m.consolante)
+      : m.tour === 0
+        ? t.troisieme
+        : t.titre(m.numero, tt.nomDuTour(m.tour));
   const ordre = (m: MatchTableauVue) => placesAffichees(m);
   const nom = (id: string | null) => (id ? (tireurs.get(id)?.nom ?? '') : '');
   const libelle = (m: MatchTableauVue, i: 0 | 1) => {
     const place = ordre(m).places[i];
     if (place.tireurId) return nom(place.tireurId);
-    if (!place.provenance) return '';
-    const [taille, numero] = place.provenance.split('-').map(Number) as [number, number];
-    return tt.provenance(taille, numero, m.tour === 0);
+    const origine = origineDe(m, place);
+    return origine ? tt.provenance(origine.taille, origine.numero, origine.perdant) : '';
   };
   const paire = (m: MatchTableauVue) => `${libelle(m, 0)} – ${libelle(m, 1)}`;
   const score = (m: MatchTableauVue) => {

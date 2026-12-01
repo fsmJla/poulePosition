@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F2 (exigences §3)
 - **Priorité :** P3
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-030, US-172
 - **Branche / PR :** `us/US-173-logo-club`
 
@@ -63,3 +63,4 @@ Domaine `fichiers.ts` (sorte `logo`, images), réduction sans fond, `FichiersJoi
 |---|---|
 | 2026-11-29 | Créée ; maquette validée. |
 | 2026-11-29 | Implémentée (sorte `logo`, `COTE_MAX_LOGO`, carte « Logo du club » sur damier, `LogoClub` devant le nom de la manifestation) ; en revue. |
+| 2026-12-01 | Recette OK ; mergée dans `dev` ; terminée |

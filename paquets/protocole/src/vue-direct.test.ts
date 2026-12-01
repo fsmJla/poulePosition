@@ -125,6 +125,16 @@ describe('vue en direct dans le protocole (US-132)', () => {
     expect(analyserVueDirect({ ...complete, scoresRecents: [{ ...recent, date: -1 }] })).toBeNull();
     expect(analyserVueDirect({ ...complete, scoresRecents: [{ ...recent, tireurA: 1 }] })).toBeNull();
     expect(analyserVueDirect({ ...complete, scoresRecents: 'x' })).toBeNull();
+    // US-191 : le score d'un match de classement ou de la consolante dit son tableau.
+    const tableau = { ...recent, poule: null, tour: 4 };
+    for (const extra of [{ premiere: 5 }, { consolante: true }]) {
+      expect(analyserVueDirect({ ...complete, scoresRecents: [{ ...tableau, ...extra }] })).toMatchObject({
+        scoresRecents: [{ ...tableau, ...extra }],
+      });
+    }
+    expect(analyserVueDirect({ ...complete, scoresRecents: [{ ...tableau, premiere: 1 }] })).toBeNull();
+    expect(analyserVueDirect({ ...complete, scoresRecents: [{ ...tableau, consolante: false }] })).toBeNull();
+    expect(analyserVueDirect({ ...complete, scoresRecents: [{ ...recent, premiere: 5 }] })).toBeNull();
     const ligne = complete.classement!.lignes[0]!;
     expect(
       analyserVueDirect({ ...complete, classement: { definitif: true, lignes: [{ ...ligne, retrait: 'x' }] } }),

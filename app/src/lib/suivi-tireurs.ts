@@ -15,7 +15,15 @@ export interface SituationTireur {
   /** Le prochain match : en piste maintenant, ou après `avant` matchs de la poule ; au tableau, sa piste. */
   prochain:
     | { phase: 'poule'; adversaire: string; enPiste: boolean; avant: number; piste: number }
-    | { phase: 'tableau'; adversaire: string; enPiste: boolean; piste: number | null; tour: number }
+    | {
+        phase: 'tableau';
+        adversaire: string;
+        enPiste: boolean;
+        piste: number | null;
+        tour: number;
+        /** US-191 CA-4 : le tableau d'un match de classement ou de la consolante. */
+        tableau?: { tour: number; premiere?: number; consolante?: true };
+      }
     | null;
   /** Place finale, une fois classé. */
   place: number | null;
@@ -47,6 +55,15 @@ export function situationTireur(vue: VueDirect, tireurId: string): SituationTire
         enPiste: match.enPiste,
         piste: match.piste,
         tour: match.tour,
+        ...(match.consolante || (match.premiere ?? 1) > 3
+          ? {
+              tableau: {
+                tour: match.tour,
+                ...(match.premiere ? { premiere: match.premiere } : {}),
+                ...(match.consolante ? { consolante: match.consolante } : {}),
+              },
+            }
+          : {}),
       };
     }
   } else if (vue.etape === 'poules' && poule && !resultat?.retrait) {

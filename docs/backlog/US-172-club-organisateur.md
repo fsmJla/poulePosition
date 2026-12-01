@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F2 (exigences §3)
 - **Priorité :** P3
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-023, US-045
 - **Branche / PR :** `us/US-172-club-organisateur`
 
@@ -64,3 +64,4 @@ Champ facultatif `clubOrganisateur` (texte ou null) dans `DonneesManifestation` 
 |---|---|
 | 2026-11-29 | Créée ; maquette « Club organisateur et logo » (planches 52 à 56) validée, sans mention « Organisé par ». |
 | 2026-11-29 | Implémentée (`clubOrganisateur` facultatif, `clubsDesEpreuves`, champ et liste des clubs connus dans « Modifier la manifestation ») ; en revue. |
+| 2026-12-01 | Recette OK ; mergée dans `dev` ; terminée |

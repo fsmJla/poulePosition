@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F2, F10 (exigences §3)
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-189, US-186, US-188
 - **Branche / PR :** `us/US-190-tirer-la-consolante`
 
@@ -91,3 +91,4 @@ Comme le tableau : tout se fait sur le pilote sans internet. Testé en E2E hors 
 |---|---|
 | 2026-12-01 | Créée |
 | 2026-12-01 | Implémentée (case de la formule, onglet et classement de la consolante, vainqueur au Résumé) ; en revue |
+| 2026-12-01 | Recette groupée OK (US-185 à US-192) ; mergée dans `dev` ; terminée |

@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F10 (exigences §3)
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-185, US-110, US-111, US-112, US-113, US-115
 - **Branche / PR :** `us/US-188-tirer-les-places-au-tableau`
 
@@ -99,3 +99,4 @@ Comme le tableau (US-110 à US-113) : tout se fait sur le pilote sans internet. 
 |---|---|
 | 2026-12-01 | Créée |
 | 2026-12-01 | Implémentée (onglets des tableaux, tours et arbre des places, saisie aux touches de classement) ; en revue |
+| 2026-12-01 | Recette groupée OK (US-185 à US-192) ; mergée dans `dev` ; terminée |

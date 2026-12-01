@@ -3,6 +3,7 @@ import { projeter, vueDirect, type Evenement, type Proposition, type VueDirect }
 import type { MatchTableauVue } from '@poule-position/domaine';
 import {
   arbreDuTableau,
+  cadresDesPlaces,
   dureeDeLaPage,
   formaterReste,
   groupesDuBandeau,
@@ -396,5 +397,87 @@ describe('enchaînement des épreuves en mode Accueil (US-160)', () => {
     ).toBe(32_000);
     expect(dureeDeLaPage({ type: 'podium', epreuveId: vue.epreuveId }, vues, 15)).toBe(15_000);
     expect(dureeDeLaPage(null, vues, 5)).toBe(5_000);
+  });
+});
+
+describe('US-191 : la vue « Places et consolante » (planche 61)', () => {
+  // Six tireurs, rangs a d b e c f ; tableau de 8 : c contre e, b contre f ; e et b gagnent ; consolante : c contre f.
+  const avecConsolante = [
+    ...poulesFinies,
+    { type: 'FormuleModifiee', donnees: { placesTirees: 4, consolante: true, touchesClassement: 10 } } as Proposition,
+    { type: 'TableauCree', donnees: { qualifies: ['a', 'd', 'b', 'e', 'c', 'f'] } } as Proposition,
+    {
+      type: 'ScoreTableauSaisi',
+      donnees: { match: '8-2', tireurA: 'e', tireurB: 'c', touchesA: 15, touchesB: 3 },
+    } as Proposition,
+    {
+      type: 'ScoreTableauSaisi',
+      donnees: { match: '8-3', tireurA: 'b', tireurB: 'f', touchesA: 15, touchesB: 3 },
+    } as Proposition,
+  ];
+  it('CA-1 : la vue publie les matchs de la consolante et les touches de classement', () => {
+    const vue = vueDe(...avecConsolante);
+    expect(vue.tableau?.touchesClassement).toBe(10);
+    expect(vue.tableau?.matchs.find((m) => m.id === 'c-2-1')).toMatchObject({ consolante: true, etat: 'aTirer' });
+  });
+  it('CA-3 : la vue suit le tableau ; masquée, elle est sautée ; l’arbre garde le tableau principal', () => {
+    const vue = vueDe(...avecConsolante);
+    const pages = pagesDeLEpreuve(vue);
+    expect(pages.map((p) => p.type)).toEqual(['tableau', 'places', 'classement']);
+    const places = pages[1] as Extract<(typeof pages)[number], { type: 'places' }>;
+    expect(places.cadres).toHaveLength(1);
+    expect(places.cadres[0]).toMatchObject({ premiere: null, premierTour: 8, vainqueur: null });
+    expect(pagesDeLEpreuve(vue, ['places']).map((p) => p.type)).toEqual(['tableau', 'classement']);
+    const arbre = (pages[0] as Extract<(typeof pages)[number], { type: 'tableau' }>).arbre;
+    expect([...arbre.gauche, ...arbre.droite].flat().some((m) => m.consolante)).toBe(false);
+    // Sans places tirées au-delà de la 4e ni consolante : pas de page.
+    expect(
+      pagesDeLEpreuve(vueDe(...avecConsolante.filter((p) => p.type !== 'FormuleModifiee'))).map((p) => p.type),
+    ).not.toContain('places');
+  });
+  it('CA-2 et CA-5 : l’appel dit le tableau ; le vainqueur de la consolante', () => {
+    const vue = vueDe(...avecConsolante, { type: 'MatchTableauAppele', donnees: { match: 'c-2-1', piste: 3 } });
+    expect(pistesDeLAppel(vue)[0]).toMatchObject({ piste: 3, contexte: { tour: 2, consolante: true } });
+    const finie = vueDe(...avecConsolante, {
+      type: 'ScoreTableauSaisi',
+      donnees: { match: 'c-2-1', tireurA: 'f', tireurB: 'c', touchesA: 10, touchesB: 4 },
+    });
+    const cadre = cadresDesPlaces(finie.tableau!.matchs, finie.tableau!.taille)[0]!;
+    expect(cadre.vainqueur).toBe('f');
+  });
+  it('CA-3 et CA-4 : tableaux de classement par places, en cours d’abord ; un grand cadre se coupe en moitiés', () => {
+    const m = (id: string, tour: number, numero: number, extra: Partial<MatchTableauVue>, etat = 'aTirer') =>
+      ({
+        id,
+        tour,
+        numero,
+        haut: { tireurId: 'a', rang: 1, provenance: null },
+        bas: { tireurId: 'b', rang: 2, provenance: null },
+        etat,
+        touches: null,
+        vainqueur: null,
+        parPriorite: false,
+        piste: null,
+        enPiste: false,
+        appeleA: null,
+        ...extra,
+      }) as MatchTableauVue;
+    const fini = Array.from({ length: 4 }, (_, i) => m(`p9-8-${i + 1}`, 8, i + 1, { premiere: 9 }, 'regle'));
+    const enCours = [
+      m('p5-4-1', 4, 1, { premiere: 5 }),
+      m('p5-2-1', 2, 1, { premiere: 5 }),
+      m('p7-2-1', 2, 1, { premiere: 7 }),
+    ];
+    const cadres = cadresDesPlaces([...fini, ...enCours], 32);
+    expect(cadres.map((c) => c.premiere)).toEqual([5, 9]);
+    expect(cadres[0]!.colonnes.map((c) => [c.premiere, c.taille])).toEqual([
+      [5, 4],
+      [5, 2],
+      [7, 2],
+    ]);
+    const grand = Array.from({ length: 16 }, (_, i) => m(`c-32-${i + 1}`, 32, i + 1, { consolante: true }, 'regle'));
+    const coupes = cadresDesPlaces([m('32-1', 32, 1, {}), ...grand], 64);
+    expect(coupes.map((c) => c.moitie)).toEqual(['haute', 'basse']);
+    expect(coupes[0]!.colonnes[0]!.matchs).toHaveLength(8);
   });
 });

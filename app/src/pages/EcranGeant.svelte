@@ -120,7 +120,13 @@
   const texteScore = ({ score, tireurA, tireurB }: GroupeBandeau['scores'][number]) =>
     score.poule !== null
       ? t.scorePoule(tireurA, score.touchesA, score.touchesB, tireurB, score.poule)
-      : t.scoreTableau(t.tour(score.tour ?? 2), tireurA, score.touchesA, score.touchesB, tireurB);
+      : t.scoreTableau(
+          t.tableauDuMatch({ ...score, tour: score.tour ?? 2 }),
+          tireurA,
+          score.touchesA,
+          score.touchesB,
+          tireurB,
+        );
 
   const heure = (instant: number) => {
     const date = new Date(instant);
@@ -179,6 +185,7 @@
     if (p.type === 'poules') return t.poules(p.poules.map(({ numero }) => numero));
     if (p.type === 'classement') return p.final ? t.classementFinal : t.classement;
     if (p.type === 'tableau') return p.arbre.moitie ? t.moitie(p.arbre.moitie) : t.tableau;
+    if (p.type === 'places') return t.places;
     if (p.type === 'podium') return t.terminee;
     if (p.type === 'accueil') return t.accueil.pastille;
     return t.attente;
@@ -233,6 +240,30 @@
   );
 </script>
 
+<!-- US-143 : une carte de match de l'arbre ; US-191 : aussi dans la vue « Places et consolante ». -->
+{#snippet carte(match: MatchTableauVue, miroir: boolean)}
+  {@const gagnantHaut = match.vainqueur !== null && match.vainqueur === match.haut.tireurId}
+  <div
+    class="carte-match"
+    class:miroir
+    class:appele={match.piste !== null && match.etat === 'aTirer'}
+    class:exempte={match.etat === 'exempt'}
+    data-match={match.id}
+  >
+    {#each [['haut', gagnantHaut, 0], ['bas', match.vainqueur !== null && !gagnantHaut, 1]] as const as [cote, gagnant, i] (cote)}
+      {@const place = placeArbre(match, cote)}
+      <div class="place" class:gagnant class:exempt={place.exempt} class:inconnue={place.nom === '–'}>
+        <span class="rang-place">{place.rang ?? ''}</span>
+        <span class="nom-place" title={place.nom}>{nomsCourts ? nomCourt(place.nom) : place.nom}</span>
+        <!-- US-158 CA-6 : un match non tiré n'a pas de score ; l'infobulle le dit. -->
+        <span class="score-place" title={match.etat === 'nonTire' ? t.nonTire : undefined}
+          >{match.touches ? match.touches[i] : match.etat === 'nonTire' ? '–' : ''}</span
+        >
+      </div>
+    {/each}
+  </div>
+{/snippet}
+
 <div class="ecran">
   {#if etat?.lienInvalide}
     <p class="message">{t.lienInvalide}</p>
@@ -280,7 +311,7 @@
                   >{t.contextePoule(carte.contexte.poule, carte.contexte.numero, carte.contexte.total)}</span
                 >
               {:else if carte.contexte && 'tour' in carte.contexte}
-                <span class="contexte">{t.tour(carte.contexte.tour)}</span>
+                <span class="contexte">{t.tableauDuMatch(carte.contexte)}</span>
               {:else if carte.contexte && 'pouleTerminee' in carte.contexte}
                 <span class="contexte">{t.pouleTerminee(carte.contexte.pouleTerminee)}</span>
               {/if}
@@ -389,28 +420,6 @@
       {:else if page?.type === 'tableau'}
         <!-- US-143 : arbre symétrique ; moitié haute à gauche, basse à droite, finale et petite finale au centre. -->
         {@const arbre = page.arbre}
-        {#snippet carte(match: MatchTableauVue, miroir: boolean)}
-          {@const gagnantHaut = match.vainqueur !== null && match.vainqueur === match.haut.tireurId}
-          <div
-            class="carte-match"
-            class:miroir
-            class:appele={match.piste !== null && match.etat === 'aTirer'}
-            class:exempte={match.etat === 'exempt'}
-            data-match={match.id}
-          >
-            {#each [['haut', gagnantHaut, 0], ['bas', match.vainqueur !== null && !gagnantHaut, 1]] as const as [cote, gagnant, i] (cote)}
-              {@const place = placeArbre(match, cote)}
-              <div class="place" class:gagnant class:exempt={place.exempt} class:inconnue={place.nom === '–'}>
-                <span class="rang-place">{place.rang ?? ''}</span>
-                <span class="nom-place" title={place.nom}>{nomsCourts ? nomCourt(place.nom) : place.nom}</span>
-                <!-- US-158 CA-6 : un match non tiré n'a pas de score ; l'infobulle le dit. -->
-                <span class="score-place" title={match.etat === 'nonTire' ? t.nonTire : undefined}
-                  >{match.touches ? match.touches[i] : match.etat === 'nonTire' ? '–' : ''}</span
-                >
-              </div>
-            {/each}
-          </div>
-        {/snippet}
         <div
           class="arbre"
           style="--colonnes: {arbre.tours.length}fr; --echelle: {echelleArbre(arbre)}; --centre: {echelleArbre(arbre) *
@@ -456,6 +465,45 @@
               {/each}
             </div>
           {/if}
+        </div>
+      {:else if page?.type === 'places'}
+        <!-- US-191 CA-3 (planche 61) : un cadre par tableau de classement ou pour la consolante, en arbre. -->
+        <div class="places">
+          {#each page.cadres as cadre (`${cadre.premiere ?? 'c'}-${cadre.moitie ?? ''}`)}
+            {@const touchesCadre = vue?.tableau?.touchesClassement ?? vue?.tableau?.touches ?? 15}
+            <section class="cadre-places" style="--colonnes: {cadre.colonnes.length}; --echelle: 1.3">
+              <header>
+                <h2>
+                  {cadre.premiere !== null
+                    ? t.cadrePlaces(cadre.premiere, cadre.derniere!)
+                    : t.consolante}{#if cadre.moitie}
+                    · {cadre.moitie}{/if}
+                </h2>
+                <span class="contexte">
+                  {cadre.premiere !== null
+                    ? t.cadrePlacesDetail(cadre.premiere, cadre.derniere!, touchesCadre)
+                    : t.consolanteDetail(cadre.premierTour, touchesCadre)}
+                </span>
+              </header>
+              {#if cadre.vainqueur}
+                <p class="vainqueur-consolante">{t.vainqueurConsolante(nom.get(cadre.vainqueur) ?? '')}</p>
+              {/if}
+              <div class="colonnes-places">
+                {#each cadre.colonnes as colonne, c (`${colonne.premiere}-${colonne.taille}`)}
+                  <div class="colonne-arbre">
+                    <h3 class:finale-places={c === cadre.colonnes.length - 1 || colonne.taille === 2}>
+                      {cadre.premiere !== null
+                        ? t.colonnePlaces(colonne.premiere, colonne.taille)
+                        : t.tour(colonne.taille)}
+                    </h3>
+                    <div class="matchs-colonne">
+                      {#each colonne.matchs as match (match.id)}{@render carte(match, false)}{/each}
+                    </div>
+                  </div>
+                {/each}
+              </div>
+            </section>
+          {/each}
         </div>
       {:else if page?.type === 'podium'}
         <div class="podium">
@@ -847,6 +895,56 @@
    * texte suit `--echelle` (plus grand pour un petit tableau) ; le vainqueur d'un match est sur fond d'accent, la finale
    * est encadrée d'or.
    */
+  /* US-191 (planche 61) : deux cadres côte à côte, chacun un arbre en colonnes. */
+  .places {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5em;
+    height: 100%;
+  }
+
+  .cadre-places {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+    min-height: 0;
+    padding: 1em 1.25em;
+    border: 2px solid var(--bordure);
+    border-radius: 0.9em;
+  }
+
+  .cadre-places header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.75em;
+  }
+
+  .cadre-places h2 {
+    margin: 0;
+    font-size: 2.1em;
+  }
+
+  .vainqueur-consolante {
+    margin: 0;
+    color: var(--accent);
+    font-size: 1.6em;
+    font-weight: 700;
+  }
+
+  .colonnes-places {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(var(--colonnes), minmax(0, 1fr));
+    gap: 0.8em;
+    min-height: 0;
+  }
+
+  .colonne-arbre h3.finale-places {
+    background: var(--etat-attente-fond);
+    color: var(--sur-etat-attente-fond);
+  }
+
   .arbre {
     display: grid;
     grid-template-columns: minmax(0, var(--colonnes)) minmax(0, var(--centre)) minmax(0, var(--colonnes));

@@ -201,27 +201,27 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-169](US-169-tireurs-saisissent-rencontres.md) | Laisser les tireurs saisir les rencontres par équipes quand le paramètre le permet (P2) | E10 | Terminée | US-152, US-103, US-104 |
 | [US-170](US-170-ordre-relais-tirage.md) | Tirer au sort l'ordre des relais : ABAB ou ABBA à deux, numéros 1 à 3 à trois (P2) | E10 | Terminée | US-167 |
 | [US-171](US-171-pastille-connexion-pages-publiques.md) | Afficher la pastille « Se connecter » sur toutes les pages publiques (P3) | E2 | Terminée | US-157 |
-| [US-172](US-172-club-organisateur.md) | Renseigner le club organisateur d'une manifestation ou d'une compétition seule (P3) | E2 | En revue | US-023, US-045 |
-| [US-173](US-173-logo-club.md) | Joindre le logo du club organisateur (P3) | E2 | En revue | US-030, US-172 |
-| [US-174](US-174-logo-impressions.md) | Imprimer le logo du club sur toutes les feuilles (P3) | E7 | En revue | US-173, US-120 |
-| [US-175](US-175-logo-pages-publiques.md) | Afficher le logo du club sur les pages publiques (P3) | E9 | En revue | US-173, US-031 |
-| [US-176](US-176-logo-ecran-geant.md) | Afficher le logo du club sur l'écran géant (P3) | E9 | En revue | US-173, US-132, US-160 |
-| [US-177](US-177-feuille-poule-signature.md) | Feuille de poule à remplir : la grille et une colonne « Signature » (P2) | E7 | En revue | US-122 |
-| [US-178](US-178-entete-feuilles-imprimees.md) | Imprimer l'en-tête des feuilles comme dans l'aperçu (correction, P1) | E7 | En revue | US-120, US-129 |
+| [US-172](US-172-club-organisateur.md) | Renseigner le club organisateur d'une manifestation ou d'une compétition seule (P3) | E2 | Terminée | US-023, US-045 |
+| [US-173](US-173-logo-club.md) | Joindre le logo du club organisateur (P3) | E2 | Terminée | US-030, US-172 |
+| [US-174](US-174-logo-impressions.md) | Imprimer le logo du club sur toutes les feuilles (P3) | E7 | Terminée | US-173, US-120 |
+| [US-175](US-175-logo-pages-publiques.md) | Afficher le logo du club sur les pages publiques (P3) | E9 | Terminée | US-173, US-031 |
+| [US-176](US-176-logo-ecran-geant.md) | Afficher le logo du club sur l'écran géant (P3) | E9 | Terminée | US-173, US-132, US-160 |
+| [US-177](US-177-feuille-poule-signature.md) | Feuille de poule à remplir : la grille et une colonne « Signature » (P2) | E7 | Terminée | US-122 |
+| [US-178](US-178-entete-feuilles-imprimees.md) | Imprimer l'en-tête des feuilles comme dans l'aperçu (correction, P1) | E7 | Terminée | US-120, US-129 |
 | [US-179](US-179-lire-feuille-poule-photo.md) | Lire une feuille de poule photographiée sur le téléphone de l'arbitre (P2) | E5 | Terminée | US-098, US-099, US-177 |
 | [US-180](US-180-photo-feuille-poule-fiable.md) | Photo de feuille de poule : poule lue sur le QR, photo gardée pendant une coupure, photo avant le choix de la piste (bug, P1) | E5 | Terminée | US-179 |
 | [US-181](US-181-poule-lue-sur-le-titre.md) | Photo de feuille de poule : poule lue dans le titre imprimé (bug, P1) | E5 | Terminée | US-180 |
 | [US-182](US-182-affichage-impressions.md) | Poules par piste sans déborder sur le pied de page ; un seul cadre de focus sur les champs de recherche (bug, P1) | E7 | Terminée | US-124 |
 | [US-183](US-183-code-couleur-epreuves.md) | Code couleur des épreuves : couleur par épreuve sur toutes les impressions (en-tête option B) et dans l'onglet (P2) | E7 | Terminée | US-120, US-032 |
 | [US-184](US-184-impression-lisere-page-vide.md) | Impression : liseré dans la zone imprimable, plus de page vide en plus (bug, P1) | E7 | Terminée | US-183 |
-| [US-185](US-185-places-tirees-dans-le-journal.md) | Tenir les places tirées (tableaux de classement) dans le journal (technique) | E6 | En revue | US-108, US-114, US-158 |
-| [US-186](US-186-regler-places-tirees-formule.md) | Régler les places tirées sur la page Formule, présentée en cartes | E6 | En revue | US-185 |
-| [US-187](US-187-changer-formule-en-cours.md) | Changer les places tirées ou la consolante en cours d'épreuve, en voyant l'effet | E6 | En revue | US-186, (US-190) |
-| [US-188](US-188-tirer-les-places-au-tableau.md) | Voir, appeler et saisir les matchs de classement dans l'étape Tableau | E6 | En revue | US-185, US-110 à US-115 |
-| [US-189](US-189-consolante-dans-le-journal.md) | Tenir la consolante dans le journal (technique) | E6 | En revue | US-185 |
-| [US-190](US-190-tirer-la-consolante.md) | Ouvrir une consolante et la tirer | E6 | En revue | US-189, US-186, US-188 |
-| [US-191](US-191-diffuser-places-et-consolante.md) | Diffuser les matchs de classement et la consolante (smartphones, écran géant, spectateur) | E9 | Prête | US-188, US-190 |
-| [US-192](US-192-imprimer-places-et-consolante.md) | Imprimer les tableaux de classement, la consolante et son classement (P2) | E7 | En revue | US-188, US-190 |
+| [US-185](US-185-places-tirees-dans-le-journal.md) | Tenir les places tirées (tableaux de classement) dans le journal (technique) | E6 | Terminée | US-108, US-114, US-158 |
+| [US-186](US-186-regler-places-tirees-formule.md) | Régler les places tirées sur la page Formule, présentée en cartes | E6 | Terminée | US-185 |
+| [US-187](US-187-changer-formule-en-cours.md) | Changer les places tirées ou la consolante en cours d'épreuve, en voyant l'effet | E6 | Terminée | US-186, (US-190) |
+| [US-188](US-188-tirer-les-places-au-tableau.md) | Voir, appeler et saisir les matchs de classement dans l'étape Tableau | E6 | Terminée | US-185, US-110 à US-115 |
+| [US-189](US-189-consolante-dans-le-journal.md) | Tenir la consolante dans le journal (technique) | E6 | Terminée | US-185 |
+| [US-190](US-190-tirer-la-consolante.md) | Ouvrir une consolante et la tirer | E6 | Terminée | US-189, US-186, US-188 |
+| [US-191](US-191-diffuser-places-et-consolante.md) | Diffuser les matchs de classement et la consolante (smartphones, écran géant, spectateur) | E9 | Terminée | US-188, US-190 |
+| [US-192](US-192-imprimer-places-et-consolante.md) | Imprimer les tableaux de classement, la consolante et son classement (P2) | E7 | Terminée | US-188, US-190 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.
 

@@ -47,6 +47,20 @@ function lireClassementPoule(brut: unknown): ClassementPouleDirect | null {
 
 /** US-141 : un score récent du bandeau. */
 function lireScoreRecent(brut: unknown): ScoreRecent | null {
+  // US-191 : le tableau d'un match de classement (`premiere`) ou de la consolante, facultatif.
+  if (brut !== null && typeof brut === 'object' && ('premiere' in brut || 'consolante' in brut)) {
+    const { premiere, consolante, ...reste } = brut as Record<string, unknown>;
+    if (premiere !== undefined && !estEntier(premiere, 4)) return null;
+    if (consolante !== undefined && consolante !== true) return null;
+    const score = lireScoreRecent(reste);
+    return score && score.tour !== null
+      ? ({
+          ...score,
+          ...(premiere !== undefined ? { premiere } : {}),
+          ...(consolante ? { consolante } : {}),
+        } as ScoreRecent)
+      : null;
+  }
   const o = aExactementLesChamps(brut, ['date', 'poule', 'tour', 'tireurA', 'tireurB', 'touchesA', 'touchesB']);
   if (!o || !estEntier(o.date) || !estEntierOuNull(o.poule, 1) || !estEntierOuNull(o.tour)) return null;
   if (!estTexte(o.tireurA) || !estTexte(o.tireurB) || !estEntier(o.touchesA) || !estEntier(o.touchesB)) return null;
