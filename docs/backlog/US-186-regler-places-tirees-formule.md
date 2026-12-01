@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F2 (exigences §3)
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-185
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-186-regler-places-tirees-formule`
 
 ## Récit
 
@@ -96,6 +96,14 @@ en E2E hors ligne.
 - La carte « Déroulé prévu » est nouvelle. Elle sert à décider en voyant le volume de matchs, sans estimer de
   durée (une estimation viendra plus tard si besoin).
 - Les touches de classement sont communes au match pour la 3e place, aux places 5 et suivantes et à la consolante.
+- Prises pendant l'implémentation (écarts à la planche 57, déclarés) :
+  - l'entête de l'épreuve (nom, pastille) vient du gabarit commun des étapes, comme pour « Paramètres » ; l'étape
+    garde son titre « Formule de l’épreuve » et la formule résumée dessous ; l'historique reste en bas de page (pas
+    dans le menu « ⋯ ») ;
+  - les temps de match sont dans les cartes « Poules » et « Tableau » ; leur explication est sous le titre de la
+    carte « Tableau » ;
+  - sans inscrits, toutes les options sont proposées, sans décompte ; avec moins de 4 tireurs, une mention le dit ;
+  - la consolante (case de la planche) arrive avec US-190.
 
 ## Questions bloquantes
 
@@ -112,3 +120,4 @@ en E2E hors ligne.
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée |
+| 2026-12-01 | Implémentée (page en cartes, déroulé prévu, places tirées, touches de classement, smartphone) ; en revue |

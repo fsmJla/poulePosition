@@ -33,6 +33,8 @@ const ouvrirFormule = async (page: Page) => {
 };
 
 const enregistrer = (page: Page) => page.getByRole('button', { name: 'Enregistrer la formule' }).click();
+/** US-186 : une option de « Places tirées » (« Jusqu’à la 4e » est le match pour la 3e place). */
+const places = (page: Page, nom: string) => page.getByRole('radio', { name: new RegExp('^' + nom) });
 
 test('US-028 CA-1 : une nouvelle épreuve a la formule par défaut', async ({ page }) => {
   await seConnecter(page);
@@ -42,7 +44,9 @@ test('US-028 CA-1 : une nouvelle épreuve a la formule par défaut', async ({ pa
   await ouvrirFormule(page);
   await expect(page.getByLabel('Touches en poules')).toHaveValue('5');
   await expect(page.getByLabel('Touches au tableau')).toHaveValue('15');
-  await expect(page.getByLabel('Match pour la 3e place')).not.toBeChecked();
+  // US-186 CA-3 et CA-6 : « Aucune » place tirée par défaut ; plus de case « Match pour la 3e place ».
+  await expect(places(page, 'Aucune')).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Match pour la 3e place' })).toHaveCount(0);
   await expect(page.getByText('D’autres formules seront proposées plus tard.')).toBeVisible();
 });
 
@@ -59,7 +63,7 @@ test('US-028 CA-2 et CA-6 : régler les touches et la 3e place met la formule à
   await expect(page.getByText('Poules en 5 touches, sans élimination · Tableau en 10 touches')).toBeVisible();
 
   await page.getByLabel('Touches en poules').fill('4');
-  await page.getByLabel('Match pour la 3e place').check();
+  await places(page, 'Jusqu’à la 4e').check();
   await enregistrer(page);
   await expect(
     page.getByText('Poules en 4 touches, sans élimination · Tableau en 10 touches · Match pour la 3e place'),
@@ -68,13 +72,13 @@ test('US-028 CA-2 et CA-6 : régler les touches et la 3e place met la formule à
   const historique = page.locator('section ol li');
   await expect(historique).toHaveCount(2);
   await expect(historique.first()).toContainText('Tableau en 10 touches');
-  await expect(historique.last()).toContainText('Poules en 4 touches · Match pour la 3e place activé');
+  await expect(historique.last()).toContainText('Poules en 4 touches · Places tirées jusqu’à la 4e');
   await expect(page.getByText(/en attente d’envoi/)).toHaveCount(0, { timeout: 20_000 });
 
   // La formule survit au rechargement : elle vient du journal.
   await page.reload();
   await expect(page.getByLabel('Touches en poules')).toHaveValue('4');
-  await expect(page.getByLabel('Match pour la 3e place')).toBeChecked();
+  await expect(places(page, 'Jusqu’à la 4e')).toBeChecked();
 });
 
 test('US-028 CA-2 : des touches hors bornes sont refusées', async ({ page }) => {
@@ -102,7 +106,7 @@ test('US-028 : un autre PC voit la formule en lecture seule', async ({ page, bro
       timeout: 20_000,
     });
     await expect(autre.getByLabel('Touches en poules')).toBeDisabled();
-    await expect(autre.getByLabel('Match pour la 3e place')).toBeDisabled();
+    await expect(places(autre, 'Jusqu’à la 4e')).toBeDisabled();
     await expect(autre.getByRole('button', { name: 'Enregistrer la formule' })).toHaveCount(0);
   } finally {
     await autrePc.close();
@@ -118,7 +122,7 @@ test('US-028 hors ligne : régler la formule réseau coupé, puis l’envoyer au
 
   await context.setOffline(true);
   await ouvrirFormule(page);
-  await page.getByLabel('Match pour la 3e place').check();
+  await places(page, 'Jusqu’à la 4e').check();
   await enregistrer(page);
 
   await expect(
