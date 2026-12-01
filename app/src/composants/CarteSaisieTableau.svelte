@@ -4,6 +4,7 @@
   // « Abandon, forfait, exclusion… » et l'état de la saisie. Deux choix enregistrent le score ; une égalité demande le
   // vainqueur par priorité, dont le choix enregistre. Le contrôle est celui du domaine.
   import {
+    origineDe,
     boutonsDuScore,
     choisirSurPave,
     controleScoreTableau,
@@ -146,7 +147,7 @@
 <section class="carte" aria-label={t.carteSaisie}>
   <header class="entete">
     <div class="identite">
-      <h3>{t.titreMatch(match.tour, match.numero)}</h3>
+      <h3>{t.titreMatch(match.tour, match.numero, match.premiere)}</h3>
       <span class="discret">{piste}</span>
     </div>
     {#if modifiable && match.etat === 'aTirer'}{@render appel?.()}{/if}
@@ -154,11 +155,10 @@
 
   {#if match.etat === 'attente'}
     <p class="discret attente">
-      {t.enAttenteDe(
-        haut.tireurId
-          ? t.provenance(...(bas.provenance!.split('-').map(Number) as [number, number]), match.tour === 0)
-          : t.provenance(...(haut.provenance!.split('-').map(Number) as [number, number]), match.tour === 0),
-      )}
+      {#if origineDe(match, haut.tireurId ? bas : haut)}
+        {@const origine = origineDe(match, haut.tireurId ? bas : haut)!}
+        {t.enAttenteDe(t.provenance(origine.taille, origine.numero, origine.perdant))}
+      {/if}
     </p>
   {:else if match.retrait}
     <p class="attente">{t.retraitConstat(t.motifCourt(match.retrait.motif), nom(match.retrait.tireurId))}</p>
@@ -195,10 +195,12 @@
             </div>
           {:else if suivantRegle}
             <p class="discret">
-              {t.corrigerDabord(t.titreMatch(suivantRegle.tour, suivantRegle.numero).toLowerCase())}
+              {t.corrigerDabord(
+                t.titreMatch(suivantRegle.tour, suivantRegle.numero, suivantRegle.premiere).toLowerCase(),
+              )}
             </p>
             <button type="button" class="secondaire" onclick={() => choisir(suivantRegle.id)}
-              >{t.titreMatch(suivantRegle.tour, suivantRegle.numero)}</button
+              >{t.titreMatch(suivantRegle.tour, suivantRegle.numero, suivantRegle.premiere)}</button
             >
           {:else if match.parPriorite && !egaliteADepartager}
             <p class="discret">{t.prioriteMention} : {nomCourt(match.vainqueur)}</p>

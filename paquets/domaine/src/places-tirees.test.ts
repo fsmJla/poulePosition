@@ -17,7 +17,10 @@ import {
   dernierePlaceTiree,
   effetChangement,
   groupesDeClassement,
+  avancementGroupe,
   idMatchDe,
+  lireIdMatch,
+  origineDe,
   matchDuTableau,
   nombreDeMatchs,
   optionsDe,
@@ -480,5 +483,21 @@ describe('US-185 : diffusion', () => {
     expect(diffuse({})).toBe(true);
     expect(diffuse({ premiere: 3 })).toBe(true);
     expect(diffuse({ premiere: 5 })).toBe(false);
+  });
+});
+
+describe('US-188 : lire un match de classement', () => {
+  it('identifiant, provenance et avancement d’un tableau de classement', () => {
+    expect(lireIdMatch('16-3')).toEqual({ premiere: 1, taille: 16, numero: 3 });
+    expect(lireIdMatch('3e')).toEqual({ premiere: 3, taille: 2, numero: 1 });
+    expect(lireIdMatch('p5-4-2')).toEqual({ premiere: 5, taille: 4, numero: 2 });
+    expect(lireIdMatch('x')).toEqual({ premiere: 1, taille: 0, numero: 0 });
+    const s = structureTableau(etat(quarts), huit)!;
+    const m = matchDuTableau(s, 'p7-2-1')!;
+    expect(origineDe(m, m.haut)).toEqual({ taille: 4, numero: 1, perdant: true });
+    const cinq = matchDuTableau(s, 'p5-2-1')!;
+    expect(origineDe(cinq, cinq.haut)).toEqual({ taille: 4, numero: 1, perdant: false });
+    expect(origineDe(matchDuTableau(s, '8-1')!, { provenance: null })).toBeNull();
+    expect(avancementGroupe(groupesDeClassement(s)[0]!)).toEqual({ regles: 0, total: 4 });
   });
 });

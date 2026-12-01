@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F10 (exigences §3)
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-185, US-110, US-111, US-112, US-113, US-115
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-188-tirer-les-places-au-tableau`
 
 ## Récit
 
@@ -78,6 +78,11 @@ Comme le tableau (US-110 à US-113) : tout se fait sur le pilote sans internet. 
 ## Hypothèses
 
 - Les onglets ajoutés par cette US servent aussi à la consolante (US-190).
+- Prises pendant l'implémentation :
+  - les tours d'un tableau de classement se nomment par leurs places (« Places 5 à 8 », « Places 5 et 6 », « Places 7
+    et 8 ») ; la planche disait « Demi-finales » pour le premier ;
+  - l'onglet choisi n'est pas gardé dans l'adresse (comme le tour choisi aujourd'hui) ;
+  - la pilule « Classement final » reste dans l'onglet « Tableau principal ».
 
 ## Questions bloquantes
 
@@ -93,3 +98,4 @@ Comme le tableau (US-110 à US-113) : tout se fait sur le pilote sans internet. 
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée |
+| 2026-12-01 | Implémentée (onglets des tableaux, tours et arbre des places, saisie aux touches de classement) ; en revue |

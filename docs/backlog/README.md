@@ -217,7 +217,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-185](US-185-places-tirees-dans-le-journal.md) | Tenir les places tirées (tableaux de classement) dans le journal (technique) | E6 | En revue | US-108, US-114, US-158 |
 | [US-186](US-186-regler-places-tirees-formule.md) | Régler les places tirées sur la page Formule, présentée en cartes | E6 | En revue | US-185 |
 | [US-187](US-187-changer-formule-en-cours.md) | Changer les places tirées ou la consolante en cours d'épreuve, en voyant l'effet | E6 | Prête | US-186, (US-190) |
-| [US-188](US-188-tirer-les-places-au-tableau.md) | Voir, appeler et saisir les matchs de classement dans l'étape Tableau | E6 | Prête | US-185, US-110 à US-115 |
+| [US-188](US-188-tirer-les-places-au-tableau.md) | Voir, appeler et saisir les matchs de classement dans l'étape Tableau | E6 | En revue | US-185, US-110 à US-115 |
 | [US-189](US-189-consolante-dans-le-journal.md) | Tenir la consolante dans le journal (technique) | E6 | Prête | US-185 |
 | [US-190](US-190-tirer-la-consolante.md) | Ouvrir une consolante et la tirer | E6 | Prête | US-189, US-186, US-188 |
 | [US-191](US-191-diffuser-places-et-consolante.md) | Diffuser les matchs de classement et la consolante (smartphones, écran géant, spectateur) | E9 | Prête | US-188, US-190 |
