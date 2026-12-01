@@ -17,7 +17,6 @@
     BANDEAU_DEFAUT,
     BANDEAU_MINUTES_MAX,
     BANDEAU_MINUTES_MIN,
-    STYLES_ECRAN,
     type StyleEcran,
     DUREE_PAGE_DEFAUT,
     DUREE_PAGE_MAX,
@@ -26,6 +25,7 @@
     type ReglagesEcran,
     type VueEcran,
   } from '@poule-position/protocole';
+  import { stylesProposes } from '../lib/style-sponsor';
   import { textes } from '../lib/textes';
 
   interface Proprietes {
@@ -61,6 +61,12 @@
     bandeauActif = initial?.bandeau.actif ?? BANDEAU_DEFAUT.actif;
     minutes = initial?.bandeau.minutes ?? BANDEAU_DEFAUT.minutes;
     dialogue?.showModal();
+  });
+
+  // US-195 CA-1 : « Orpi » n'est proposé que pour une épreuve cochée d'une compétition Orpi ; sinon, retour à « Sombre ».
+  const styles = $derived(stylesProposes(groupes, epreuves));
+  $effect(() => {
+    if (!styles.includes(style)) style = 'sombre';
   });
 
   const basculer = <T,>(liste: T[], valeur: T): T[] =>
@@ -161,7 +167,7 @@
     <fieldset>
       <legend>{tf.style}</legend>
       <div class="vues">
-        {#each STYLES_ECRAN as valeur (valeur)}
+        {#each styles as valeur (valeur)}
           <label>
             <input type="radio" name="style" value={valeur} bind:group={style} />
             {tf.styles[valeur]}

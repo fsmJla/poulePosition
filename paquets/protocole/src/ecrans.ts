@@ -15,8 +15,8 @@ export const DUREE_PAGE_MAX = 120;
 export const LONGUEUR_MAX_NOM_ECRAN = 60;
 export const EPREUVES_MAX_ECRAN = 50;
 
-/** US-140 : style d'un écran ; « sombre » par défaut, y compris pour un écran créé avant l'US. */
-export const STYLES_ECRAN = ['sombre', 'clair'] as const;
+/** US-140 : style d'un écran ; « sombre » par défaut, y compris pour un écran créé avant l'US. US-195 : « orpi ». */
+export const STYLES_ECRAN = ['sombre', 'clair', 'orpi'] as const;
 export type StyleEcran = (typeof STYLES_ECRAN)[number];
 
 /** US-141 : bandeau des derniers scores, désactivé par défaut ; scores des N dernières minutes. */

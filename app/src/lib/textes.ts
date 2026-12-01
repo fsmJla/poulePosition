@@ -460,6 +460,8 @@ export const textes = {
   },
   /** US-134 : l'écran géant lui-même (planches 31 à 35). */
   ecranGeant: {
+    /** US-195 CA-3 : nom accessible du logo du sponsor. */
+    logoOrpi: 'Orpi',
     connexion: 'Connexion au serveur…',
     lienInvalide: 'Ce lien d’écran n’est plus valable : demandez le nouveau à l’organisateur.',
     pleinEcran: 'Plein écran',
@@ -632,7 +634,7 @@ export const textes = {
       secondes: 'secondes',
       vues: 'Vues à afficher',
       style: 'Style',
-      styles: { sombre: 'Sombre', clair: 'Clair' },
+      styles: { sombre: 'Sombre', clair: 'Clair', orpi: 'Orpi' },
       bandeau: 'Bandeau des derniers scores',
       bandeauMinutes: 'Scores des dernières',
       minutes: 'minutes',

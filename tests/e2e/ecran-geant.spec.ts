@@ -200,3 +200,48 @@ test('US-140 à US-142 : thème clair puis sombre sans rechargement, bandeau des
   await modification.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(ecran.locator('html')).toHaveAttribute('data-theme', 'sombre', { timeout: 10_000 });
 });
+
+test('US-195 CA-1 à CA-3 : le style « Orpi », proposé pour une compétition Orpi, avec son logo', async ({
+  page,
+  context,
+}, info) => {
+  test.skip(info.project.name !== 'pc', 'Écran géant : projet « pc » seulement');
+  test.setTimeout(180_000);
+  await seConnecter(page);
+  const adresse = await epreuveAvecPresentes(page, 6, 6, 'individuelle', {}, 'Challenge Orpi');
+  const nom = (await page.getByRole('heading', { level: 1 }).textContent())?.trim() ?? '';
+
+  await page.goto(adresse);
+  await page
+    .getByRole('button', { name: /^Autres actions pour / })
+    .first()
+    .click();
+  await page.getByRole('menuitem', { name: /Écrans géants/ }).click();
+  await page.getByRole('button', { name: 'Ajouter un écran' }).click({ timeout: 20_000 });
+  const fenetre = page.getByRole('dialog', { name: 'Nouvel écran' });
+  const epreuve = fenetre.getByRole('checkbox', { name: new RegExp(nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
+  const orpi = fenetre.getByRole('radio', { name: 'Orpi' });
+
+  // CA-1 : proposé dès qu'une épreuve cochée est d'une compétition Orpi ; décochée, retour à « Sombre ».
+  await expect(orpi).toHaveCount(0);
+  await epreuve.check();
+  await orpi.check();
+  await epreuve.uncheck();
+  await expect(orpi).toHaveCount(0);
+  await expect(fenetre.getByRole('radio', { name: 'Sombre' })).toBeChecked();
+  await epreuve.check();
+  await orpi.check();
+  await fenetre.getByRole('button', { name: 'Enregistrer' }).click();
+  const lien = (await page.getByRole('article', { name: 'Écran de la salle' }).locator('code').textContent()) ?? '';
+
+  // CA-2 et CA-3 : les couleurs d'Orpi (filet rouge sous l'entête) et le logo Orpi.
+  const ecran = await context.newPage();
+  await ecran.setViewportSize({ width: 1920, height: 1080 });
+  await ecran.goto(new URL(lien).pathname + new URL(lien).hash);
+  await expect(ecran.locator('html')).toHaveAttribute('data-theme', 'orpi', { timeout: 20_000 });
+  await expect(ecran.getByRole('img', { name: 'Orpi' })).toBeVisible();
+  const entete = ecran.locator('.ecran > header');
+  expect(await entete.evaluate((e) => getComputedStyle(e).borderBottomColor)).toBe('rgb(227, 6, 19)');
+  expect(await ecran.locator('.ecran').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');
+  await info.attach('ecran-orpi', { body: await ecran.screenshot(), contentType: 'image/png' });
+});

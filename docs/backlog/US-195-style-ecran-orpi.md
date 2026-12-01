@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F13 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-140, US-176
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-195-style-ecran-orpi`
 
 ## Récit
 
@@ -68,6 +68,10 @@ fenêtre locale de l'écran (US-136) garde le style et le logo sans internet.
   la preview.
 - Le logo Orpi est celui de l'entête du site (`docs/maquettes/orpi/logo-orpi.svg`), utilisé pour un challenge que
   parraine Orpi.
+- Prises pendant l'implémentation :
+  - le thème `orpi` est un thème clair redéfini (`app.css`) ; le mode sombre du système ne s'y applique pas ;
+  - texte discret `#5b666c` et accent de texte `#d1051a` (un peu plus foncés que ceux du site) pour garder 4,5:1
+    sur fond blanc ; le rouge Orpi `#e30613` reste celui des aplats (filet, pastille, logo).
 - Pas de réglage libre des couleurs ni d'autre sponsor ici : c'est US-144, qui reste à spécifier.
 
 ## Questions bloquantes
@@ -84,3 +88,4 @@ fenêtre locale de l'écran (US-136) garde le style et le logo sans internet.
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée à la demande de l'utilisateur (challenge Orpi) ; planche 63 |
+| 2026-12-01 | Implémentée (thème, fenêtre de réglage, logo) ; en revue |
