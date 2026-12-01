@@ -74,6 +74,8 @@ test('US-114 CA-4 et CA-5 : activé après la finale, il apparaît ; tiré, il n
   await page.goto(`${adresse}/formule`);
   await page.getByRole('radio', { name: /^Jusqu’à la 4e/ }).check();
   await page.getByRole('button', { name: 'Enregistrer la formule' }).click();
+  // US-187 : en cours d'épreuve, le changement se confirme.
+  await page.getByRole('button', { name: 'Confirmer le changement' }).click();
   await expect(
     page.getByText('Poules en 5 touches, sans élimination · Tableau en 15 touches · Match pour la 3e place'),
   ).toBeVisible();
@@ -89,7 +91,7 @@ test('US-114 CA-4 et CA-5 : activé après la finale, il apparaît ; tiré, il n
 
   // CA-5 : … puis ne se retire plus.
   await page.goto(`${adresse}/formule`);
-  await page.getByRole('radio', { name: /^Aucune/ }).check();
-  await page.getByRole('button', { name: 'Enregistrer la formule' }).click();
+  // US-186 : le choix est grisé, avec sa raison.
+  await expect(page.getByRole('radio', { name: /^Aucune/ })).toBeDisabled();
   await expect(page.getByText('Le match pour la 3e place est déjà tiré')).toBeVisible();
 });
