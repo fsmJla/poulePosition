@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F8 (exigences §3)
 - **Priorité :** P2
 - **Type :** correction
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-102
 - **Branche / PR :** `us/US-194-bandeau-ecartees-reste-ferme`
 
@@ -56,3 +56,4 @@ Sans objet : l'information est gardée sur le PC (stockage du navigateur), sans 
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Signalée par l'utilisateur ; corrigée ; en revue |
+| 2026-12-01 | Validée par l'utilisateur ; mergée dans `dev` ; terminée |
