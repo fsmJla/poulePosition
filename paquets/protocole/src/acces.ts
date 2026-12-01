@@ -1,6 +1,6 @@
 // Demandes d'accès par lien d'invitation (US-196 à US-199, docs/protocole.md §9 bis) : lien d'invitation du club,
 // demande et confirmation par e-mail, traitement par un administrateur.
-import { normaliserEmail, validerEmail, validerNom } from '@poule-position/domaine';
+import { normaliserEmail, validerEmail, validerNom, ROLES, type Role } from '@poule-position/domaine';
 import { CODES_ERREUR_SESSION, type CodeErreurSession, type ErreurReponse } from './session';
 import { aExactementLesChamps } from './validation';
 import { decoderBase64Url, encoderBase64Url } from './authentification';
@@ -79,4 +79,40 @@ export function analyserReponseApercuDemande(
 /** Réponse `{ ok: true }` d'une demande ou d'une confirmation (US-197), ou le refus du serveur. */
 export function analyserReponseSimple(brut: unknown): { ok: true } | { ok: false; erreur: ErreurReponse } {
   return estObjet(brut) && brut.ok === true ? { ok: true } : erreurDe(brut);
+}
+
+/** US-199 : demande d'accès confirmée, en attente d'un administrateur. */
+export interface DemandeEnAttente {
+  id: string;
+  nom: string;
+  email: string;
+  /** Date de la confirmation de l'e-mail, en millisecondes. */
+  demandeeLe: number;
+}
+
+function analyserDemandeEnAttente(brut: unknown): DemandeEnAttente | null {
+  if (!estObjet(brut)) return null;
+  const { id, nom, email, demandeeLe } = brut;
+  if (typeof id !== 'string' || typeof nom !== 'string' || typeof email !== 'string') return null;
+  if (typeof demandeeLe !== 'number' || !Number.isFinite(demandeeLe)) return null;
+  return { id, nom, email, demandeeLe };
+}
+
+/** US-199 CA-1 : réponse de `GET /acces/demandes`, les demandes en attente. */
+export function analyserReponseDemandesEnAttente(
+  brut: unknown,
+): { ok: true; demandes: DemandeEnAttente[] } | { ok: false; erreur: ErreurReponse } {
+  if (!estObjet(brut) || brut.ok !== true) return erreurDe(brut);
+  if (!Array.isArray(brut.demandes)) return { ok: false, erreur: 'REPONSE_INVALIDE' };
+  const demandes = brut.demandes.map(analyserDemandeEnAttente);
+  if (demandes.some((demande) => demande === null)) return { ok: false, erreur: 'REPONSE_INVALIDE' };
+  return { ok: true, demandes: demandes as DemandeEnAttente[] };
+}
+
+/** US-199 CA-2 : corps de `POST /acces/demandes/<id>/acceptation`, exactement `{ role }`. */
+export function analyserDemandeAcceptation(brut: unknown): { ok: true; role: Role } | { ok: false } {
+  const objet = aExactementLesChamps(brut, ['role']);
+  return objet && (ROLES as readonly unknown[]).includes(objet.role)
+    ? { ok: true, role: objet.role as Role }
+    : { ok: false };
 }

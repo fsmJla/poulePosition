@@ -9,6 +9,7 @@ import {
   preparerChangementMotDePasse,
   preparerCreationCompte,
   preparerDemandeInstallation,
+  preparerNouveauMotDePasse,
   type Session,
 } from '@poule-position/protocole';
 import { demarrerFauxSmtp, texteDuMessage, type CourrielRecu, type FauxSmtp } from './faux-smtp';
@@ -342,5 +343,115 @@ describe('prévenir les administrateurs (US-198)', () => {
     await attendrePour('admin2@club.fr', avant);
     expect((await confirmer(jeton)).status).toBe(400);
     await aucunEmailDePlus('admin2@club.fr', avant);
+  });
+});
+
+/** Demande confirmée pour cet e-mail ; renvoie son identifiant dans la liste des demandes en attente. */
+async function demandeEnAttente(email: string, nom = 'Camille Martin'): Promise<string> {
+  expect((await confirmer(await confirmationPour(email, nom))).status).toBe(200);
+  const demande = (await listerDemandes()).find((d) => d.email === email);
+  if (!demande) throw new Error(`Aucune demande en attente pour ${email}`);
+  return demande.id;
+}
+
+async function listerDemandes(jeton = jetonAdmin) {
+  const reponse = await appeler('/acces/demandes', undefined, { jeton, methode: 'GET' });
+  expect(reponse.status).toBe(200);
+  return ((await reponse.json()) as { demandes: { id: string; nom: string; email: string; demandeeLe: number }[] })
+    .demandes;
+}
+
+const accepter = (id: string, role: string, jeton = jetonAdmin) =>
+  appeler(`/acces/demandes/${id}/acceptation`, { role }, { jeton });
+const refuser = (id: string, jeton = jetonAdmin) =>
+  appeler(`/acces/demandes/${id}`, undefined, { jeton, methode: 'DELETE' });
+
+describe('accepter ou refuser une demande (US-199)', () => {
+  it('US-199 CA-1 : la liste donne les demandes confirmées seulement, les plus récentes d’abord', async () => {
+    await confirmationPour('pas-confirmee@club.fr');
+    const id = await demandeEnAttente('liste@club.fr', 'Léa Liste');
+    const demandes = await listerDemandes();
+    expect(demandes[0]).toMatchObject({ id, nom: 'Léa Liste', email: 'liste@club.fr' });
+    expect(demandes[0]!.demandeeLe).toBeGreaterThan(Date.now() - 60_000);
+    expect(demandes.some((d) => d.email === 'pas-confirmee@club.fr')).toBe(false);
+  });
+
+  it('US-199 CA-2 : accepter crée le compte et envoie le lien de 7 jours, qui ouvre une session', async () => {
+    const id = await demandeEnAttente('acceptee@club.fr', 'Ana Acceptée');
+    const avant = recusPour('acceptee@club.fr').length;
+    const reponse = await accepter(id, 'administrateur');
+    expect(reponse.status).toBe(201);
+    const { compte } = (await reponse.json()) as { compte: Record<string, unknown> };
+    expect(compte).toMatchObject({
+      email: 'acceptee@club.fr',
+      nom: 'Ana Acceptée',
+      role: 'administrateur',
+      actif: true,
+      temporaire: true,
+      derniereConnexion: null,
+    });
+    expect((await listerDemandes()).some((d) => d.id === id)).toBe(false);
+
+    const courriel = await attendrePour('acceptee@club.fr', avant + 1);
+    const texte = texteDuMessage(courriel.donnees);
+    expect(texte).toContain('Bonjour Ana Acceptée,');
+    expect(texte).toContain('7 jours');
+    const jeton = /\/reinitialisation#([A-Za-z0-9_-]{43})/.exec(texte)?.[1];
+    expect(jeton).toBeDefined();
+    const choix = await appeler(
+      '/mot-de-passe-oublie/nouveau',
+      await preparerNouveauMotDePasse(jeton!, 'mon-mot-de-passe'),
+    );
+    expect(choix.status).toBe(200);
+    expect(((await choix.json()) as Session).compte).toMatchObject({ role: 'administrateur', temporaire: false });
+    expect((await session('acceptee@club.fr', 'mon-mot-de-passe')).compte.email).toBe('acceptee@club.fr');
+  });
+
+  it('US-199 CA-3 : refuser supprime la demande et envoie l’e-mail de refus ; on peut redemander', async () => {
+    const id = await demandeEnAttente('refusee@club.fr', 'Rémi Refusé');
+    const avant = recusPour('refusee@club.fr').length;
+    const reponse = await refuser(id);
+    expect(reponse.status).toBe(200);
+    expect(await reponse.json()).toEqual({ ok: true });
+    expect((await listerDemandes()).some((d) => d.id === id)).toBe(false);
+    const texte = texteDuMessage((await attendrePour('refusee@club.fr', avant + 1)).donnees);
+    expect(texte).toContain('Bonjour Rémi Refusé,');
+    expect(texte).toContain('n’a pas été acceptée');
+    expect(await confirmationPour('refusee@club.fr')).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  });
+
+  it('US-199 CA-4 : une demande déjà traitée donne 404 DEMANDE_TRAITEE', async () => {
+    const id = await demandeEnAttente('deux-fois@club.fr');
+    expect((await accepter(id, 'organisateur')).status).toBe(201);
+    const encore = await accepter(id, 'organisateur');
+    expect(encore.status).toBe(404);
+    expect(await encore.json()).toEqual({ ok: false, erreur: 'DEMANDE_TRAITEE' });
+    expect((await refuser(id)).status).toBe(404);
+  });
+
+  it('US-199 : un compte créé entre-temps avec le même e-mail donne 409, la demande reste', async () => {
+    const id = await demandeEnAttente('doublon@club.fr');
+    const { demande } = await preparerCreationCompte({
+      email: 'doublon@club.fr',
+      nom: 'Doublon',
+      role: 'organisateur',
+    });
+    expect((await appeler('/comptes', demande, { jeton: jetonAdmin })).status).toBe(201);
+    const reponse = await accepter(id, 'organisateur');
+    expect(reponse.status).toBe(409);
+    expect(await reponse.json()).toEqual({ ok: false, erreur: 'EMAIL_DEJA_UTILISE' });
+    expect((await listerDemandes()).some((d) => d.id === id)).toBe(true);
+    expect((await refuser(id)).status).toBe(200);
+  });
+
+  it('US-199 CA-5 : un organisateur reçoit 403 ; un rôle inconnu 400', async () => {
+    const id = await demandeEnAttente('droits@club.fr');
+    expect((await appeler('/acces/demandes', undefined, { jeton: jetonOrganisateur, methode: 'GET' })).status).toBe(
+      403,
+    );
+    expect((await accepter(id, 'organisateur', jetonOrganisateur)).status).toBe(403);
+    expect((await refuser(id, jetonOrganisateur)).status).toBe(403);
+    expect((await accepter(id, 'arbitre')).status).toBe(400);
+    expect((await listerDemandes()).some((d) => d.id === id)).toBe(true);
   });
 });

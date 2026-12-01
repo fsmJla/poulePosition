@@ -496,6 +496,32 @@ confirmation réussit quand même, et les autres administrateurs sont prévenus.
 
 Une demande non confirmée est purgée à l'expiration de son lien (ADR-0014).
 
+### Accepter ou refuser une demande (US-199)
+
+Routes réservées aux administrateurs, comme au §9.
+
+| Route | Corps | Réponse |
+|---|---|---|
+| `GET /acces/demandes` | — | `200 { "ok": true, "demandes": [{ id, nom, email, demandeeLe }…] }` : les demandes confirmées, les plus récentes d'abord (`demandeeLe` : date de la confirmation, en ms) |
+| `POST /acces/demandes/<id>/acceptation` | exactement `{ role }` | `201 { "ok": true, "compte": CompteResume }` |
+| `DELETE /acces/demandes/<id>` | — | `200 { "ok": true }` |
+
+**Acceptation** : le serveur crée le compte (e-mail et nom de la demande, rôle choisi), **actif** et **temporaire**,
+avec un sel et un vérificateur tirés au hasard (aucun mot de passe ne le produit), supprime la demande, et envoie
+l'e-mail « Votre accès est ouvert » avec le lien `<application>/reinitialisation#<jeton>` du §8 ter, valable
+**7 jours**. La personne y choisit son mot de passe et elle est connectée ; passé ce délai, « Mot de passe oublié »
+marche pour son compte.
+
+**Refus** : la demande est supprimée et la personne reçoit l'e-mail « Votre demande d'accès n'a pas été acceptée » ;
+elle peut refaire une demande avec le lien d'invitation.
+
+| Statut | Code | Cas |
+|---|---|---|
+| `400` | `DEMANDE_INVALIDE` | Corps mal formé, rôle inconnu |
+| `403` | `ACCES_REFUSE` | Organisateur, ou session à mot de passe temporaire |
+| `404` | `DEMANDE_TRAITEE` | Demande inconnue, déjà acceptée ou refusée |
+| `409` | `EMAIL_DEJA_UTILISE` | Un compte a été créé entre-temps avec cet e-mail (la demande reste en attente) |
+
 ## 10. Journal d'une épreuve (US-021)
 
 Le journal est la source de vérité d'une épreuve (ADR-0001). Il est écrit sur le PC pilote, dans la table

@@ -45,6 +45,9 @@ export type Route =
   | { route: 'demande-acces' }
   | { route: 'confirmation-acces' }
   | { route: 'apercu-acces' }
+  | { route: 'demandes-attente' }
+  | { route: 'demande-attente'; id: string }
+  | { route: 'acceptation-demande'; id: string }
   | { route: 'manifestations' }
   | { route: 'manifestation'; id: string }
   | { route: 'archivage-manifestation'; id: string }
@@ -90,6 +93,11 @@ export function analyserChemin(chemin: string): Route | null {
   if (chemin === '/acces/demande') return { route: 'demande-acces' };
   if (chemin === '/acces/confirmation') return { route: 'confirmation-acces' };
   if (chemin === '/acces/confirmation/apercu') return { route: 'apercu-acces' };
+  if (chemin === '/acces/demandes') return { route: 'demandes-attente' };
+  const acceptation = /^\/acces\/demandes\/([A-Za-z0-9-]{1,64})\/acceptation$/.exec(chemin);
+  if (acceptation?.[1]) return { route: 'acceptation-demande', id: acceptation[1] };
+  const demandeAttente = /^\/acces\/demandes\/([A-Za-z0-9-]{1,64})$/.exec(chemin);
+  if (demandeAttente?.[1]) return { route: 'demande-attente', id: demandeAttente[1] };
   const reinitialisation = /^\/comptes\/([A-Za-z0-9-]{1,64})\/mot-de-passe$/.exec(chemin);
   if (reinitialisation?.[1]) return { route: 'reinitialisation', id: reinitialisation[1] };
   const compte = /^\/comptes\/([A-Za-z0-9-]{1,64})$/.exec(chemin);

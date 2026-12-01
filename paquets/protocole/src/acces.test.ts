@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  analyserDemandeAcceptation,
   analyserDemandeAcces,
   analyserDemandeConfirmation,
   analyserReponseApercuDemande,
+  analyserReponseDemandesEnAttente,
   analyserReponseInvitation,
   analyserReponseSimple,
   estJetonLien,
@@ -87,5 +89,32 @@ describe('US-197 : demande d’accès et confirmation', () => {
       ok: false,
       erreur: 'INVITATION_INVALIDE',
     });
+  });
+});
+
+describe('US-199 : demandes en attente, acceptation', () => {
+  const demande = { id: 'd1', nom: 'Camille', email: 'c@club.fr', demandeeLe: 1_795_000_000_000 };
+
+  it('CA-1 : lit la liste des demandes en attente', () => {
+    expect(analyserReponseDemandesEnAttente({ ok: true, demandes: [demande] })).toEqual({
+      ok: true,
+      demandes: [demande],
+    });
+    expect(analyserReponseDemandesEnAttente({ ok: true, demandes: [{ ...demande, demandeeLe: 'hier' }] })).toEqual({
+      ok: false,
+      erreur: 'REPONSE_INVALIDE',
+    });
+    expect(analyserReponseDemandesEnAttente({ ok: true })).toEqual({ ok: false, erreur: 'REPONSE_INVALIDE' });
+    expect(analyserReponseDemandesEnAttente({ ok: false, erreur: 'DEMANDE_TRAITEE' })).toEqual({
+      ok: false,
+      erreur: 'DEMANDE_TRAITEE',
+    });
+  });
+
+  it('CA-2 : l’acceptation porte exactement un rôle connu', () => {
+    expect(analyserDemandeAcceptation({ role: 'organisateur' })).toEqual({ ok: true, role: 'organisateur' });
+    expect(analyserDemandeAcceptation({ role: 'administrateur' })).toEqual({ ok: true, role: 'administrateur' });
+    expect(analyserDemandeAcceptation({ role: 'arbitre' })).toEqual({ ok: false });
+    expect(analyserDemandeAcceptation({ role: 'organisateur', nom: 'x' })).toEqual({ ok: false });
   });
 });

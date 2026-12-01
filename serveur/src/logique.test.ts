@@ -512,6 +512,17 @@ describe('demandes d’accès (US-196 à US-199)', () => {
     expect(analyserChemin('/acces/confirmation/apercu')).toEqual({ route: 'apercu-acces' });
   });
 
+  it('US-199 : reconnaît la liste, l’acceptation et le refus d’une demande', () => {
+    expect(analyserChemin('/acces/demandes')).toEqual({ route: 'demandes-attente' });
+    expect(analyserChemin('/acces/demandes/0b7c-41aa')).toEqual({ route: 'demande-attente', id: '0b7c-41aa' });
+    expect(analyserChemin('/acces/demandes/0b7c-41aa/acceptation')).toEqual({
+      route: 'acceptation-demande',
+      id: '0b7c-41aa',
+    });
+    expect(analyserChemin('/acces/demandes/a b')).toBeNull();
+    expect(analyserChemin('/acces/demandes/x/autre')).toBeNull();
+  });
+
   it('US-197 : le lien ouvre l’application d’origine si elle est autorisée, sinon la production', () => {
     const motifs = 'http://localhost:5280';
     expect(lienApplication('http://localhost:5280', motifs, 'https://prod.fr/', '/acces/confirmation#j')).toBe(

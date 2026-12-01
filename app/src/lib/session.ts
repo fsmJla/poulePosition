@@ -14,6 +14,8 @@ import {
 } from '@poule-position/domaine';
 import {
   analyserReponseApercuDemande,
+  analyserReponseDemandesEnAttente,
+  type DemandeEnAttente,
   analyserReponseSimple,
   analyserReponseCompte,
   analyserReponseInvitation,
@@ -133,6 +135,7 @@ export type ErreurComptes =
   | 'EMAIL_DEJA_UTILISE'
   | 'DERNIER_ADMINISTRATEUR'
   | 'COMPTE_INCONNU'
+  | 'DEMANDE_TRAITEE'
   | 'SESSION_INVALIDE'
   | 'HORS_LIGNE'
   | 'SERVEUR_NON_CONFIGURE'
@@ -143,6 +146,7 @@ const ERREURS_COMPTES: readonly ErreurReponse[] = [
   'EMAIL_DEJA_UTILISE',
   'DERNIER_ADMINISTRATEUR',
   'COMPTE_INCONNU',
+  'DEMANDE_TRAITEE',
   'SERVEUR_NON_CONFIGURE',
 ];
 
@@ -595,6 +599,33 @@ export function creerClientSession({
       const appel = await appelReserve('/acces/invitation', methode);
       if (!appel.ok) return appel;
       const reponse = analyserReponseInvitation(appel.corps);
+      return reponse.ok ? reponse : { ok: false, erreur: erreurComptes(reponse.erreur) };
+    },
+
+    /** US-199 CA-1 : demandes d'accès confirmées, en attente (administrateurs seulement). */
+    async demandesAcces(): Promise<{ ok: true; demandes: DemandeEnAttente[] } | { ok: false; erreur: ErreurComptes }> {
+      const appel = await appelReserve('/acces/demandes', 'GET');
+      if (!appel.ok) return appel;
+      const reponse = analyserReponseDemandesEnAttente(appel.corps);
+      return reponse.ok ? reponse : { ok: false, erreur: erreurComptes(reponse.erreur) };
+    },
+
+    /** US-199 CA-2 : accepte une demande avec ce rôle ; renvoie le compte créé. */
+    async accepterDemandeAcces(
+      id: string,
+      role: Role,
+    ): Promise<{ ok: true; compte: CompteResume } | { ok: false; erreur: ErreurComptes }> {
+      const appel = await appelReserve(`/acces/demandes/${encodeURIComponent(id)}/acceptation`, 'POST', { role });
+      if (!appel.ok) return appel;
+      const reponse = analyserReponseCompte(appel.corps);
+      return reponse.ok ? reponse : { ok: false, erreur: erreurComptes(reponse.erreur) };
+    },
+
+    /** US-199 CA-3 : refuse une demande (elle est supprimée). */
+    async refuserDemandeAcces(id: string): Promise<{ ok: true } | { ok: false; erreur: ErreurComptes }> {
+      const appel = await appelReserve(`/acces/demandes/${encodeURIComponent(id)}`, 'DELETE');
+      if (!appel.ok) return appel;
+      const reponse = analyserReponseSuppression(appel.corps);
       return reponse.ok ? reponse : { ok: false, erreur: erreurComptes(reponse.erreur) };
     },
 

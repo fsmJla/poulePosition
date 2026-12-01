@@ -7,6 +7,7 @@
   import type { CompteResume } from '@poule-position/protocole';
   import FilAriane from '../composants/FilAriane.svelte';
   import LienInvitation from '../composants/LienInvitation.svelte';
+  import CarteDemandesAcces from '../composants/CarteDemandesAcces.svelte';
   import { filSousAccueil } from '../lib/fil-ariane';
   import type { ClientSession, ErreurComptes } from '../lib/session';
   import { textes } from '../lib/textes';
@@ -71,6 +72,12 @@
       window.removeEventListener('offline', surReseau);
     };
   });
+
+  /** US-199 CA-2 : le compte créé par l'acceptation d'une demande rejoint la liste, triée par nom comme le serveur. */
+  function ajouterCompte(compte: CompteResume) {
+    if (!comptes) return;
+    comptes = [...comptes, compte].sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }));
+  }
 
   async function creer(evenement: SubmitEvent) {
     evenement.preventDefault();
@@ -176,6 +183,8 @@
 <main>
   <FilAriane niveaux={filSousAccueil(t.titre, [], textes.entete.accueil)} {naviguer} />
   <h1>{t.titre}</h1>
+
+  <CarteDemandesAcces {client} {surSessionPerdue} {horsLigne} surAcceptation={ajouterCompte} />
 
   <section class="carte" aria-labelledby="titre-creation">
     <h2 id="titre-creation">{t.creation.titre}</h2>

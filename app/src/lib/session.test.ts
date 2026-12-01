@@ -71,7 +71,10 @@ type Route =
   | 'DELETE /acces/invitation'
   | 'POST /acces/demande'
   | 'POST /acces/confirmation'
-  | 'POST /acces/confirmation/apercu';
+  | 'POST /acces/confirmation/apercu'
+  | 'GET /acces/demandes'
+  | 'POST /acces/demandes/d1/acceptation'
+  | 'DELETE /acces/demandes/d1';
 type Reponse = { statut: number; corps: unknown } | 'reseau' | 'jamais';
 
 /** Faux serveur : une réponse par route, et la liste des requêtes reçues. */
@@ -496,6 +499,30 @@ describe('gestion des comptes (US-007)', () => {
       'POST /acces/invitation',
       'DELETE /acces/invitation',
     ]);
+  });
+
+  it('US-199 CA-1 à CA-3 : liste, accepte avec un rôle et refuse les demandes d’accès', async () => {
+    const demande = { id: 'd1', nom: 'Camille', email: 'c@club.fr', demandeeLe: 1_795_000_000_000 };
+    const { serveur, client: c } = await administrateur({
+      'GET /acces/demandes': { statut: 200, corps: { ok: true, demandes: [demande] } },
+      'POST /acces/demandes/d1/acceptation': { statut: 201, corps: { ok: true, compte: resume } },
+      'DELETE /acces/demandes/d1': { statut: 200, corps: { ok: true } },
+    });
+    expect(await c.demandesAcces()).toEqual({ ok: true, demandes: [demande] });
+    expect(await c.accepterDemandeAcces('d1', 'organisateur')).toEqual({ ok: true, compte: resume });
+    expect(serveur.requetes[1]?.corps).toEqual({ role: 'organisateur' });
+    expect(await c.refuserDemandeAcces('d1')).toEqual({ ok: true });
+  });
+
+  it('US-199 CA-4 : transmet DEMANDE_TRAITEE et EMAIL_DEJA_UTILISE', async () => {
+    const { client: c } = await administrateur({
+      'POST /acces/demandes/d1/acceptation': { statut: 409, corps: { ok: false, erreur: 'EMAIL_DEJA_UTILISE' } },
+      'DELETE /acces/demandes/d1': { statut: 404, corps: { ok: false, erreur: 'DEMANDE_TRAITEE' } },
+      'GET /acces/demandes': { statut: 200, corps: { ok: true } },
+    });
+    expect(await c.accepterDemandeAcces('d1', 'organisateur')).toEqual({ ok: false, erreur: 'EMAIL_DEJA_UTILISE' });
+    expect(await c.refuserDemandeAcces('d1')).toEqual({ ok: false, erreur: 'DEMANDE_TRAITEE' });
+    expect(await c.demandesAcces()).toEqual({ ok: false, erreur: 'ERREUR_INATTENDUE' });
   });
 
   it('US-196 CA-5 : transmet le refus d’un organisateur', async () => {

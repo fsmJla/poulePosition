@@ -149,6 +149,60 @@ ${boutonEtLien('Mot de passe oublié', lien, '')}`;
   };
 }
 
+/** US-199 CA-2 : la demande est acceptée ; le lien « Choisir mon mot de passe » vaut 7 jours. */
+export function courrielAccesAccepte({
+  destinataire,
+  nom,
+  lien,
+}: {
+  destinataire: string;
+  nom: string;
+  lien: string;
+}): Courriel {
+  const pied = 'Passé ce délai, utilisez « Mot de passe oublié » sur la page de connexion.';
+  const validite = 'Ce lien est valable <strong>7 jours</strong> et ne sert qu’une fois.';
+  const contenu = `<p style="margin:0 0 16px;">Bonjour ${echapperHtml(nom)},</p>
+<p style="margin:0 0 24px;">Votre demande est acceptée : votre accès à Poule Position est ouvert. Choisissez votre mot de passe pour vous connecter&nbsp;:</p>
+${boutonEtLien('Choisir mon mot de passe', lien, validite)}`;
+  return {
+    destinataire,
+    sujet: 'Poule Position : votre accès est ouvert',
+    html: miseEnPage(contenu, pied),
+    texte: [
+      `Bonjour ${nom},`,
+      '',
+      'Votre demande est acceptée : votre accès à Poule Position est ouvert. Choisissez votre mot de passe en ouvrant ce lien :',
+      lien,
+      '',
+      'Ce lien est valable 7 jours et ne sert qu’une fois.',
+      pied,
+      '',
+      'Poule Position',
+    ].join('\n'),
+  };
+}
+
+/** US-199 CA-3 : la demande n'est pas acceptée. */
+export function courrielAccesRefuse({ destinataire, nom }: { destinataire: string; nom: string }): Courriel {
+  const pied = 'Pour toute question, adressez-vous à un administrateur du club.';
+  const contenu = `<p style="margin:0 0 16px;">Bonjour ${echapperHtml(nom)},</p>
+<p style="margin:0;">Votre demande d’accès à Poule Position n’a pas été acceptée.</p>`;
+  return {
+    destinataire,
+    sujet: 'Poule Position : votre demande d’accès n’a pas été acceptée',
+    html: miseEnPage(contenu, pied),
+    texte: [
+      `Bonjour ${nom},`,
+      '',
+      'Votre demande d’accès à Poule Position n’a pas été acceptée.',
+      '',
+      pied,
+      '',
+      'Poule Position',
+    ].join('\n'),
+  };
+}
+
 /** US-198 CA-1 : e-mail aux administrateurs actifs pour une demande d'accès confirmée ; le lien ouvre « Comptes ». */
 export function courrielNouvelleDemande({
   destinataire,

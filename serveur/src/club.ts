@@ -13,6 +13,7 @@ import {
   REGLE_COMPTE,
   demandeAutorisee,
   expirationLien,
+  expirationLienAcceptation,
   lienExpire,
   noterDemande,
   estCouleurAvatar,
@@ -369,6 +370,61 @@ export class Club extends DurableObject<Env> {
       demande.id,
     );
     return { nom: demande.nom, email: demande.email };
+  }
+
+  /** US-199 CA-1 : demandes confirmées, en attente d'un administrateur, de la plus récente à la plus ancienne. */
+  async listerDemandesAcces(): Promise<{ id: string; nom: string; email: string; demandeeLe: number }[]> {
+    return this.ctx.storage.sql
+      .exec<{ id: string; nom: string; email: string; demandeeLe: number }>(
+        `SELECT id, nom, email, confirmee_le AS demandeeLe FROM demandes_acces
+         WHERE confirmee_le IS NOT NULL ORDER BY confirmee_le DESC`,
+      )
+      .toArray();
+  }
+
+  private demandeEnAttente(id: string): { nom: string; email: string } | null {
+    const [ligne] = this.ctx.storage.sql
+      .exec<{ nom: string; email: string }>(
+        'SELECT nom, email FROM demandes_acces WHERE id = ? AND confirmee_le IS NOT NULL',
+        id,
+      )
+      .toArray();
+    return ligne ?? null;
+  }
+
+  /**
+   * US-199 CA-2 / CA-4 : crée le compte de la demande avec ce rôle, actif et au mot de passe temporaire (un
+   * vérificateur que rien ne peut produire), et le lien « Choisir mon mot de passe » de 7 jours (table d'US-019).
+   * Refus : demande déjà traitée, ou compte créé entre-temps avec le même e-mail (la demande reste alors en attente).
+   */
+  async accepterDemandeAcces(
+    id: string,
+    role: Role,
+    secrets: { sel: string; verificateur: string; empreinte: string },
+  ): Promise<{ ok: true; compte: CompteStocke } | { ok: false; erreur: 'DEMANDE_TRAITEE' | 'EMAIL_DEJA_UTILISE' }> {
+    const demande = this.demandeEnAttente(id);
+    if (!demande) return { ok: false, erreur: 'DEMANDE_TRAITEE' };
+    if (this.lireCompte('email', demande.email)) return { ok: false, erreur: 'EMAIL_DEJA_UTILISE' };
+    const compteId = this.inserer({ ...demande, sel: secrets.sel, verificateur: secrets.verificateur }, role, true);
+    const expireLe = expirationLienAcceptation(Date.now());
+    this.ctx.storage.sql.exec(
+      `INSERT INTO demandes_reinitialisation (compte_id, empreinte, expire_le, demandes) VALUES (?, ?, ?, '[]')
+       ON CONFLICT(compte_id) DO UPDATE SET empreinte = excluded.empreinte, expire_le = excluded.expire_le`,
+      compteId,
+      secrets.empreinte,
+      expireLe,
+    );
+    this.ctx.storage.sql.exec('DELETE FROM demandes_acces WHERE id = ?', id);
+    await this.programmerPurge(expireLe);
+    return { ok: true, compte: this.lireCompte('id', compteId) as CompteStocke };
+  }
+
+  /** US-199 CA-3 / CA-4 : supprime la demande ; renvoie son nom et son e-mail, ou null si elle est déjà traitée. */
+  async refuserDemandeAcces(id: string): Promise<{ nom: string; email: string } | null> {
+    const demande = this.demandeEnAttente(id);
+    if (!demande) return null;
+    this.ctx.storage.sql.exec('DELETE FROM demandes_acces WHERE id = ?', id);
+    return demande;
   }
 
   /** US-197 CA-2 : vrai si ce jeton est celui du lien d'invitation actif. */

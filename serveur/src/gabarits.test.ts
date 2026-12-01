@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  courrielAccesAccepte,
+  courrielAccesRefuse,
   courrielConfirmationAcces,
   courrielDejaUnCompte,
   courrielNouvelleDemande,
@@ -99,5 +101,27 @@ describe('e-mails de la demande d’accès (US-197, US-198)', () => {
       /<a href="https:\/\/poule-position-livid\.vercel\.app\/comptes"[^>]*>\s*Traiter la demande/,
     );
     expect(courriel.texte).toContain('Traiter la demande : https://poule-position-livid.vercel.app/comptes');
+  });
+});
+
+describe('e-mails de la décision (US-199)', () => {
+  it('US-199 CA-2 : accès ouvert, bouton « Choisir mon mot de passe », valable 7 jours', () => {
+    const lien = 'https://poule-position-livid.vercel.app/reinitialisation#CCCC';
+    const courriel = courrielAccesAccepte({ destinataire: 'a@club.fr', nom: 'Ana', lien });
+    expect(courriel.sujet).toBe('Poule Position : votre accès est ouvert');
+    expect(courrielValide(courriel)).toBe(true);
+    expect(courriel.html).toMatch(/<a href="[^"]+"[^>]*>s*Choisir mon mot de passe/);
+    expect(courriel.html).toContain('7 jours');
+    expect(courriel.texte).toContain(lien);
+    expect(courriel.texte).toContain('Mot de passe oublié');
+  });
+
+  it('US-199 CA-3 : refus, sans lien, nom échappé', () => {
+    const courriel = courrielAccesRefuse({ destinataire: 'r@club.fr', nom: '<i>Rémi</i>' });
+    expect(courriel.sujet).toBe('Poule Position : votre demande d’accès n’a pas été acceptée');
+    expect(courrielValide(courriel)).toBe(true);
+    expect(courriel.html).toContain('&lt;i&gt;Rémi&lt;/i&gt;');
+    expect(courriel.html).not.toContain('<a ');
+    expect(courriel.texte).toContain('n’a pas été acceptée');
   });
 });

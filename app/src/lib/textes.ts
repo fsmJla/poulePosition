@@ -1242,6 +1242,21 @@ export const textes = {
       copie: 'Copié',
       fermer: 'J’ai transmis le mot de passe',
     },
+    /** US-199 : demandes d'accès en attente (planche 64). */
+    demandes: {
+      titre: 'Demandes d’accès',
+      nombre: (n: number) => `${n} demande${n > 1 ? 's' : ''} en attente`,
+      explication:
+        'Ces personnes ont confirmé leur e-mail. Elles n’ont accès à rien tant que vous ne leur donnez pas de rôle.',
+      demandeeLe: 'Demandée le',
+      accepter: 'Accepter',
+      refuser: (nom: string) => `Refuser la demande de ${nom}`,
+      infobulleRefuser: 'Refuser la demande',
+      confirmerRefus: 'Confirmer le refus',
+      roleDe: (nom: string) => `Rôle de ${nom}`,
+      acceptee: (nom: string) =>
+        `${nom} a désormais un compte : un e-mail lui permet de choisir son mot de passe (lien valable 7 jours).`,
+    },
     /** US-196 : lien d'invitation du club (planche 64). */
     invitation: {
       titre: 'Ou partagez le lien d’invitation',
@@ -1280,6 +1295,7 @@ export const textes = {
       EMAIL_DEJA_UTILISE: 'Un compte utilise déjà cet e-mail',
       DERNIER_ADMINISTRATEUR: 'Il doit rester au moins un administrateur actif',
       COMPTE_INCONNU: 'Ce compte n’existe plus : rechargez la page',
+      DEMANDE_TRAITEE: 'Cette demande a déjà été traitée',
       SESSION_INVALIDE: 'Session expirée : reconnectez-vous',
       HORS_LIGNE: 'Nécessite une connexion internet',
       SERVEUR_NON_CONFIGURE: 'Serveur non configuré',

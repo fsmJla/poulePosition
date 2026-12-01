@@ -40,7 +40,7 @@
   "app/src/pages/MotDePasseOublie.svelte": ["reinitialisation", "reinitialisation-email"],
   "app/src/pages/Reinitialisation.svelte": ["reinitialisation", "reinitialisation-email"],
   "app/src/pages/Profil.svelte": ["profil", "menu-compte"],
-  "app/src/pages/Comptes.svelte": ["comptes", "desactivation", "invitation"],
+  "app/src/pages/Comptes.svelte": ["comptes", "desactivation", "invitation", "demandes-attente"],
   "app/src/pages/Creer.svelte": ["creer"],
   "app/src/pages/AideOrganisation.svelte": ["creer"],
   "app/src/pages/AssistantManifestation.svelte": ["assistant", "creer", "manifestation", "adresse-lieu", "plan-lieu"],
@@ -651,7 +651,8 @@
   "tests/e2e/impression-places.spec.ts": ["impression-places"],
   "tests/e2e/saisie-consolante.spec.ts": ["saisie-consolante"],
   "app/src/composants/LienInvitation.svelte": ["invitation"],
-  "paquets/protocole/src/acces.ts": ["invitation", "demande-acces"],
+  "paquets/protocole/src/acces.ts": ["invitation", "demande-acces", "demandes-attente"],
   "app/src/pages/DemandeAcces.svelte": ["demande-acces"],
-  "app/src/pages/ConfirmationAcces.svelte": ["demande-acces"]
+  "app/src/pages/ConfirmationAcces.svelte": ["demande-acces"],
+  "app/src/composants/CarteDemandesAcces.svelte": ["demandes-attente"]
 }

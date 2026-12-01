@@ -16,11 +16,13 @@ import {
   MOTIF_JETON_ECRAN,
   type ReponseEcran,
   type ReponseTicketEcran,
+  analyserDemandeAcceptation,
   analyserDemandeAcces,
   analyserDemandeConfirmation,
   analyserDemandeMotDePasseOublie,
   analyserDemandeNouveauMotDePasse,
   nouveauJeton,
+  nouveauSel,
   analyserDemandeInstallation,
   analyserDemandeSel,
   analyserDemandeEnvoi,
@@ -70,7 +72,7 @@ import type { Epreuve } from './epreuve';
 import type { Limiteur } from './limiteur';
 import { ligneIndex } from './replication';
 import { deciderAccesQr } from './saisie';
-import type { Route } from './logique';
+import type { Courriel, Route } from './logique';
 import {
   analyserChemin,
   autorisationAdministrateur,
@@ -103,6 +105,8 @@ export { Epreuve } from './epreuve';
 export { Limiteur } from './limiteur';
 import { creerExpediteur } from './courriel';
 import {
+  courrielAccesAccepte,
+  courrielAccesRefuse,
   courrielConfirmationAcces,
   courrielDejaUnCompte,
   courrielNouvelleDemande,
@@ -332,6 +336,9 @@ type RouteSession = Extract<
       | 'demande-acces'
       | 'confirmation-acces'
       | 'apercu-acces'
+      | 'demandes-attente'
+      | 'demande-attente'
+      | 'acceptation-demande'
       | 'epreuves'
       | 'epreuve'
       | 'evenements'
@@ -369,6 +376,9 @@ const METHODES_SESSION = {
   'demande-acces': ['POST'],
   'confirmation-acces': ['POST'],
   'apercu-acces': ['POST'],
+  'demandes-attente': ['GET'],
+  'demande-attente': ['DELETE'],
+  'acceptation-demande': ['POST'],
   epreuves: ['GET'],
   epreuve: ['DELETE'],
   evenements: ['GET', 'POST'],
@@ -544,6 +554,16 @@ async function traiterSession(
         ? await club.lireInvitation(nouveauJeton())
         : await club.ecrireInvitation(requete.method === 'POST' ? nouveauJeton() : null);
     return Response.json({ ok: true, jeton });
+  }
+
+  if (
+    route.route === 'demandes-attente' ||
+    route.route === 'demande-attente' ||
+    route.route === 'acceptation-demande'
+  ) {
+    // US-199 : réservé aux administrateurs, comme les comptes (US-007 CA-6).
+    if (!autorisationAdministrateur(authentifie.compte)) return refuserSession(403, 'ACCES_REFUSE');
+    return traiterDemandeAcces(route, requete, env, club, contexte);
   }
 
   if (route.route === 'profil') {
@@ -729,6 +749,57 @@ async function confirmerAcces(
     ),
   );
   return Response.json({ ok: true });
+}
+
+/**
+ * US-199 : demandes en attente (GET /acces/demandes), acceptation avec un rôle (POST …/<id>/acceptation) et refus
+ * (DELETE …/<id>). L'acceptation crée le compte, avec un mot de passe que personne ne connaît, et envoie le lien
+ * « Choisir mon mot de passe » (7 jours, page d'US-019) ; le refus envoie l'e-mail de refus. Les e-mails partent après
+ * la réponse ; un échec n'est que journalisé.
+ */
+async function traiterDemandeAcces(
+  route: Extract<RouteSession, { route: 'demandes-attente' | 'demande-attente' | 'acceptation-demande' }>,
+  requete: Request,
+  env: Env,
+  club: DurableObjectStub<Club>,
+  contexte: ExecutionContext,
+): Promise<Response> {
+  if (route.route === 'demandes-attente')
+    return Response.json({ ok: true, demandes: await club.listerDemandesAcces() });
+  const expediteur = creerExpediteur(configurationSmtp(env), transportSmtp);
+  const envoyer = (courriel: Courriel) =>
+    contexte.waitUntil(
+      expediteur.envoyer(courriel).then((resultat) => {
+        if (!resultat.ok) console.error('E-mail de décision sur une demande d’accès non envoyé :', resultat.erreur);
+      }),
+    );
+
+  if (route.route === 'demande-attente') {
+    const refusee = await club.refuserDemandeAcces(route.id);
+    if (!refusee) return refuserSession(404, 'DEMANDE_TRAITEE');
+    envoyer(courrielAccesRefuse({ destinataire: refusee.email, nom: refusee.nom }));
+    return Response.json({ ok: true });
+  }
+
+  const analyse = analyserDemandeAcceptation(await lireJson(requete));
+  if (!analyse.ok) return refuserSession(400, 'DEMANDE_INVALIDE');
+  const jeton = nouveauJeton();
+  const resultat = await club.accepterDemandeAcces(route.id, analyse.role, {
+    sel: nouveauSel(),
+    // Un vérificateur tiré au hasard : aucun mot de passe ne le produit ; la personne choisit le sien par le lien.
+    verificateur: nouveauJeton(),
+    empreinte: await empreinteJeton(jeton),
+  });
+  if (!resultat.ok) return refuserSession(resultat.erreur === 'DEMANDE_TRAITEE' ? 404 : 409, resultat.erreur);
+  const { compte } = resultat;
+  envoyer(
+    courrielAccesAccepte({
+      destinataire: compte.email,
+      nom: compte.nom,
+      lien: lienReinitialisation(requete.headers.get('Origin'), env.ORIGINES, env.URL_APPLICATION, jeton),
+    }),
+  );
+  return Response.json({ ok: true, compte: resume(compte) }, { status: 201 });
 }
 
 /** Adresse IP de la requête, telle que Cloudflare la transmet. */
