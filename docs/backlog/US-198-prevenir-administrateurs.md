@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F1 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-197
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-198-prevenir-administrateurs`
 
 ## Récit
 
@@ -63,3 +63,4 @@ Sans objet : l'e-mail part du serveur au moment de la confirmation, qui exige le
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée à la demande de l'utilisateur ; planche 64 validée |
+| 2026-12-01 | Implémentée (e-mail à chaque administrateur actif à la confirmation) ; en revue |

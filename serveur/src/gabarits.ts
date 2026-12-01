@@ -148,3 +148,39 @@ ${boutonEtLien('Mot de passe oublié', lien, '')}`;
     ].join('\n'),
   };
 }
+
+/** US-198 CA-1 : e-mail aux administrateurs actifs pour une demande d'accès confirmée ; le lien ouvre « Comptes ». */
+export function courrielNouvelleDemande({
+  destinataire,
+  nom,
+  email,
+  lien,
+}: {
+  destinataire: string;
+  nom: string;
+  email: string;
+  lien: string;
+}): Courriel {
+  const c = COULEURS;
+  const lienHtml = echapperHtml(lien);
+  const pied = 'Le lien ouvre la page « Comptes ». Vous recevez cet e-mail parce que vous êtes administrateur.';
+  const contenu = `<p style="margin:0 0 16px;"><strong>${echapperHtml(nom)}</strong> (${echapperHtml(email)}) demande un accès à Poule Position. Son e-mail est vérifié.</p>
+<p style="margin:0 0 24px;">Tant que vous ne lui donnez pas de rôle, cette personne n’a accès à rien.</p>
+<p style="margin:0;"><a href="${lienHtml}" style="display:inline-block;background-color:${c.accent};color:${c.surAccent};text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px;">Traiter la demande</a></p>`;
+  return {
+    destinataire,
+    sujet: `Nouvelle demande d’accès : ${nom}`,
+    html: miseEnPage(contenu, pied),
+    texte: [
+      `${nom} (${email}) demande un accès à Poule Position. Son e-mail est vérifié.`,
+      '',
+      'Tant que vous ne lui donnez pas de rôle, cette personne n’a accès à rien.',
+      '',
+      `Traiter la demande : ${lien}`,
+      '',
+      pied,
+      '',
+      'Poule Position',
+    ].join('\n'),
+  };
+}

@@ -102,7 +102,12 @@ export { Club } from './club';
 export { Epreuve } from './epreuve';
 export { Limiteur } from './limiteur';
 import { creerExpediteur } from './courriel';
-import { courrielConfirmationAcces, courrielDejaUnCompte, courrielReinitialisation } from './gabarits';
+import {
+  courrielConfirmationAcces,
+  courrielDejaUnCompte,
+  courrielNouvelleDemande,
+  courrielReinitialisation,
+} from './gabarits';
 import { transportSmtp } from './smtp';
 
 export interface Env {
@@ -444,7 +449,7 @@ async function traiterSession(
   if (route.route === 'nouveau-mot-de-passe') return choisirParLien(requete, env, club, poivre, secret);
   if (route.route === 'demande-acces') return demanderAcces(requete, env, club, contexte);
   if (route.route === 'confirmation-acces' || route.route === 'apercu-acces') {
-    return confirmerAcces(route.route, requete, env, club);
+    return confirmerAcces(route.route, requete, env, club, contexte);
   }
 
   if (route.route === 'sel') {
@@ -684,13 +689,16 @@ async function demanderAcces(
 /**
  * POST /acces/confirmation/apercu et POST /acces/confirmation (US-197 CA-5 / CA-6) : l'aperçu donne le nom et
  * l'e-mail de la demande sans consommer le lien ; la confirmation la met en attente d'un administrateur. Un lien
- * inconnu, expiré ou déjà utilisé reçoit LIEN_INVALIDE et compte pour la limite par adresse IP.
+ * inconnu, expiré ou déjà utilisé reçoit LIEN_INVALIDE et compte pour la limite par adresse IP. US-198 : la
+ * confirmation prévient chaque administrateur actif par e-mail, après la réponse ; un échec d'envoi n'est que
+ * journalisé.
  */
 async function confirmerAcces(
   route: 'confirmation-acces' | 'apercu-acces',
   requete: Request,
   env: Env,
   club: DurableObjectStub<Club>,
+  contexte: ExecutionContext,
 ): Promise<Response> {
   const analyse = analyserDemandeConfirmation(await lireJson(requete));
   if (!analyse.ok) return refuserSession(400, 'DEMANDE_INVALIDE');
@@ -703,7 +711,24 @@ async function confirmerAcces(
     await adresse.enregistrerEchec(REGLE_ADRESSE);
     return refuserSession(400, 'LIEN_INVALIDE');
   }
-  return Response.json(route === 'apercu-acces' ? { ok: true, ...demande } : { ok: true });
+  if (route === 'apercu-acces') return Response.json({ ok: true, ...demande });
+  const lien = lienApplication(requete.headers.get('Origin'), env.ORIGINES, env.URL_APPLICATION, '/comptes');
+  const administrateurs = (await club.listerComptes()).filter(
+    (compte) => compte.actif && compte.role === 'administrateur',
+  );
+  const expediteur = creerExpediteur(configurationSmtp(env), transportSmtp);
+  contexte.waitUntil(
+    Promise.all(
+      administrateurs.map((administrateur) =>
+        expediteur
+          .envoyer(courrielNouvelleDemande({ destinataire: administrateur.email, ...demande, lien }))
+          .then((resultat) => {
+            if (!resultat.ok) console.error('E-mail de nouvelle demande d’accès non envoyé :', resultat.erreur);
+          }),
+      ),
+    ),
+  );
+  return Response.json({ ok: true });
 }
 
 /** Adresse IP de la requête, telle que Cloudflare la transmet. */

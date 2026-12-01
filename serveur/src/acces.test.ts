@@ -156,20 +156,38 @@ function jetonConfirmation(courriel: CourrielRecu): string {
   return trouve[1];
 }
 
+/**
+ * E-mails reçus par cette adresse. Ils se comptent par destinataire : chaque confirmation prévient aussi les
+ * administrateurs (US-198), après la réponse du Worker.
+ */
+function recusPour(adresse: string): CourrielRecu[] {
+  return smtp.recus.filter((courriel) => courriel.a.includes(`<${adresse}>`));
+}
+
+/** Attend qu'au moins `nombre` e-mails soient arrivés à cette adresse ; renvoie le dernier. */
+async function attendrePour(adresse: string, nombre: number): Promise<CourrielRecu> {
+  const fin = Date.now() + 10_000;
+  while (recusPour(adresse).length < nombre) {
+    if (Date.now() > fin) throw new Error(`Moins de ${nombre} e-mails reçus par ${adresse}`);
+    await new Promise((resolu) => setTimeout(resolu, 50));
+  }
+  return recusPour(adresse).at(-1) as CourrielRecu;
+}
+
 /** Demande un accès et renvoie le jeton de l'e-mail de confirmation reçu. */
 async function confirmationPour(email: string, nom = 'Camille Martin'): Promise<string> {
-  const avant = smtp.recus.length;
+  const avant = recusPour(email).length;
   const reponse = await demanderAcces({ invitation: await invitationActive(), nom, email });
   expect(reponse.status).toBe(200);
-  return jetonConfirmation((await smtp.attendre(avant + 1)).at(-1) as CourrielRecu);
+  return jetonConfirmation(await attendrePour(email, avant + 1));
 }
 
 const confirmer = (jeton: string, route = '/acces/confirmation') => appeler(route, { jeton });
 
-/** Attend un peu, puis vérifie qu'aucun e-mail de plus n'est arrivé. */
-async function aucunEmailDePlus(avant: number) {
+/** Attend un peu, puis vérifie qu'aucun e-mail de plus n'est arrivé à cette adresse. */
+async function aucunEmailDePlus(adresse: string, avant: number) {
   await new Promise((resolu) => setTimeout(resolu, 1_500));
-  expect(smtp.recus.length).toBe(avant);
+  expect(recusPour(adresse)).toHaveLength(avant);
 }
 
 describe('demande d’accès et confirmation (US-197)', () => {
@@ -187,7 +205,7 @@ describe('demande d’accès et confirmation (US-197)', () => {
   });
 
   it('US-197 CA-3 : la demande répond aussitôt, et l’e-mail de confirmation part avec le lien', async () => {
-    const avant = smtp.recus.length;
+    const avant = recusPour('camille@gmail.com').length;
     const reponse = await demanderAcces({
       invitation: await invitationActive(),
       nom: ' Camille Martin ',
@@ -195,7 +213,7 @@ describe('demande d’accès et confirmation (US-197)', () => {
     });
     expect(reponse.status).toBe(200);
     expect(await reponse.json()).toEqual({ ok: true });
-    const [courriel] = (await smtp.attendre(avant + 1)).slice(-1);
+    const courriel = await attendrePour('camille@gmail.com', avant + 1);
     expect(courriel!.a).toEqual(['<camille@gmail.com>']);
     const texte = texteDuMessage(courriel!.donnees);
     expect(texte).toContain('Bonjour Camille Martin,');
@@ -234,11 +252,11 @@ describe('demande d’accès et confirmation (US-197)', () => {
   });
 
   it('US-197 CA-4 : un compte existant reçoit « Vous avez déjà un compte » ; une demande en attente, rien', async () => {
-    const avant = smtp.recus.length;
+    const avant = recusPour('orga@club.fr').length;
     const reponse = await demanderAcces({ invitation: await invitationActive(), nom: 'Orga', email: 'Orga@club.fr' });
     expect(reponse.status).toBe(200);
     expect(await reponse.json()).toEqual({ ok: true });
-    const [courriel] = (await smtp.attendre(avant + 1)).slice(-1);
+    const courriel = await attendrePour('orga@club.fr', avant + 1);
     expect(courriel!.a).toEqual(['<orga@club.fr>']);
     const texte = texteDuMessage(courriel!.donnees);
     expect(texte).toContain('vous avez déjà un compte');
@@ -246,6 +264,7 @@ describe('demande d’accès et confirmation (US-197)', () => {
     expect(texte).not.toContain('/acces/confirmation#');
 
     // apercu@club.fr a confirmé sa demande (CA-5) : elle attend un administrateur.
+    const avantEnAttente = recusPour('apercu@club.fr').length;
     const enAttente = await demanderAcces({
       invitation: await invitationActive(),
       nom: 'Hugo',
@@ -253,15 +272,15 @@ describe('demande d’accès et confirmation (US-197)', () => {
     });
     expect(enAttente.status).toBe(200);
     expect(await enAttente.json()).toEqual({ ok: true });
-    await aucunEmailDePlus(avant + 1);
+    await aucunEmailDePlus('apercu@club.fr', avantEnAttente);
   });
 
   it('US-197 CA-7 : au-delà de 3 demandes dans l’heure, plus aucun e-mail ne part', async () => {
-    const avant = smtp.recus.length;
+    const avant = recusPour('limite@club.fr').length;
     for (let i = 0; i < 3; i++) await confirmationPour('limite@club.fr');
     const quatrieme = await demanderAcces({ invitation: await invitationActive(), nom: 'X', email: 'limite@club.fr' });
     expect(quatrieme.status).toBe(200);
-    await aucunEmailDePlus(avant + 3);
+    await aucunEmailDePlus('limite@club.fr', avant + 3);
   });
 
   it('US-197 CA-2 / CA-7 : les demandes comptent pour la limite par adresse IP', async () => {
@@ -270,5 +289,58 @@ describe('demande d’accès et confirmation (US-197)', () => {
     let statut = 0;
     for (let i = 0; i < 30 && statut !== 429; i++) statut = (await demanderAcces(corps, ip)).status;
     expect(statut).toBe(429);
+  });
+});
+
+describe('prévenir les administrateurs (US-198)', () => {
+  it('US-198 CA-1 : chaque administrateur actif reçoit l’e-mail ; ni les organisateurs ni les comptes désactivés', async () => {
+    await creerActif('admin2@club.fr', 'administrateur');
+    await creerActif('ancien@club.fr', 'administrateur');
+    const comptes = (await (await appeler('/comptes', undefined, { jeton: jetonAdmin, methode: 'GET' })).json()) as {
+      comptes: { id: string; email: string }[];
+    };
+    const idInactif = comptes.comptes.find((compte) => compte.email === 'ancien@club.fr')!.id;
+    const desactivation = await appeler(
+      `/comptes/${idInactif}`,
+      { actif: false },
+      { jeton: jetonAdmin, methode: 'PATCH' },
+    );
+    expect(desactivation.status).toBe(200);
+
+    const avant = Object.fromEntries(
+      ['admin@club.fr', 'admin2@club.fr', 'ancien@club.fr', 'orga@club.fr'].map((a) => [a, recusPour(a).length]),
+    );
+    const jeton = await confirmationPour('nouvelle@club.fr', 'Nina Nouvelle');
+    expect((await confirmer(jeton)).status).toBe(200);
+
+    for (const adresse of ['admin@club.fr', 'admin2@club.fr']) {
+      const courriel = await attendrePour(adresse, avant[adresse]! + 1);
+      const texte = texteDuMessage(courriel.donnees);
+      expect(texte).toContain('Nina Nouvelle (nouvelle@club.fr) demande un accès à Poule Position.');
+      expect(texte).toContain('Son e-mail est vérifié.');
+      expect(texte).toContain('cette personne n’a accès à rien');
+      expect(texte).toContain(`Traiter la demande : ${ORIGINE}/comptes`);
+    }
+    await aucunEmailDePlus('ancien@club.fr', avant['ancien@club.fr']!);
+    await aucunEmailDePlus('orga@club.fr', avant['orga@club.fr']!);
+  });
+
+  it('US-198 CA-2 : un e-mail qui ne peut pas partir ne bloque ni la confirmation ni les autres administrateurs', async () => {
+    const avant = recusPour('admin2@club.fr').length;
+    const jeton = await confirmationPour('echec@club.fr', 'Eva Echec');
+    smtp.refuser('admin@club.fr');
+    const confirmation = await confirmer(jeton);
+    expect(confirmation.status).toBe(200);
+    expect(await confirmation.json()).toEqual({ ok: true });
+    expect(texteDuMessage((await attendrePour('admin2@club.fr', avant + 1)).donnees)).toContain('Eva Echec');
+  });
+
+  it('US-198 : un lien de confirmation déjà utilisé ne prévient personne une seconde fois', async () => {
+    const jeton = await confirmationPour('une-fois@club.fr');
+    const avant = recusPour('admin2@club.fr').length + 1;
+    expect((await confirmer(jeton)).status).toBe(200);
+    await attendrePour('admin2@club.fr', avant);
+    expect((await confirmer(jeton)).status).toBe(400);
+    await aucunEmailDePlus('admin2@club.fr', avant);
   });
 });

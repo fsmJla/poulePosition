@@ -14,10 +14,12 @@ export interface FauxSmtp {
   recus: CourrielRecu[];
   /** Attend qu'au moins `nombre` e-mails soient reçus (l'envoi se fait après la réponse du Worker). */
   attendre(nombre: number, delai?: number): Promise<CourrielRecu[]>;
+  /** US-198 CA-2 : refuse désormais cette adresse (550 à RCPT TO), pour simuler un e-mail qui ne peut pas partir. */
+  refuser(adresse: string): void;
   fermer(): Promise<void>;
 }
 
-function servir(socket: Socket, recus: CourrielRecu[]) {
+function servir(socket: Socket, recus: CourrielRecu[], refusees: Set<string>) {
   let tampon = '';
   let enDonnees = false;
   let courant: CourrielRecu = { de: '', a: [], donnees: '' };
@@ -61,7 +63,12 @@ function servir(socket: Socket, recus: CourrielRecu[]) {
         courant.de = ligne.slice(10).trim();
         repondre('250 2.1.0 ok');
       } else if (commande.startsWith('RCPT TO')) {
-        courant.a.push(ligne.slice(8).trim());
+        const destinataire = ligne.slice(8).trim();
+        if (refusees.has(destinataire.replace(/[<>]/g, '').toLowerCase())) {
+          repondre('550 5.1.1 destinataire refusé');
+          continue;
+        }
+        courant.a.push(destinataire);
         repondre('250 2.1.5 ok');
       } else if (commande === 'DATA') {
         enDonnees = true;
@@ -80,7 +87,8 @@ function servir(socket: Socket, recus: CourrielRecu[]) {
 
 export async function demarrerFauxSmtp(): Promise<FauxSmtp> {
   const recus: CourrielRecu[] = [];
-  const serveur: Server = createServer((socket) => servir(socket, recus));
+  const refusees = new Set<string>();
+  const serveur: Server = createServer((socket) => servir(socket, recus, refusees));
   await new Promise<void>((resolu) => serveur.listen(0, '127.0.0.1', resolu));
   const adresse = serveur.address();
   if (adresse === null || typeof adresse === 'string') throw new Error('Faux SMTP : adresse inattendue');
@@ -95,6 +103,7 @@ export async function demarrerFauxSmtp(): Promise<FauxSmtp> {
       }
       return recus;
     },
+    refuser: (adresse) => void refusees.add(adresse.toLowerCase()),
     fermer: () => new Promise<void>((resolu) => serveur.close(() => resolu())),
   };
 }

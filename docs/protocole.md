@@ -483,6 +483,10 @@ l'aperçu répond `200 { "ok": true, "nom": …, "email": … }` sans consommer 
 `200 { "ok": true }`, rend le lien inutilisable et met la demande **en attente** d'un administrateur (US-199). Une
 demande en attente n'est pas un compte : elle ne permet pas de se connecter.
 
+US-198 : la confirmation prévient, après la réponse, **chaque administrateur actif** par l'e-mail « Nouvelle demande
+d'accès : <nom> » (nom, e-mail, lien `<application>/comptes`). Un envoi impossible est seulement journalisé : la
+confirmation réussit quand même, et les autres administrateurs sont prévenus.
+
 | Statut | Code | Cas |
 |---|---|---|
 | `400` | `DEMANDE_INVALIDE` | Corps mal formé, jeton de mauvaise taille, nom ou e-mail invalide |

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { courrielReinitialisation, echapperHtml } from './gabarits';
+import {
+  courrielConfirmationAcces,
+  courrielDejaUnCompte,
+  courrielNouvelleDemande,
+  courrielReinitialisation,
+  echapperHtml,
+} from './gabarits';
 import { courrielValide } from './logique';
 
 const LIEN = 'https://poule-position-livid.vercel.app/reinitialisation#AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
@@ -49,5 +55,49 @@ describe('e-mail de réinitialisation (US-019 CA-7)', () => {
 
   it('echapperHtml échappe les cinq caractères spéciaux', () => {
     expect(echapperHtml(`<a href="x">'&'</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');
+  });
+});
+
+describe('e-mails de la demande d’accès (US-197, US-198)', () => {
+  const LIEN_ACCES = 'https://poule-position-livid.vercel.app/acces/confirmation#BBBB';
+
+  it('US-197 CA-3 : lien de confirmation, durée de 1 heure, bouton et version texte', () => {
+    const courriel = courrielConfirmationAcces({ destinataire: 'c@club.fr', nom: 'Camille', lien: LIEN_ACCES });
+    expect(courriel.sujet).toBe('Poule Position : confirmez votre demande d’accès');
+    expect(courrielValide(courriel)).toBe(true);
+    expect(courriel.html).toMatch(/<a href="[^"]+"[^>]*>\s*Confirmer mon adresse e-mail/);
+    expect(courriel.html.split(LIEN_ACCES).length - 1).toBeGreaterThanOrEqual(2);
+    expect(courriel.html).toContain('1 heure');
+    expect(courriel.texte).toContain('Bonjour Camille,');
+    expect(courriel.texte).toContain(LIEN_ACCES);
+    expect(courriel.html).not.toMatch(/<img|<style|var\(--/i);
+  });
+
+  it('US-197 CA-4 : « Vous avez déjà un compte » mène à « Mot de passe oublié »', () => {
+    const lien = 'https://poule-position-livid.vercel.app/mot-de-passe-oublie';
+    const courriel = courrielDejaUnCompte({ destinataire: 'orga@club.fr', lien });
+    expect(courriel.sujet).toBe('Poule Position : vous avez déjà un compte');
+    expect(courrielValide(courriel)).toBe(true);
+    expect(courriel.html).toMatch(/<a href="[^"]+"[^>]*>\s*Mot de passe oublié/);
+    expect(courriel.texte).toContain(lien);
+    expect(courriel.html).not.toContain('heure');
+  });
+
+  it('US-198 CA-1 : nouvelle demande aux administrateurs, nom et e-mail échappés', () => {
+    const courriel = courrielNouvelleDemande({
+      destinataire: 'admin@club.fr',
+      nom: '<b>Nina</b>',
+      email: 'nina@club.fr',
+      lien: 'https://poule-position-livid.vercel.app/comptes',
+    });
+    expect(courriel.sujet).toBe('Nouvelle demande d’accès : <b>Nina</b>');
+    expect(courrielValide(courriel)).toBe(true);
+    expect(courriel.html).toContain('&lt;b&gt;Nina&lt;/b&gt;');
+    expect(courriel.html).not.toContain('<b>Nina</b>');
+    expect(courriel.html).toContain('Son e-mail est vérifié.');
+    expect(courriel.html).toMatch(
+      /<a href="https:\/\/poule-position-livid\.vercel\.app\/comptes"[^>]*>\s*Traiter la demande/,
+    );
+    expect(courriel.texte).toContain('Traiter la demande : https://poule-position-livid.vercel.app/comptes');
   });
 });
