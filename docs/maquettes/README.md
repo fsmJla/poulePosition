@@ -482,6 +482,14 @@ l'utilisateur a retenu la E, le bandeau segmenté (US-193).
 |---|---|---|---|---|---|
 | 62 | Fil d'Ariane : bandeau segmenté | [`fil-ariane/62-fil-ariane.png`](fil-ariane/62-fil-ariane.png) | `fil-ariane/propositions.html` (E) | 1180 × 307 | Bandeau sur fond de carte, un segment par niveau, accueil en maison, parents en texte discret, page courante teintée ; en clair et en sombre (US-193) |
 
+## Maquette « Style Orpi » (2026-12-01, à valider)
+
+Premier style de sponsor de l'écran géant (US-195), d'après le site https://www.orpi.com/ : la planche 61 recolorée.
+
+| N° | Planche | Capture | Source | Taille | Ce qu'elle fixe |
+|---|---|---|---|---|---|
+| 63 | Écran géant : style Orpi | [`orpi/63-ecran-orpi.png`](orpi/63-ecran-orpi.png) | `orpi/EcranOrpi.dc.html` | 1920 × 1080 | Fond blanc, texte bleu nuit, accent rouge Orpi, filet rouge sous l'entête, logo du club puis logo Orpi, pastille et étiquette du bandeau en rouge plein, cadres gris clair arrondis, police Arial (US-195) |
+
 ## Règle pour les nouvelles US
 
 Une US qui crée ou modifie un écran :
