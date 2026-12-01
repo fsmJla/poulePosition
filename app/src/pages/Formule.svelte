@@ -267,18 +267,16 @@
 {#snippet minutes(id: string, libelle: string, champ: 'poules' | 'periode' | 'repos' | 'relais')}
   <label class="ligne-temps" for={id}>
     <span>{libelle}</span>
-    <span class="unite">
-      <input
-        {id}
-        type="number"
-        inputmode="numeric"
-        min={BORNES_TEMPS[champ][0]}
-        max={BORNES_TEMPS[champ][1]}
-        bind:value={saisie.temps[champ]}
-        disabled={lectureSeule || enCours}
-      />
-      {tf.temps.min}
-    </span>
+    <input
+      {id}
+      type="number"
+      inputmode="numeric"
+      min={BORNES_TEMPS[champ][0]}
+      max={BORNES_TEMPS[champ][1]}
+      bind:value={saisie.temps[champ]}
+      disabled={lectureSeule || enCours}
+    />
+    <span class="unite">{tf.temps.min}</span>
   </label>
 {/snippet}
 
@@ -416,7 +414,12 @@
               {@render minutes('temps-periode', tf.temps.periode, 'periode')}
               <label class="ligne-temps" for="temps-periodes">
                 <span>{tf.temps.periodes}</span>
-                <select id="temps-periodes" bind:value={saisie.temps.periodes} disabled={lectureSeule || enCours}>
+                <select
+                  id="temps-periodes"
+                  class="large"
+                  bind:value={saisie.temps.periodes}
+                  disabled={lectureSeule || enCours}
+                >
                   <option value={null}>{tf.temps.selonTouches(periodesParDefaut(saisie.touchesTableau))}</option>
                   {#each [1, 2, 3] as n (n)}<option value={n}>{n}</option>{/each}
                 </select>
@@ -474,7 +477,12 @@
               <span>{tf.places.touches}</span>
               <span class="aide">{tf.places.touchesAide}</span>
             </span>
-            <select id="touches-classement" bind:value={saisie.touchesClassement} disabled={lectureSeule || enCours}>
+            <select
+              id="touches-classement"
+              class="large"
+              bind:value={saisie.touchesClassement}
+              disabled={lectureSeule || enCours}
+            >
               <option value={null}>{tf.places.commeTableau(saisie.touchesTableau)}</option>
               {#each TOUCHES_CLASSEMENT as n (n)}<option value={n}>{n}</option>{/each}
             </select>
@@ -694,23 +702,35 @@
     gap: 0.3rem;
   }
 
+  /*
+   * Une ligne de réglage en trois colonnes : libellé, champ, unité (« min », ou rien). Les champs d'une même largeur
+   * s'alignent ainsi sur un même bord, d'une ligne et d'une carte à l'autre.
+   */
   .ligne-temps {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 2.25rem;
     align-items: center;
-    justify-content: space-between;
     gap: 0.75rem;
   }
 
-  .unite {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
+  .ligne-temps > :first-child {
+    grid-column: 1;
   }
 
-  .unite input,
-  .ligne-temps > input {
-    width: 4.5rem;
+  .ligne-temps > input,
+  .ligne-temps > select {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .ligne-temps > input,
+  .ligne-temps > select:not(.large) {
+    width: 5.5rem;
+  }
+
+  .unite {
+    grid-column: 3;
+    color: var(--texte-discret);
   }
 
   .aide {
