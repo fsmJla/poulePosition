@@ -211,10 +211,12 @@ test('US-026 CA-4 : ouvrir une épreuve pilotée ici (modifiable), ou celle d’
   await expect(ligne).toContainText('Senior Dames');
   await expect(page.getByRole('button', { name: new RegExp(`^${distante}`) })).toContainText('Épée');
   await ligne.getByRole('link').click();
-  // US-058 : le titre est le nom court ; le nom complet reste celui du fil d'Ariane.
-  await expect(page.getByRole('navigation', { name: 'Fil d’Ariane' }).getByText(distante)).toBeVisible({
-    timeout: 20_000,
-  });
+  // US-058 : le titre est le nom court ; le nom complet reste celui du fil d'Ariane. La compétition injectée porte le
+  // même nom que l'épreuve : on lit le niveau de la page courante (US-193).
+  await expect(page.getByRole('navigation', { name: 'Fil d’Ariane' }).locator('[aria-current="page"]')).toContainText(
+    distante,
+    { timeout: 20_000 },
+  );
   await expect(page.getByText(/Lecture seule : cette épreuve est pilotée par un autre PC/)).toBeVisible();
 });
 
