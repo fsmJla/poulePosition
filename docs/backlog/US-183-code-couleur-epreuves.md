@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F11 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-120, US-032, US-046
 - **Branche / PR :** `us/US-183-code-couleur-epreuves`
 
@@ -71,3 +71,4 @@ Domaine : `Parametres.couleur`, `PALETTE_EPREUVES`, `couleurDeLEpreuve`, `couleu
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Maquettes proposées (options A, B, C) ; option B, toutes les impressions, 16 couleurs validées ; implémentée. |
+| 2026-12-01 | Recette OK sur dev par l'utilisateur : Terminée. |

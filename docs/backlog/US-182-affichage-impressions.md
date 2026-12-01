@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F11 (exigences §3)
 - **Priorité :** P1
 - **Type :** bug
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-124
 - **Branche / PR :** `us/US-182-affichage-impressions`
 
@@ -48,3 +48,4 @@ CA-2 : CSS seul, vérifié à l'œil.
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée et corrigée sur retour de l'utilisateur (captures). |
+| 2026-12-01 | Recette OK sur dev par l'utilisateur : Terminée. |

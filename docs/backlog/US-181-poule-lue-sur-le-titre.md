@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F8 (exigences §3)
 - **Priorité :** P1
 - **Type :** bug
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-180
 - **Branche / PR :** `us/US-181-poule-lue-sur-le-titre`
 
@@ -44,3 +44,4 @@ Domaine : `pouleDuTitre`. App : `lecture-feuille/titre.ts`, modèle `public/ocr/
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée et corrigée sur retour d'essai de US-180. |
+| 2026-12-01 | Recette OK sur dev par l'utilisateur : Terminée. |
