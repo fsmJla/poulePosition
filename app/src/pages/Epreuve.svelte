@@ -5,6 +5,8 @@
   import { onMount } from 'svelte';
   import {
     classementFinal,
+    optionsTableau,
+    placesTireesDe,
     contexteTableau,
     poulesDe,
     prochaineEtape,
@@ -388,8 +390,8 @@
 
   function podiumDe(lue: Epreuve | null) {
     if (!lue || lue.statut !== 'terminee') return [];
-    const { touchesPoules, matchTroisieme } = lue.formule;
-    return classementFinal(poulesDe(lue), tableauDe(lue), touchesPoules, matchTroisieme).filter(
+    const { touchesPoules } = lue.formule;
+    return classementFinal(poulesDe(lue), tableauDe(lue), touchesPoules, optionsTableau(lue.formule)).filter(
       (ligne) => ligne.place !== null && ligne.place <= 3,
     );
   }
@@ -703,7 +705,7 @@
         </h2>
         <p>
           {epreuve.formule.touchesRelais === null
-            ? t.formule(epreuve.formule.touchesPoules, epreuve.formule.touchesTableau, epreuve.formule.matchTroisieme)
+            ? t.formule(epreuve.formule.touchesPoules, epreuve.formule.touchesTableau, placesTireesDe(epreuve.formule))
             : t.relais(epreuve.formule.touchesRelais)}
         </p>
       </section>

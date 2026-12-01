@@ -4,8 +4,22 @@
   // n'est pas le pilote, ou une fois l’épreuve terminée ou archivée, la formule est en lecture seule. US-149 : par
   // équipes, le déroulé (tableau direct, ou poules puis tableau) et les touches des rencontres de poule ; figés au lancement.
   // US-161 : temps de match (poules, périodes du tableau, repos ; relais par équipes), lus par le mode arbitrage.
+  // US-186 (planches 57 et 60) : page en cartes ; déroulé prévu ; places tirées et touches des matchs de classement.
   import { onMount } from 'svelte';
   import {
+    avancementPoules,
+    dernierePlaceTiree,
+    effetChangement,
+    nombreDeMatchs,
+    participantsDe,
+    placesTireesDe,
+    placesTireesUtiles,
+    structureTableau,
+    tableauPrevu,
+    tailleTableau,
+    TOUCHES_CLASSEMENT,
+    type EtatTableau,
+    type PlacesTirees,
     BORNES_TEMPS,
     DEROULES,
     periodesParDefaut,
@@ -25,6 +39,7 @@
     type TempsFormule,
   } from '@poule-position/domaine';
   import GabaritEpreuve from '../composants/GabaritEpreuve.svelte';
+  import Icone from '../composants/Icone.svelte';
   import type { Accueil } from '../lib/accueil';
   import { confirmationFormule, modifierFormule, type ErreurModificationFormule } from '../lib/epreuves';
   import { prendreEcriture, type Journal } from '../lib/journal';
@@ -70,12 +85,19 @@
     matchTroisieme: boolean;
     deroule?: Deroule;
     temps: TempsFormule;
+    placesTirees: PlacesTirees;
+    touchesClassement: number | null;
   }>({
     touchesPoules: 5,
     touchesTableau: 15,
     matchTroisieme: false,
     temps: { ...TEMPS_PAR_DEFAUT },
+    placesTirees: 2,
+    touchesClassement: null,
   });
+
+  /** US-186 CA-8 : sur un écran étroit, les cartes « Poules » et « Tableau » se replient. */
+  let large = $state(true);
   const figee = $derived(epreuve?.statut === 'terminee' || epreuve?.statut === 'archivee');
   const parEquipes = $derived(epreuve !== null && epreuve.typeEpreuve !== 'individuelle');
   /** US-149 CA-4 : par équipes, déroulé et touches des poules se figent au lancement des poules ou du tableau. */
@@ -90,14 +112,77 @@
     const { epreuve: lue } = await journal.lire(epreuveId);
     epreuve = lue;
     if (lue && remettreSaisie) {
-      Object.assign(saisie, { ...lue.formule, temps: { ...(lue.formule.temps ?? TEMPS_PAR_DEFAUT) } });
+      Object.assign(saisie, {
+        ...lue.formule,
+        temps: { ...(lue.formule.temps ?? TEMPS_PAR_DEFAUT) },
+        placesTirees: placesTireesDe(lue.formule),
+        touchesClassement: lue.formule.touchesClassement ?? null,
+      });
       if (lue.typeEpreuve !== 'individuelle') saisie.deroule = derouleDe(lue.typeEpreuve, lue.formule);
     }
     historique = historiqueFormule(await journal.evenements(epreuveId));
     enAttente = pilote ? await synchronisation.enAttente(epreuveId) : 0;
   }
 
+  /**
+   * US-186 CA-2 et CA-3 : le tableau qui sert aux décomptes : celui de l'épreuve s'il est créé, sinon un tableau prévu
+   * d'après les présents (ou les inscrits, avant l'émargement).
+   */
+  const prevision = $derived.by(() => {
+    if (!epreuve) return null;
+    const tableau = tableauDe(epreuve);
+    if (tableau.qualifies) return { etat: tableau, nombre: tableau.qualifies.length, cree: true, presents: true };
+    const participants = participantsDe(epreuve);
+    const presents = participants.filter(({ present }) => present).length;
+    const nombre = presents || participants.length;
+    const etat: EtatTableau | null = nombre >= 2 ? tableauPrevu(nombre) : null;
+    return etat ? { etat, nombre, cree: false, presents: presents > 0 } : null;
+  });
+  /** CA-3 : sans inscrits, toutes les valeurs, sans décompte. */
+  const PLACES_SANS_INSCRITS: PlacesTirees[] = [2, 4, 8, 16, 'toutes'];
+  const taille = $derived(prevision ? tailleTableau(prevision.nombre) : 0);
+  /** CA-3 : les options utiles ; par équipes, la 3e place seulement (US-185). */
+  const valeursPlaces = $derived(
+    (prevision ? placesTireesUtiles(taille) : PLACES_SANS_INSCRITS).filter(
+      (p) => !parEquipes || p === 2 || p === 4 || (p === 'toutes' && taille === 4),
+    ),
+  );
+  const placesSans = { placesTirees: 2 } as const;
+  /** CA-3 : matchs qu'ajoute une option, comparée à « Aucune ». */
+  const ajoutesPar = (p: PlacesTirees) =>
+    prevision ? effetChangement(prevision.etat, placesSans, { placesTirees: p }).ajoutes : 0;
+  /** CA-8 : matchs ajoutés (ou retirés) par la saisie, comparée à la formule en vigueur. */
+  const ecartSaisie = $derived.by(() => {
+    if (!prevision || !epreuve) return 0;
+    const effet = effetChangement(
+      prevision.etat,
+      { placesTirees: placesTireesDe(epreuve.formule) },
+      { placesTirees: saisie.placesTirees },
+    );
+    return effet.ajoutes - effet.retires;
+  });
+  /** CA-2 : les blocs du déroulé et le total des matchs. */
+  const deroulePrevu = $derived.by(() => {
+    if (!epreuve || !prevision) return null;
+    const structure = structureTableau(prevision.etat, { placesTirees: saisie.placesTirees })!;
+    const { tableau, classement } = nombreDeMatchs(structure);
+    const poules = poulesDe(epreuve);
+    const avancement = avancementPoules(poules, saisie.touchesPoules);
+    const avecPoules = derouleCourant === 'poulesTableau';
+    return {
+      nombrePoules: poules.poules.length || null,
+      matchsPoules: avecPoules && avancement.total > 0 ? avancement.total : null,
+      tableau,
+      classement,
+      derniere: dernierePlaceTiree(saisie.placesTirees, structure.taille),
+    };
+  });
+
   onMount(() => {
+    const ecran = window.matchMedia('(min-width: 40rem)');
+    large = ecran.matches;
+    const surEcran = () => (large = ecran.matches);
+    ecran.addEventListener('change', surEcran);
     let liberer: (() => void) | null = null;
     let demonte = false;
     const surEnLigne = () => void synchronisation.envoyer(epreuveId).then(() => recharger());
@@ -125,6 +210,7 @@
     })();
 
     return () => {
+      ecran.removeEventListener('change', surEcran);
       demonte = true;
       liberer?.();
       arreterPerte();
@@ -169,6 +255,10 @@
       changements.matchTroisieme !== undefined ? tf.changement.matchTroisieme(changements.matchTroisieme) : null,
       changements.deroule !== undefined ? tf.changement.deroule(changements.deroule) : null,
       changements.temps !== undefined ? tf.changement.temps(changements.temps) : null,
+      changements.placesTirees !== undefined ? tf.changement.placesTirees(changements.placesTirees) : null,
+      changements.touchesClassement !== undefined
+        ? tf.changement.touchesClassement(changements.touchesClassement)
+        : null,
     ]
       .filter((texte) => texte !== null)
       .join(' · ');
@@ -201,7 +291,7 @@
     <p class="message" role="alert">{t.introuvable}</p>
   {:else}
     <p class="resume">
-      {t.formule(epreuve.formule.touchesPoules, epreuve.formule.touchesTableau, epreuve.formule.matchTroisieme)}
+      {t.formule(epreuve.formule.touchesPoules, epreuve.formule.touchesTableau, placesTireesDe(epreuve.formule))}
     </p>
     {#if epreuve.formule.touchesRelais !== null}
       <p class="resume">{tf.relaisFixe(epreuve.formule.touchesRelais)}</p>
@@ -219,85 +309,192 @@
     {/if}
 
     <form onsubmit={enregistrer} novalidate>
-      {#if parEquipes && epreuve}
-        <!-- US-149 CA-1 et CA-2 : déroulé et touches des rencontres de poule ; le tableau se tire au relais complet. -->
-        <fieldset class="champ">
-          <legend>{tf.deroule}</legend>
-          {#each DEROULES as valeur (valeur)}
-            <label class="case">
+      <!-- US-186 CA-2 : le déroulé prévu, d'après les présents (ou le tableau créé). -->
+      <section class="carte" aria-labelledby="titre-prevu">
+        <div class="entete-carte">
+          <h3 id="titre-prevu">{tf.prevu.titre}</h3>
+          {#if prevision}
+            <span class="aide">
+              {prevision.cree
+                ? tf.prevu.dapresTableau(prevision.nombre, taille)
+                : tf.prevu.dapres(prevision.nombre, prevision.presents, taille)}
+            </span>
+          {/if}
+        </div>
+        {#if deroulePrevu && prevision}
+          <ol class="blocs">
+            {#if derouleCourant === 'poulesTableau'}
+              <li class="bloc">
+                <strong>{tf.prevu.poules}</strong>
+                <span>{tf.prevu.poulesDetail(deroulePrevu.nombrePoules, saisie.touchesPoules)}</span>
+              </li>
+            {/if}
+            <li class="bloc">
+              <strong>{tf.prevu.tableau(taille)}</strong>
+              <span>{tf.prevu.tableauDetail(prevision.nombre, saisie.touchesTableau)}</span>
+            </li>
+            {#if deroulePrevu.classement > 0}
+              <li class="bloc nouveau">
+                <strong>{tf.prevu.places(deroulePrevu.derniere)}</strong>
+                <span>{tf.prevu.placesDetail(saisie.touchesClassement ?? saisie.touchesTableau)}</span>
+              </li>
+            {/if}
+          </ol>
+          <p class="aide">{tf.prevu.total(deroulePrevu.matchsPoules, deroulePrevu.tableau, deroulePrevu.classement)}</p>
+        {:else}
+          <p class="aide">{tf.prevu.aucun}</p>
+        {/if}
+      </section>
+
+      {#snippet reglagesDeBase()}
+        <div class="grille">
+          <section class="carte" aria-labelledby="titre-poules">
+            <h3 id="titre-poules"><Icone nom="grille" />{tf.cartes.poules}</h3>
+            {#if parEquipes && epreuve}
+              <!-- US-149 CA-1 et CA-2 : déroulé et touches des rencontres de poule ; le tableau se tire au relais. -->
+              <fieldset class="champ">
+                <legend>{tf.deroule}</legend>
+                {#each DEROULES as valeur (valeur)}
+                  <label class="case">
+                    <input
+                      type="radio"
+                      name="deroule"
+                      value={valeur}
+                      bind:group={saisie.deroule}
+                      disabled={lectureSeule || enCours || lancee}
+                    />
+                    {tf.deroules[valeur]}
+                  </label>
+                {/each}
+                <span class="aide">{tf.derouleAide}</span>
+              </fieldset>
+              {#if derouleCourant === 'poulesTableau'}
+                <div class="champ">
+                  <label for="touches-poules">{tf.touchesRencontresPoule}</label>
+                  <select
+                    id="touches-poules"
+                    bind:value={saisie.touchesPoules}
+                    disabled={lectureSeule || enCours || lancee}
+                  >
+                    {#each touchesPoulesPermises(epreuve.typeEpreuve) as touches (touches)}
+                      <option value={touches}>{touches}</option>
+                    {/each}
+                  </select>
+                </div>
+              {/if}
+            {:else}
+              <label class="ligne-temps" for="touches-poules">
+                <span>{tf.touchesPoules}</span>
+                <input
+                  id="touches-poules"
+                  type="number"
+                  inputmode="numeric"
+                  min={TOUCHES_POULES_MIN}
+                  max={TOUCHES_POULES_MAX}
+                  bind:value={saisie.touchesPoules}
+                  disabled={lectureSeule || enCours}
+                />
+              </label>
+              {@render minutes('temps-poules', tf.temps.poules, 'poules')}
+            {/if}
+          </section>
+          <section class="carte" aria-labelledby="titre-tableau">
+            <h3 id="titre-tableau"><Icone nom="arbre" />{tf.cartes.tableau}</h3>
+            <!-- US-161 CA-2 : temps de match, en minutes ; le mode arbitrage des smartphones les lit. -->
+            <span class="aide">{tf.temps.aide}</span>
+            {#if parEquipes}
+              {@render minutes('temps-relais', tf.temps.relais, 'relais')}
+            {:else}
+              <label class="ligne-temps" for="touches-tableau">
+                <span>{tf.touchesTableau}</span>
+                <select id="touches-tableau" bind:value={saisie.touchesTableau} disabled={lectureSeule || enCours}>
+                  {#each TOUCHES_TABLEAU as touches (touches)}
+                    <option value={touches}>{touches}</option>
+                  {/each}
+                </select>
+              </label>
+              {@render minutes('temps-periode', tf.temps.periode, 'periode')}
+              <label class="ligne-temps" for="temps-periodes">
+                <span>{tf.temps.periodes}</span>
+                <select id="temps-periodes" bind:value={saisie.temps.periodes} disabled={lectureSeule || enCours}>
+                  <option value={null}>{tf.temps.selonTouches(periodesParDefaut(saisie.touchesTableau))}</option>
+                  {#each [1, 2, 3] as n (n)}<option value={n}>{n}</option>{/each}
+                </select>
+              </label>
+              {@render minutes('temps-repos', tf.temps.repos, 'repos')}
+            {/if}
+          </section>
+        </div>
+        {#if erreur === 'TEMPS_INVALIDES'}<p class="message" role="alert">{tf.erreurs.TEMPS_INVALIDES}</p>{/if}
+      {/snippet}
+      {#if large}
+        {@render reglagesDeBase()}
+      {:else}
+        <details class="carte repli">
+          <summary>
+            {tf.cartes.base}
+            <span class="aide">· {tf.cartes.resumeBase(saisie.touchesPoules, saisie.touchesTableau)}</span>
+          </summary>
+          {@render reglagesDeBase()}
+        </details>
+      {/if}
+
+      <!-- US-186 CA-3 et CA-4 (planche 57) : places tirées et touches des matchs de classement. -->
+      <section class="carte places" aria-labelledby="titre-places">
+        <div>
+          <h3 id="titre-places"><Icone nom="arbre" />{tf.places.titre}</h3>
+          <p class="aide">{tf.places.aide}</p>
+        </div>
+        <fieldset>
+          <legend>{tf.places.legende}</legend>
+          {#if prevision && prevision.nombre < 4}
+            <p class="aide">{tf.places.peuDeTireurs(prevision.nombre)}</p>
+          {/if}
+          {#each valeursPlaces as p (p)}
+            <label class="option" class:choisie={saisie.placesTirees === p}>
               <input
                 type="radio"
-                name="deroule"
-                value={valeur}
-                bind:group={saisie.deroule}
-                disabled={lectureSeule || enCours || lancee}
+                name="places-tirees"
+                value={p}
+                bind:group={saisie.placesTirees}
+                disabled={lectureSeule || enCours}
               />
-              {tf.deroules[valeur]}
+              <span class="texte-option">
+                <strong>{tf.places.nom(p)}</strong>
+                <span class="aide">{tf.places.detail(p, prevision?.nombre ?? null)}</span>
+              </span>
+              {#if prevision}<span class="aide compte">{tf.places.matchs(ajoutesPar(p))}</span>{/if}
             </label>
           {/each}
-          <span class="aide">{tf.derouleAide}</span>
+          <span class="aide">{tf.places.explication}</span>
         </fieldset>
-        {#if derouleCourant === 'poulesTableau'}
-          <div class="champ">
-            <label for="touches-poules">{tf.touchesRencontresPoule}</label>
-            <select id="touches-poules" bind:value={saisie.touchesPoules} disabled={lectureSeule || enCours || lancee}>
-              {#each touchesPoulesPermises(epreuve.typeEpreuve) as touches (touches)}
-                <option value={touches}>{touches}</option>
-              {/each}
-            </select>
-          </div>
-        {/if}
-      {:else}
-        <div class="champ">
-          <label for="touches-poules">{tf.touchesPoules}</label>
-          <input
-            id="touches-poules"
-            type="number"
-            inputmode="numeric"
-            min={TOUCHES_POULES_MIN}
-            max={TOUCHES_POULES_MAX}
-            bind:value={saisie.touchesPoules}
-            disabled={lectureSeule || enCours}
-          />
-        </div>
-        <div class="champ">
-          <label for="touches-tableau">{tf.touchesTableau}</label>
-          <select id="touches-tableau" bind:value={saisie.touchesTableau} disabled={lectureSeule || enCours}>
-            {#each TOUCHES_TABLEAU as touches (touches)}
-              <option value={touches}>{touches}</option>
-            {/each}
-          </select>
-        </div>
-      {/if}
-      <!-- US-161 CA-2 : temps de match, en minutes ; le mode arbitrage des smartphones les lit. -->
-      <fieldset class="champ temps" aria-describedby="aide-temps">
-        <legend>{tf.temps.titre}</legend>
-        <span class="aide" id="aide-temps">{tf.temps.aide}</span>
-        {#if parEquipes}
-          {@render minutes('temps-relais', tf.temps.relais, 'relais')}
-        {:else}
-          {@render minutes('temps-poules', tf.temps.poules, 'poules')}
-          {@render minutes('temps-periode', tf.temps.periode, 'periode')}
-          <label class="ligne-temps" for="temps-periodes">
-            <span>{tf.temps.periodes}</span>
-            <select id="temps-periodes" bind:value={saisie.temps.periodes} disabled={lectureSeule || enCours}>
-              <option value={null}>{tf.temps.selonTouches(periodesParDefaut(saisie.touchesTableau))}</option>
-              {#each [1, 2, 3] as n (n)}<option value={n}>{n}</option>{/each}
+        {#if !parEquipes}
+          <label class="ligne-temps" for="touches-classement">
+            <span class="texte-option">
+              <span>{tf.places.touches}</span>
+              <span class="aide">{tf.places.touchesAide}</span>
+            </span>
+            <select id="touches-classement" bind:value={saisie.touchesClassement} disabled={lectureSeule || enCours}>
+              <option value={null}>{tf.places.commeTableau(saisie.touchesTableau)}</option>
+              {#each TOUCHES_CLASSEMENT as n (n)}<option value={n}>{n}</option>{/each}
             </select>
           </label>
-          {@render minutes('temps-repos', tf.temps.repos, 'repos')}
         {/if}
-        {#if erreur === 'TEMPS_INVALIDES'}<p class="message" role="alert">{tf.erreurs.TEMPS_INVALIDES}</p>{/if}
-      </fieldset>
-      <label class="case">
-        <input type="checkbox" bind:checked={saisie.matchTroisieme} disabled={lectureSeule || enCours} />
-        {tf.matchTroisieme}
-      </label>
+      </section>
 
       {#if aConfirmer}<p class="avertissement" role="alert">{aConfirmer}</p>{/if}
       {#if erreur && erreur !== 'TEMPS_INVALIDES'}<p class="message" role="alert">{texteErreur(erreur)}</p>{/if}
       {#if !lectureSeule}
-        <button type="submit" disabled={enCours}>{aConfirmer ? tf.confirmer : tf.enregistrer}</button>
+        <!-- CA-1 : une seule action principale ; CA-8 : sur smartphone, la barre reste visible avec l'écart. -->
+        <div class="actions">
+          {#if !large && ecartSaisie !== 0}<span class="ecart">{tf.places.ajoutes(ecartSaisie)}</span>{/if}
+          <button type="button" class="neutre" disabled={enCours} onclick={() => void recharger(true)}
+            >{tf.annuler}</button
+          >
+          <button type="submit" class="principale" disabled={enCours}
+            >{aConfirmer ? tf.confirmer : tf.enregistrer}</button
+          >
+        </div>
       {/if}
     </form>
 
@@ -336,24 +533,23 @@
 
   .etape {
     display: grid;
-    justify-items: center;
-    gap: 1.25rem;
+    gap: 1rem;
+    width: 100%;
   }
 
   h2 {
     margin: 0;
     font-size: 1.15rem;
-    text-align: center;
   }
 
-  form,
-  section {
+  form {
     display: grid;
-    gap: 1.1rem;
-    width: min(100%, 32rem);
+    gap: 1rem;
+    width: 100%;
   }
 
-  section {
+  section:not(.carte) {
+    display: grid;
     gap: 0.5rem;
   }
 
@@ -364,15 +560,137 @@
     padding-left: 1.25rem;
   }
 
+  /* US-186 (planche 57) : une carte par groupe de réglages. */
+  .carte {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--bordure);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+
+  .carte h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .entete-carte {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+  }
+
+  .grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem;
+  }
+
+  .repli summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .repli[open] summary {
+    margin-bottom: 0.75rem;
+  }
+
+  /* CA-2 : les blocs du déroulé, reliés par des flèches. */
+  .blocs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.75rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bloc {
+    position: relative;
+    display: grid;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+    background: var(--fond);
+  }
+
+  .bloc + .bloc::before {
+    position: absolute;
+    left: -1.25rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--texte-discret);
+    content: '→';
+  }
+
+  .bloc.nouveau {
+    border-color: var(--accent-teinte-bordure);
+    background: var(--accent-teinte);
+  }
+
+  .bloc span {
+    color: var(--texte-discret);
+    font-size: 0.85rem;
+  }
+
+  .places {
+    border: 2px solid var(--accent-teinte-bordure);
+  }
+
   fieldset {
+    display: grid;
+    gap: 0.5rem;
     margin: 0;
     padding: 0;
     border: none;
   }
 
-  .temps {
+  legend {
+    padding: 0;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.25rem;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+    cursor: pointer;
+  }
+
+  .option.choisie {
+    border-color: var(--accent);
+    background: var(--accent-teinte);
+  }
+
+  .option input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--accent);
+  }
+
+  .texte-option {
     display: grid;
-    gap: 0.5rem;
+    flex: 1;
+  }
+
+  .compte {
+    white-space: nowrap;
+  }
+
+  .champ {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3rem;
   }
 
   .ligne-temps {
@@ -388,7 +706,8 @@
     gap: 0.4rem;
   }
 
-  .unite input {
+  .unite input,
+  .ligne-temps > input {
     width: 4.5rem;
   }
 
@@ -397,13 +716,20 @@
     font-size: 0.9rem;
   }
 
-  .champ {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.3rem;
+  p.aide {
+    margin: 0;
   }
 
   label {
+    font-weight: 600;
+  }
+
+  .option,
+  .option strong {
+    font-weight: 400;
+  }
+
+  .option strong {
     font-weight: 600;
   }
 
@@ -416,7 +742,9 @@
   input[type='number'],
   select {
     max-width: 100%;
-    padding: 0.6rem 0.75rem;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0.5rem 0.75rem;
     border: 1px solid var(--bordure-champ);
     border-radius: var(--rayon);
     background: var(--fond);
@@ -426,18 +754,42 @@
 
   .resume {
     margin: 0;
-    text-align: center;
+    color: var(--texte-discret);
+  }
+
+  /* CA-1 : « Annuler les changements » neutre, « Enregistrer la formule » en tiffany. */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+  }
+
+  .ecart {
+    margin-right: auto;
+    font-weight: 600;
   }
 
   button {
-    padding: 0.7rem;
-    border: none;
+    min-height: 44px;
+    padding: 0 1.1rem;
     border-radius: var(--rayon);
-    background: var(--accent-fond);
-    color: var(--sur-accent);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+  }
+
+  button.neutre {
+    border: 1px solid var(--bordure-champ);
+    background: var(--surface);
+    color: var(--texte);
+  }
+
+  button.principale {
+    border: none;
+    background: var(--palette-tiffany);
+    color: var(--sur-tiffany);
   }
 
   button:disabled {
@@ -455,5 +807,21 @@
 
   .avertissement {
     border-left-color: var(--etat-attente);
+  }
+
+  /* CA-8 (planche 60) : sur un écran étroit, la barre d'enregistrement reste au-dessus de la barre d'onglets. */
+  @media (max-width: 40rem) {
+    .actions {
+      position: sticky;
+      bottom: 4.5rem;
+      z-index: 1;
+      padding: 0.75rem;
+      border-top: 1px solid var(--bordure);
+      background: var(--surface);
+    }
+
+    .actions .principale {
+      flex: 1 1 100%;
+    }
   }
 </style>

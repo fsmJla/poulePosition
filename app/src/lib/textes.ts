@@ -17,6 +17,7 @@ import {
   type DocumentImprime,
   type RaisonIndisponible,
   type ErreurPistes,
+  type PlacesTirees,
 } from '@poule-position/domaine';
 import type { ErreurCompetitionSeule, ErreurCreation, ErreurModification } from './epreuves';
 import type { EtatConnexion } from './connexion';
@@ -42,6 +43,14 @@ function decompteTexte({ manifestations, competitions, epreuves }: Decompte): st
     epreuves > 0 ? `${epreuves} ${epreuves > 1 ? 'épreuves' : 'épreuve'}` : null,
   ];
   return parties.filter((partie) => partie !== null).join(', ');
+}
+
+/** US-185 : « · Match pour la 3e place », « · Places tirées jusqu'à la 8e », « · Toutes les places tirées », ou rien. */
+function textePlacesTirees(places: boolean | PlacesTirees): string {
+  if (places === true || places === 4) return ' · Match pour la 3e place';
+  if (places === 'toutes') return ' · Toutes les places tirées';
+  if (typeof places === 'number' && places > 4) return ` · Places tirées jusqu’à la ${places}e`;
+  return '';
 }
 
 /** Nom d'un tour du tableau (US-109) : « Tableau de 32 », « Quarts de finale », « Demi-finales », « Finale ». */
@@ -1404,9 +1413,10 @@ export const textes = {
     competitionAu: (arme: Arme) =>
       `Cette compétition est ${{ sabre: 'au sabre', epee: 'à l’épée', fleuret: 'au fleuret', sabreLaser: 'au sabre laser' }[arme]}`,
     formuleTitre: 'Formule',
-    formule: (touchesPoules: number, touchesTableau: number, matchTroisieme = false) =>
+    /** US-185 : le troisième argument est l'ancien booléen ou les places tirées. */
+    formule: (touchesPoules: number, touchesTableau: number, places: boolean | PlacesTirees = false) =>
       `Poules en ${touchesPoules} touches, sans élimination · Tableau en ${touchesTableau} touches` +
-      (matchTroisieme ? ' · Match pour la 3e place' : ''),
+      textePlacesTirees(places),
     modifierFormule: 'Formule',
     relais: (touches: number) => `Rencontres en relais à ${touches} touches`,
     /** US-028 CA-4 : avant de changer la formule d'une épreuve en cours. */
@@ -1572,6 +1582,59 @@ export const textes = {
         min: 'min',
       },
       autresFormules: 'D’autres formules seront proposées plus tard.',
+      /** US-186 (planche 57) : la page en cartes. */
+      cartes: {
+        poules: 'Poules',
+        tableau: 'Tableau',
+        base: 'Poules et tableau',
+        resumeBase: (poules: number, tableau: number) => `${poules} et ${tableau} touches`,
+      },
+      annuler: 'Annuler les changements',
+      prevu: {
+        titre: 'Déroulé prévu',
+        dapres: (n: number, presents: boolean, taille: number) =>
+          `D’après ${n} ${presents ? (n > 1 ? 'présents' : 'présent') : n > 1 ? 'inscrits' : 'inscrit'} : tableau de ${taille}`,
+        dapresTableau: (n: number, taille: number) => `Tableau de ${taille} créé : ${n} qualifiés`,
+        poules: 'Poules',
+        poulesDetail: (nombre: number | null, touches: number) =>
+          (nombre ? `${nombre} ${nombre > 1 ? 'poules' : 'poule'} · ` : '') + `${touches} touches`,
+        tableau: (taille: number) => `Tableau de ${taille}`,
+        tableauDetail: (qualifies: number, touches: number) => `${qualifies} qualifiés · ${touches} touches`,
+        places: (derniere: number) => `Places 1 à ${derniere}`,
+        placesDetail: (touches: number) => `3e place et suivantes · ${touches} touches`,
+        total: (poules: number | null, tableau: number, classement: number) => {
+          const parties = [poules ? `${poules} en poules` : null, `${tableau} au tableau`];
+          if (classement > 0) parties.push(`${classement} de classement`);
+          return `${(poules ?? 0) + tableau + classement} matchs au total : ${parties.filter(Boolean).join(', ')}`;
+        },
+        aucun: 'Le déroulé se précise dès qu’il y a des inscrits.',
+      },
+      places: {
+        titre: 'Places et consolante',
+        aide: 'Pour faire tirer davantage. Se change aussi en cours d’épreuve, selon l’humeur des tireurs et l’heure.',
+        legende: 'Places tirées',
+        nom: (p: PlacesTirees) => (p === 2 ? 'Aucune' : p === 'toutes' ? 'Toutes les places' : `Jusqu’à la ${p}e`),
+        detail: (p: PlacesTirees, derniere: number | null) => {
+          if (p === 2) return 'Deux 3es ex æquo, puis le rang après poules';
+          if (p === 4) return 'Match pour la 3e place';
+          if (p === 'toutes')
+            return `${derniere ? `Jusqu’à la ${derniere}e` : 'Jusqu’à la dernière'} : chacun a une place tirée, sans ex æquo`;
+          return `Les perdants du ${p === 8 ? 'quart de finale' : `tableau de ${p}`} tirent les places ${p / 2 + 1} à ${p}`;
+        },
+        matchs: (n: number) =>
+          n === 0
+            ? '+0 match'
+            : n > 0
+              ? `+${n} ${n > 1 ? 'matchs' : 'match'}`
+              : `−${-n} ${n < -1 ? 'matchs' : 'match'}`,
+        explication:
+          'Les perdants de chaque tour continuent pour départager leurs places. Au-delà de la dernière place tirée, les places suivent le rang après poules.',
+        peuDeTireurs: (n: number) => `Pas de places à tirer avec ${n} ${n > 1 ? 'tireurs' : 'tireur'}`,
+        touches: 'Touches des matchs de classement et de la consolante',
+        touchesAide: 'Par défaut, celles du tableau. Moins de touches pour gagner du temps.',
+        commeTableau: (t: number) => `Comme le tableau (${t})`,
+        ajoutes: (n: number) => `${n > 0 ? '+' : ''}${n} ${Math.abs(n) > 1 ? 'matchs' : 'match'}`,
+      },
       enregistrer: 'Enregistrer la formule',
       confirmer: 'Confirmer le changement',
       historique: 'Historique de la formule',
@@ -1587,6 +1650,14 @@ export const textes = {
         touchesTableau: (touches: number) => `Tableau en ${touches} touches`,
         matchTroisieme: (actif: boolean) =>
           actif ? 'Match pour la 3e place activé' : 'Match pour la 3e place désactivé',
+        placesTirees: (p: PlacesTirees) =>
+          p === 2
+            ? 'Aucune place tirée'
+            : p === 'toutes'
+              ? 'Toutes les places tirées'
+              : `Places tirées jusqu’à la ${p}e`,
+        touchesClassement: (t: number | null) =>
+          t === null ? 'Classement aux touches du tableau' : `Classement et consolante en ${t} touches`,
         deroule: (deroule: 'tableauDirect' | 'poulesTableau') =>
           deroule === 'tableauDirect' ? 'Tableau direct' : 'Poules puis tableau',
         temps: (temps: { poules: number; periode: number; periodes: number | null; repos: number; relais: number }) =>
@@ -1601,6 +1672,9 @@ export const textes = {
         TROISIEME_PLACE_REGLEE: 'Le match pour la 3e place est déjà tiré',
         DEROULE_INVALIDE: 'Choisissez tableau direct, ou poules puis tableau',
         TEMPS_INVALIDES: 'Les durées vont de 1 à 9 min, le repos de 0 à 5 min, et le tableau se joue en 1 à 3 périodes',
+        PLACES_TIREES_INVALIDES: 'Choisissez jusqu’à quelle place les tireurs se départagent',
+        TOUCHES_CLASSEMENT_INVALIDES: 'Les matchs de classement se tirent en 5, 10 ou 15 touches',
+        PLACES_DEJA_TIREES: 'Des matchs de classement qui disparaîtraient sont déjà tirés',
       },
     },
     chargement: 'Chargement de l’épreuve…',
