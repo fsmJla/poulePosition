@@ -224,6 +224,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-192](US-192-imprimer-places-et-consolante.md) | Imprimer les tableaux de classement, la consolante et son classement (P2) | E7 | Terminée | US-188, US-190 |
 | [US-193](US-193-fil-ariane-bandeau.md) | Présenter le fil d'Ariane en bandeau segmenté (P3) | E2 | Terminée | US-054 |
 | [US-194](US-194-bandeau-ecartees-reste-ferme.md) | Garder fermé le bandeau des saisies smartphone écartées (correction, P2) | E5 | Terminée | US-102 |
+| [US-195](US-195-style-ecran-orpi.md) | Donner à l'écran géant le style « Orpi » pour une compétition Orpi (P2) | E9 | Terminée | US-140, US-176 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.
 

@@ -23,6 +23,7 @@
   import { urlHttp } from '../lib/session';
   import { textes } from '../lib/textes';
   import EcranAccueil from '../composants/EcranAccueil.svelte';
+  import LogoOrpi from '../composants/LogoOrpi.svelte';
 
   interface Proprietes {
     ecranId: string;
@@ -84,7 +85,9 @@
 
   // US-140 CA-2 et CA-3 : le style de l'écran décide, pas celui de l'appareil ; il change sans rechargement.
   $effect(() => {
-    document.documentElement.dataset.theme = etat?.ecran?.style === 'clair' ? 'clair' : 'sombre';
+    // US-195 : le style « Orpi » pose son propre thème (couleurs d'Orpi).
+    const style = etat?.ecran?.style;
+    document.documentElement.dataset.theme = style === 'clair' || style === 'orpi' ? style : 'sombre';
   });
 
   // US-141 : le bandeau fait défiler un groupe (une épreuve) à la fois ; le groupe suivant est relu à la fin du passage.
@@ -264,7 +267,7 @@
   </div>
 {/snippet}
 
-<div class="ecran">
+<div class="ecran" class:orpi={etat?.ecran?.style === 'orpi'}>
   {#if etat?.lienInvalide}
     <p class="message">{t.lienInvalide}</p>
   {:else if !etat?.ecran}
@@ -279,6 +282,12 @@
           alt={textes.fichiers.logo}
           onerror={() => (logoIllisible = true)}
         />
+      {/if}
+      <!-- US-195 CA-3 : le logo Orpi à droite de celui du club, séparé par un filet. -->
+      {#if etat.ecran.style === 'orpi'}
+        {#if vue?.logo && urlHttp(urlServeur) && !logoIllisible}<span class="filet-logos" aria-hidden="true"
+          ></span>{/if}
+        <LogoOrpi />
       {/if}
       <div class="titres">
         <span class="lieu">{etat.titre}</span>
@@ -594,6 +603,32 @@
   }
 
   /* US-176 : à la hauteur des deux lignes du titre, sans réduire la place utile. */
+  /* US-195 (planche 63) : filet rouge sous l'entête, pastille et étiquette du bandeau en rouge plein, cadres gris clair
+     arrondis. */
+  .filet-logos {
+    flex: none;
+    width: 2px;
+    height: 3em;
+    margin-right: -1em;
+    background: var(--bordure);
+  }
+
+  .orpi > header {
+    border-bottom: 0.375em solid var(--orpi-rouge);
+  }
+
+  .orpi .pastille,
+  .orpi .bandeau-epreuve {
+    background: var(--orpi-rouge);
+    color: var(--sur-accent);
+  }
+
+  .orpi .cadre-places {
+    border: 0;
+    border-radius: 1.5em;
+    background: var(--surface-2);
+  }
+
   .logo-club {
     flex: none;
     width: auto;

@@ -40,6 +40,8 @@ describe('écrans géants (US-133)', () => {
     expect(analyserDemandeEcran(avec)).toMatchObject({
       demande: { style: 'clair', bandeau: { actif: true, minutes: 120 } },
     });
+    // US-195 : le style « orpi ».
+    expect(analyserDemandeEcran({ ...demande, style: 'orpi' })).toMatchObject({ demande: { style: 'orpi' } });
     for (const mauvais of [
       { ...demande, style: 'violet' },
       { ...demande, bandeau: { actif: true, minutes: 0 } },

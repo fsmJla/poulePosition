@@ -72,7 +72,12 @@ export function lireVariables(css: string): { clair: Variables; sombre: Variable
  * Elles doivent être identiques à celles que `lireVariables` lit sous `@media (prefers-color-scheme: dark)`.
  */
 export function lireSombreManuel(css: string): Variables {
-  const bloc = /:root\[data-theme=['"]sombre['"]\]\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+  return lireTheme(css, 'sombre');
+}
+
+/** US-195 : variables d'un thème posé par data-theme (« sombre », « orpi »), par-dessus le mode clair. */
+export function lireTheme(css: string, nom: string): Variables {
+  const bloc = new RegExp(`:root\\[data-theme=['"]${nom}['"]\\]\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
   return resoudre({ ...lireVariables(css).clair, ...declarations(bloc) });
 }
 

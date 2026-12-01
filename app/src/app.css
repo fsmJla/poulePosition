@@ -129,7 +129,7 @@
  * sont identiques.
  */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='clair']) {
+  :root:not([data-theme='clair'], [data-theme='orpi']) {
     --fond: #0f1716;
     --surface: #172221;
     --surface-2: #1f2d2c;
@@ -211,6 +211,32 @@
   --etat-attente-bordure: #5c4719;
   --sur-etat-attente-fond: #f0c06a;
   --texte-inactif: #6f7f7c;
+}
+
+/*
+ * US-195 : style « Orpi » de l'écran géant (planche 63), d'après la charte du site d'Orpi : fond blanc, texte bleu nuit,
+ * accent rouge Orpi. Thème clair redéfini ; la police Orpi n'étant pas libre, Arial (le repli du site).
+ */
+:root[data-theme='orpi'] {
+  color-scheme: light;
+  --fond: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #fafafa;
+  --texte: #001825;
+  --texte-discret: #5b666c;
+  --texte-inactif: #7a7673;
+  --bordure: #e8e8e8;
+  --bordure-champ: #7a7673;
+  --accent: #d1051a;
+  --accent-fond: #e30613;
+  --sur-accent: #ffffff;
+  --accent-survol: #a32135;
+  --accent-teinte: #ffedee;
+  --accent-teinte-bordure: #fbdcde;
+  --focus: #e30613;
+  --orpi-rouge: #e30613;
+  --police-titre: Arial, Helvetica, sans-serif;
+  --police-texte: Arial, Helvetica, sans-serif;
 }
 
 /* US-054 : sur les pages connectées, l'action principale est tiffany avec un texte sombre (planches 1 à 3). */

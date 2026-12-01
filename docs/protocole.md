@@ -1257,7 +1257,7 @@ Les écrans sont des réglages d'affichage gardés dans le DO `Club` (table `ecr
 - `epreuves` (cochées, 50 au plus) ;
 - `dureePage` (de 5 à 120 s, 15 par défaut) ;
 - `vuesMasquees` (`appel`, `poules`, `classement`, `tableau`, `podium`) ;
-- `style` (US-140) : `sombre` (par défaut) ou `clair` ; facultatif, comme `bandeau` : un écran créé avant ces US les
+- `style` (US-140) : `sombre` (par défaut), `clair` ou `orpi` (US-195, proposé pour une compétition Orpi) ; facultatif, comme `bandeau` : un écran créé avant ces US les
   prend par défaut à la lecture ;
 - `bandeau` (US-141) : `{ actif, minutes }`, désactivé sur 15 minutes par défaut, `minutes` de 1 à 120 ;
 - `jeton` (128 bits en base64url, tiré par le serveur) ;

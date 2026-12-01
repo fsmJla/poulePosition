@@ -1,7 +1,15 @@
 import css from '../app.css?raw';
 import { describe, expect, it } from 'vitest';
 import { COULEURS_AVATAR, PALETTE_PLAN } from '@poule-position/domaine';
-import { contraste, lireSombreManuel, lireVariables, melanger, COUPLES_CHARTE, PALETTE_CALME_RETRO } from './couleurs';
+import {
+  contraste,
+  lireSombreManuel,
+  lireTheme,
+  lireVariables,
+  melanger,
+  COUPLES_CHARTE,
+  PALETTE_CALME_RETRO,
+} from './couleurs';
 
 const { clair, sombre } = lireVariables(css);
 
@@ -190,5 +198,24 @@ describe('variables de la maquette de l’IHM (US-054 CA-8)', () => {
         );
       }
     }
+  });
+});
+
+describe('US-195 : style « Orpi » de l’écran géant', () => {
+  const orpi = lireTheme(css, 'orpi');
+  it('CA-2 : la charte d’Orpi (fond blanc, texte bleu nuit, rouge Orpi)', () => {
+    expect(orpi['--fond']).toBe('#ffffff');
+    expect(orpi['--texte']).toBe('#001825');
+    expect(orpi['--orpi-rouge']).toBe('#e30613');
+    expect(orpi['--accent-fond']).toBe('#e30613');
+  });
+  it('CA-2 : tous les couples de la charte restent contrastés', () => {
+    for (const { texte, fond, minimum } of COUPLES_CHARTE) {
+      expect(contraste(orpi[texte]!, orpi[fond]!), `${texte} sur ${fond}`).toBeGreaterThanOrEqual(minimum);
+    }
+    expect(contraste('#ffffff', orpi['--orpi-rouge']!)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('CA-2 : le mode sombre du système ne s’applique pas au style « Orpi »', () => {
+    expect(css).toMatch(/:root:not\(\[data-theme='clair'\], \[data-theme='orpi'\]\)/);
   });
 });
