@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F2, F10 (exigences §3)
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-189, US-186, US-188
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-190-tirer-la-consolante`
 
 ## Récit
 
@@ -69,6 +69,11 @@ Comme le tableau : tout se fait sur le pilote sans internet. Testé en E2E hors 
 
 ## Hypothèses
 
+- Prises pendant l'implémentation :
+  - la case dit aussi pourquoi elle est désactivée quand le premier tour a moins de deux perdants ;
+  - ses tours se nomment comme au tableau (« Demies », « Finale ») ; ses matchs « Consolante · Demi-finales · match
+    1 » ;
+  - au Résumé, une ligne « Vainqueur de la consolante » sous le podium (texte neutre, comme le reste de l'interface).
 - Le terme d'interface est « Consolante ». Le podium de l'écran géant reste celui de l'épreuve ; la gagnante de
   la consolante y apparaît par US-191.
 
@@ -85,3 +90,4 @@ Comme le tableau : tout se fait sur le pilote sans internet. Testé en E2E hors 
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée |
+| 2026-12-01 | Implémentée (case de la formule, onglet et classement de la consolante, vainqueur au Résumé) ; en revue |

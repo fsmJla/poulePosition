@@ -418,8 +418,11 @@ export function structureTableau(etat: EtatTableau, options: boolean | OptionsTa
 }
 
 /** US-188 : la première place, la taille du tour et le numéro d'un identifiant de match (« 16-3 », « 3e », « p5-4-1 »). */
-export function lireIdMatch(id: string): { premiere: number; taille: number; numero: number } {
+export function lireIdMatch(id: string): { premiere: number; taille: number; numero: number; consolante?: true } {
   if (id === MATCH_TROISIEME) return { premiere: 3, taille: 2, numero: 1 };
+  // US-190 : un match de la consolante (« c-4-1 »).
+  const consolante = /^c-([0-9]+)-([0-9]+)$/.exec(id);
+  if (consolante) return { premiere: 1, taille: +consolante[1]!, numero: +consolante[2]!, consolante: true };
   const classement = /^p([0-9]+)-([0-9]+)-([0-9]+)$/.exec(id);
   if (classement) return { premiere: +classement[1]!, taille: +classement[2]!, numero: +classement[3]! };
   const [taille, numero] = id.split('-').map(Number);
@@ -431,12 +434,18 @@ export function lireIdMatch(id: string): { premiere: number; taille: number; num
  * sortira perdant (il change alors de places : 3e place, tableaux de classement). Null au premier tour.
  */
 export function origineDe(
-  match: Pick<MatchTableau, 'premiere'>,
+  match: Pick<MatchTableau, 'premiere' | 'consolante'>,
   place: Pick<PlaceTableau, 'provenance'>,
 ): { taille: number; numero: number; perdant: boolean } | null {
   if (!place.provenance) return null;
   const source = lireIdMatch(place.provenance);
-  return { taille: source.taille, numero: source.numero, perdant: source.premiere !== (match.premiere ?? 1) };
+  // US-190 : un entrant de la consolante est un perdant du tableau principal.
+  const versConsolante = Boolean(match.consolante) && !source.consolante;
+  return {
+    taille: source.taille,
+    numero: source.numero,
+    perdant: versConsolante || source.premiere !== (match.premiere ?? 1),
+  };
 }
 
 /** US-188 : avancement d'un tableau de classement : matchs réglés sur matchs à tirer (exempts exclus). */

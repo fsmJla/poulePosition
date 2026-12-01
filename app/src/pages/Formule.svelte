@@ -8,6 +8,7 @@
   import { onMount } from 'svelte';
   import {
     avancementPoules,
+    consolantePrevue,
     dernierePlaceTiree,
     effetChangement,
     nombreDeMatchs,
@@ -87,6 +88,7 @@
     temps: TempsFormule;
     placesTirees: PlacesTirees;
     touchesClassement: number | null;
+    consolante: boolean;
   }>({
     touchesPoules: 5,
     touchesTableau: 15,
@@ -94,6 +96,7 @@
     temps: { ...TEMPS_PAR_DEFAUT },
     placesTirees: 2,
     touchesClassement: null,
+    consolante: false,
   });
 
   /** US-186 CA-8 : sur un écran étroit, les cartes « Poules » et « Tableau » se replient. */
@@ -117,6 +120,7 @@
         temps: { ...(lue.formule.temps ?? TEMPS_PAR_DEFAUT) },
         placesTirees: placesTireesDe(lue.formule),
         touchesClassement: lue.formule.touchesClassement ?? null,
+        consolante: lue.formule.consolante ?? false,
       });
       if (lue.typeEpreuve !== 'individuelle') saisie.deroule = derouleDe(lue.typeEpreuve, lue.formule);
     }
@@ -156,16 +160,19 @@
     if (!prevision || !epreuve) return 0;
     const effet = effetChangement(
       prevision.etat,
-      { placesTirees: placesTireesDe(epreuve.formule) },
-      { placesTirees: saisie.placesTirees },
+      { placesTirees: placesTireesDe(epreuve.formule), consolante: epreuve.formule.consolante ?? false },
+      { placesTirees: saisie.placesTirees, consolante: saisie.consolante },
     );
     return effet.ajoutes - effet.retires;
   });
   /** CA-2 : les blocs du déroulé et le total des matchs. */
   const deroulePrevu = $derived.by(() => {
     if (!epreuve || !prevision) return null;
-    const structure = structureTableau(prevision.etat, { placesTirees: saisie.placesTirees })!;
-    const { tableau, classement } = nombreDeMatchs(structure);
+    const structure = structureTableau(prevision.etat, {
+      placesTirees: saisie.placesTirees,
+      consolante: saisie.consolante,
+    })!;
+    const { tableau, classement, consolante } = nombreDeMatchs(structure);
     const poules = poulesDe(epreuve);
     const avancement = avancementPoules(poules, saisie.touchesPoules);
     const avecPoules = derouleCourant === 'poulesTableau';
@@ -174,7 +181,26 @@
       matchsPoules: avecPoules && avancement.total > 0 ? avancement.total : null,
       tableau,
       classement,
+      consolante,
       derniere: dernierePlaceTiree(saisie.placesTirees, structure.taille),
+    };
+  });
+  /**
+   * US-190 CA-1 et CA-2 : la consolante prévue (entrants, taille, matchs), ou pourquoi elle est sans objet : les places
+   * tirées couvrent déjà le premier tour, ou il a moins de deux perdants.
+   */
+  const consolanteInfo = $derived.by(() => {
+    if (!prevision) return null;
+    const prevue = consolantePrevue(prevision.etat, { placesTirees: saisie.placesTirees });
+    if (prevue) {
+      const avec = structureTableau(prevision.etat, { placesTirees: saisie.placesTirees, consolante: true })!;
+      return { prevue, matchs: nombreDeMatchs(avec).consolante, sansObjet: null };
+    }
+    const parLesPlaces = consolantePrevue(prevision.etat, { placesTirees: 2 }) !== null;
+    return {
+      prevue: null,
+      matchs: 0,
+      sansObjet: parLesPlaces ? tf.places.consolanteSansObjet : tf.places.consolanteTropPeu,
     };
   });
 
@@ -259,6 +285,7 @@
       changements.touchesClassement !== undefined
         ? tf.changement.touchesClassement(changements.touchesClassement)
         : null,
+      changements.consolante !== undefined ? tf.changement.consolante(changements.consolante) : null,
     ]
       .filter((texte) => texte !== null)
       .join(' · ');
@@ -337,8 +364,21 @@
                 <span>{tf.prevu.placesDetail(saisie.touchesClassement ?? saisie.touchesTableau)}</span>
               </li>
             {/if}
+            {#if deroulePrevu.consolante > 0}
+              <li class="bloc nouveau">
+                <strong>{tf.prevu.consolante}</strong>
+                <span>{tf.prevu.consolanteDetail(saisie.touchesClassement ?? saisie.touchesTableau)}</span>
+              </li>
+            {/if}
           </ol>
-          <p class="aide">{tf.prevu.total(deroulePrevu.matchsPoules, deroulePrevu.tableau, deroulePrevu.classement)}</p>
+          <p class="aide">
+            {tf.prevu.total(
+              deroulePrevu.matchsPoules,
+              deroulePrevu.tableau,
+              deroulePrevu.classement,
+              deroulePrevu.consolante,
+            )}
+          </p>
         {:else}
           <p class="aide">{tf.prevu.aucun}</p>
         {/if}
@@ -472,6 +512,30 @@
           <span class="aide">{tf.places.explication}</span>
         </fieldset>
         {#if !parEquipes}
+          <!-- US-190 CA-1 et CA-2 : la consolante, avec ce qu'elle prévoit ou pourquoi elle est sans objet. -->
+          <label class="option consolante" class:choisie={saisie.consolante && !consolanteInfo?.sansObjet}>
+            <input
+              type="checkbox"
+              bind:checked={saisie.consolante}
+              disabled={lectureSeule || enCours || Boolean(consolanteInfo?.sansObjet)}
+            />
+            <span class="texte-option">
+              <strong>{tf.places.consolante}</strong>
+              <span class="aide">{tf.places.consolanteAide}</span>
+              {#if consolanteInfo?.prevue}
+                <span class="aide">
+                  {tf.places.consolantePrevue(
+                    consolanteInfo.prevue.entrants,
+                    consolanteInfo.prevue.premierTour,
+                    consolanteInfo.prevue.taille,
+                  )}
+                </span>
+              {:else if consolanteInfo?.sansObjet}
+                <span class="aide">{consolanteInfo.sansObjet}</span>
+              {/if}
+            </span>
+            {#if consolanteInfo?.prevue}<span class="aide compte">{tf.places.matchs(consolanteInfo.matchs)}</span>{/if}
+          </label>
           <label class="ligne-temps" for="touches-classement">
             <span class="texte-option">
               <span>{tf.places.touches}</span>

@@ -104,9 +104,17 @@
     "epreuves",
     "exporter-epreuve",
     "importer-epreuve",
-    "ecrans"
+    "ecrans",
+    "consolante"
   ],
-  "app/src/pages/Formule.svelte": ["formule", "epreuve-etapes", "tableau-troisieme", "equipes", "formule-places"],
+  "app/src/pages/Formule.svelte": [
+    "formule",
+    "epreuve-etapes",
+    "tableau-troisieme",
+    "equipes",
+    "formule-places",
+    "consolante"
+  ],
   "app/src/pages/Parametres.svelte": ["parametres", "epreuve-etapes", "acces-qr", "code-couleur"],
   "app/src/composants/Entete.svelte": [
     "entete",
@@ -295,7 +303,8 @@
     "impression-tableau",
     "equipes",
     "deroule-assoupli",
-    "tableau-places"
+    "tableau-places",
+    "consolante"
   ],
   "app/src/composants/ArbreTableau.svelte": ["tableau-voir", "tableau-saisir", "deroule-assoupli", "tableau-places"],
   "app/src/composants/CarteSaisieTableau.svelte": [
@@ -628,5 +637,6 @@
   "app/src/lib/lecture-feuille/titre.ts": ["lecture-feuille"],
   "paquets/domaine/src/lecture-feuille.ts": ["lecture-feuille"],
   "tests/e2e/formule-places.spec.ts": ["formule-places"],
-  "tests/e2e/tableau-places.spec.ts": ["tableau-places"]
+  "tests/e2e/tableau-places.spec.ts": ["tableau-places"],
+  "tests/e2e/consolante.spec.ts": ["consolante"]
 }

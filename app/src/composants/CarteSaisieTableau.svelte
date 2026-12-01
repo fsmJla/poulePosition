@@ -147,7 +147,7 @@
 <section class="carte" aria-label={t.carteSaisie}>
   <header class="entete">
     <div class="identite">
-      <h3>{t.titreMatch(match.tour, match.numero, match.premiere)}</h3>
+      <h3>{t.titreMatch(match.tour, match.numero, match.premiere, match.consolante)}</h3>
       <span class="discret">{piste}</span>
     </div>
     {#if modifiable && match.etat === 'aTirer'}{@render appel?.()}{/if}
@@ -196,11 +196,18 @@
           {:else if suivantRegle}
             <p class="discret">
               {t.corrigerDabord(
-                t.titreMatch(suivantRegle.tour, suivantRegle.numero, suivantRegle.premiere).toLowerCase(),
+                t
+                  .titreMatch(suivantRegle.tour, suivantRegle.numero, suivantRegle.premiere, suivantRegle.consolante)
+                  .toLowerCase(),
               )}
             </p>
             <button type="button" class="secondaire" onclick={() => choisir(suivantRegle.id)}
-              >{t.titreMatch(suivantRegle.tour, suivantRegle.numero, suivantRegle.premiere)}</button
+              >{t.titreMatch(
+                suivantRegle.tour,
+                suivantRegle.numero,
+                suivantRegle.premiere,
+                suivantRegle.consolante,
+              )}</button
             >
           {:else if match.parPriorite && !egaliteADepartager}
             <p class="discret">{t.prioriteMention} : {nomCourt(match.vainqueur)}</p>

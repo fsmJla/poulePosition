@@ -27,7 +27,7 @@
   const quoi = (l: LigneSaisie) => {
     // US-119 : une ligne du tableau se nomme comme son match (« Tableau de 16 · match 5 », « Finale »).
     const match = l.match
-      ? textes.tableau.titreMatch(l.match.tour, l.match.numero, l.match.premiere)
+      ? textes.tableau.titreMatch(l.match.tour, l.match.numero, l.match.premiere, l.match.consolante)
       : l.numero === null
         ? t.poule(l.poule)
         : t.match(l.poule, l.numero);

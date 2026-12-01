@@ -7,6 +7,7 @@
   import { onMount } from 'svelte';
   import {
     avancementGroupe,
+    classementConsolante,
     groupesDeClassement,
     optionsTableau,
     touchesDuMatch,
@@ -111,7 +112,9 @@
   /** US-110 CA-4 : le match choisi dans l'arbre. */
   let choisi = $state<string | null>(null);
   /** US-188 CA-1 : l'onglet choisi : un tableau de classement (sa première place), ou null pour le tableau principal. */
-  let groupeChoisi = $state<number | null>(null);
+  let groupeChoisi = $state<number | 'consolante' | null>(null);
+  /** US-190 CA-5 : la pilule « Classement de la consolante » est choisie. */
+  let vueClassementConsolante = $state(false);
   /** US-188 CA-2 : le tour choisi dans le tableau de classement ; sinon, le premier pas terminé. */
   let tourGroupeManuel = $state<number | null>(null);
 
@@ -250,7 +253,14 @@
   const tourChoisi = $derived(tourManuel ?? tourEnCours);
   /** US-188 CA-1 : les tableaux de classement (places 5 à 8, 9 à 16…), et celui de l'onglet choisi. */
   const groupes = $derived<GroupeClassement[]>(structure && cree ? groupesDeClassement(structure) : []);
-  const groupe = $derived(groupes.find((g) => g.premiere === groupeChoisi) ?? null);
+  /** US-190 CA-3 : la consolante, montrée comme un tableau de plus ; sinon le tableau de classement choisi. */
+  const groupe = $derived.by(() => {
+    if (groupeChoisi === 'consolante' && structure?.consolante) {
+      return { premiere: 0, derniere: 0, tours: structure.consolante, consolante: true };
+    }
+    const choisiParmi = groupes.find((g) => g.premiere === groupeChoisi);
+    return choisiParmi ? { ...choisiParmi, consolante: false } : null;
+  });
   const tourGroupe = $derived.by(() => {
     if (!groupe) return 0;
     if (tourGroupeManuel !== null && tourGroupeManuel < groupe.tours.length) return tourGroupeManuel;
@@ -260,8 +270,9 @@
     });
     return Math.max(0, indice);
   });
-  const choisirGroupe = (premiere: number | null) => {
+  const choisirGroupe = (premiere: number | 'consolante' | null) => {
     groupeChoisi = premiere;
+    vueClassementConsolante = false;
     tourGroupeManuel = null;
     choisi = null;
     vueClassement = false;
@@ -318,7 +329,7 @@
   /** US-112 CA-2 et CA-4 : appelle le match de la carte sur une piste, ou lui retire sa piste. */
   async function appelerSur(piste: number | null) {
     if (!matchCarte) return;
-    const titre = t.titreMatch(matchCarte.tour, matchCarte.numero, matchCarte.premiere);
+    const titre = t.titreMatch(matchCarte.tour, matchCarte.numero, matchCarte.premiere, matchCarte.consolante);
     const resultat = await appelerMatch(journal, epreuveId, matchCarte.id, piste, contexte);
     await recharger();
     if (!resultat.ok) {
@@ -401,7 +412,9 @@
       return;
     }
     erreur = null;
-    annonce = t.retraitAnnuleAnnonce(t.titreMatch(matchCarte.tour, matchCarte.numero, matchCarte.premiere));
+    annonce = t.retraitAnnuleAnnonce(
+      t.titreMatch(matchCarte.tour, matchCarte.numero, matchCarte.premiere, matchCarte.consolante),
+    );
     void synchronisation.envoyer(epreuveId).then(() => recharger());
   }
 
@@ -508,7 +521,7 @@
       <section class="carte avis" aria-label={t.titre}><p>{t.unSeulQualifie}</p></section>
       {@render classement()}
     {:else if cree}
-      {#if groupes.length > 0}
+      {#if groupes.length > 0 || structure.consolante}
         <!-- US-188 CA-1 (planche 59) : un onglet par tableau, avec son avancement. -->
         {@const principal = avancementPrincipal}
         <div class="onglets" role="tablist" aria-label={t.tableaux}>
@@ -533,28 +546,61 @@
               {t.groupe(g.premiere, g.derniere)}<span class="avancement">{t.avancementTour(regles, total)}</span>
             </button>
           {/each}
+          {#if structure.consolante}
+            <!-- US-190 CA-3 : l'onglet de la consolante, avec son avancement. -->
+            {@const avConsolante = avancementGroupe({ premiere: 0, derniere: 0, tours: structure.consolante })}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={groupe?.consolante === true}
+              class="onglet"
+              onclick={() => choisirGroupe('consolante')}
+            >
+              {t.consolante}<span class="avancement">{t.avancementTour(avConsolante.regles, avConsolante.total)}</span>
+            </button>
+          {/if}
         </div>
       {/if}
       {#if groupe}
         <!-- US-188 CA-2 : les tours du tableau de classement. -->
-        <div class="pilules" role="group" aria-label={t.toursDuGroupe(groupe.premiere, groupe.derniere)}>
+        <div
+          class="pilules"
+          role="group"
+          aria-label={groupe.consolante ? t.toursConsolante : t.toursDuGroupe(groupe.premiere, groupe.derniere)}
+        >
           {#each groupe.tours as tour, i (`${tour.premiere}-${tour.taille}`)}
             {@const { regles, total } = avancementTour(tour)}
             {@const pret = tour.matchs.some((m) => m.etat === 'aTirer' || m.etat === 'regle')}
             <button
               type="button"
               class="pilule"
-              aria-pressed={i === tourGroupe}
+              aria-pressed={!vueClassementConsolante && i === tourGroupe}
               onclick={() => {
                 tourGroupeManuel = i;
                 choisi = null;
+                vueClassementConsolante = false;
               }}
             >
-              {t.piluleClassement(tour.premiere ?? 1, tour.taille)}{#if pret}<span class="avancement"
+              {groupe.consolante
+                ? t.pilule(tour.taille)
+                : t.piluleClassement(tour.premiere ?? 1, tour.taille)}{#if pret}<span class="avancement"
                   >{t.avancementTour(regles, total)}</span
                 >{/if}
             </button>
           {/each}
+          {#if groupe.consolante}
+            <!-- US-190 CA-5 : le classement de la consolante, après sa finale. -->
+            <button
+              type="button"
+              class="pilule"
+              aria-pressed={vueClassementConsolante}
+              onclick={() => (vueClassementConsolante = true)}
+            >
+              {t.classementConsolante}{#if groupe.tours.some((tour) => avancementTour(tour).regles < avancementTour(tour).total)}<span
+                  class="avancement">{t.provisoire}</span
+                >{/if}
+            </button>
+          {/if}
         </div>
       {:else}
         <!-- US-110 : les tours en pilules, puis l'arbre à partir du tour choisi. -->
@@ -599,8 +645,25 @@
           </button>
         </div>
       {/if}
-      {#if vueClassement}
+      {#if vueClassement && !groupe}
         {@render classement()}
+      {:else if vueClassementConsolante && groupe?.consolante}
+        {@const lignesConsolante = classementConsolante(structure).map((l) => ({
+          ...l,
+          etat:
+            l.place !== null ? ('classe' as const) : l.elimineAu !== null ? ('elimine' as const) : ('enLice' as const),
+          retrait: null,
+        }))}
+        {@const avConsolante = avancementGroupe({ premiere: 0, derniere: 0, tours: groupe.tours })}
+        <ClassementFinal
+          lignes={lignesConsolante}
+          {tireurs}
+          {membres}
+          regles={avConsolante.regles}
+          total={avConsolante.total}
+          finAnticipee={etatTableau?.finAnticipee ?? false}
+          titre={t.classementConsolante}
+        />
       {:else}
         {#if matchCarte}
           <CarteSaisieTableau
@@ -683,7 +746,7 @@
                 {@const suivant = matchsSuivants(structure, matchCarte.id).find((m) => m.etat === 'regle')}
                 <MenuActions
                   id="menu-retrait"
-                  nom={t.titreMatch(matchCarte.tour, matchCarte.numero, matchCarte.premiere)}
+                  nom={t.titreMatch(matchCarte.tour, matchCarte.numero, matchCarte.premiere, matchCarte.consolante)}
                   actions={[
                     {
                       libelle: t.annulerRetrait,
@@ -691,7 +754,9 @@
                       ...(suivant
                         ? {
                             indisponible: t.corrigerDabord(
-                              t.titreMatch(suivant.tour, suivant.numero, suivant.premiere).toLowerCase(),
+                              t
+                                .titreMatch(suivant.tour, suivant.numero, suivant.premiere, suivant.consolante)
+                                .toLowerCase(),
                             ),
                           }
                         : {}),
@@ -704,18 +769,20 @@
           {#if retraitOuvert && matchCarte.haut.tireurId && matchCarte.bas.tireurId}
             {@const [p1, p2] = placesAffichees(matchCarte).places}
             <RetraitTableau
-              match={t.titreMatch(matchCarte.tour, matchCarte.numero, matchCarte.premiere)}
+              match={t.titreMatch(matchCarte.tour, matchCarte.numero, matchCarte.premiere, matchCarte.consolante)}
               tireurs={[
                 { id: p1.tireurId!, nom: nom(p1.tireurId) },
                 { id: p2.tireurId!, nom: nom(p2.tireurId) },
               ]}
-              suite={(matchCarte.premiere ?? 1) > 3
-                ? t.suiteClassement(matchCarte.premiere!, matchCarte.tour)
-                : t.suiteDuVainqueur(
-                    matchsSuivants(structure, matchCarte.id).find((m) => m.tour !== 0 && (m.premiere ?? 1) === 1)
-                      ?.tour ?? null,
-                    matchCarte.tour === 0,
-                  )}
+              suite={matchCarte.consolante && matchCarte.tour === 2
+                ? t.remporteConsolante
+                : (matchCarte.premiere ?? 1) > 3
+                  ? t.suiteClassement(matchCarte.premiere!, matchCarte.tour)
+                  : t.suiteDuVainqueur(
+                      matchsSuivants(structure, matchCarte.id).find((m) => m.tour !== 0 && (m.premiere ?? 1) === 1)
+                        ?.tour ?? null,
+                      matchCarte.tour === 0,
+                    )}
               valider={retirer}
               fermer={() => (retraitOuvert = false)}
             />
@@ -724,14 +791,20 @@
         {#if groupe}
           <!-- US-188 CA-2 : l'arbre du tableau de classement, du tour choisi à ses places. -->
           <ArbreTableau
-            structure={{ taille: groupe.derniere - groupe.premiere + 1, tours: groupe.tours, troisieme: null }}
+            structure={{
+              taille: groupe.consolante ? groupe.tours[0]!.taille : groupe.derniere - groupe.premiere + 1,
+              tours: groupe.tours,
+              troisieme: null,
+            }}
             {tireurs}
             tour={tourGroupe}
             choisi={matchCarte?.id ?? null}
             choisir={(id) => (choisi = id)}
             {modifiable}
-            titre={t.arbreGroupe(groupe.premiere, groupe.derniere)}
-            nomColonne={(tour) => t.piluleClassement(tour.premiere ?? 1, tour.taille)}
+            titre={groupe.consolante
+              ? t.arbreConsolante(structure.taille)
+              : t.arbreGroupe(groupe.premiere, groupe.derniere)}
+            nomColonne={groupe.consolante ? undefined : (tour) => t.piluleClassement(tour.premiere ?? 1, tour.taille)}
           />
         {:else}
           <ArbreTableau

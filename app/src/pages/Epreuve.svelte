@@ -5,6 +5,8 @@
   import { onMount } from 'svelte';
   import {
     classementFinal,
+    classementConsolante,
+    structureTableau,
     optionsTableau,
     placesTireesDe,
     contexteTableau,
@@ -387,6 +389,13 @@
 
   /** US-115 CA-5 : le podium (places 1 à 3) d'une épreuve terminée. */
   const podium = $derived(podiumDe(epreuve));
+  /** US-190 CA-6 : le vainqueur de la consolante d'une épreuve terminée, s'il y en a un. */
+  const vainqueurConsolante = $derived.by(() => {
+    if (!epreuve || epreuve.statut !== 'terminee') return null;
+    const structure = structureTableau(tableauDe(epreuve), optionsTableau(epreuve.formule));
+    const premier = structure ? classementConsolante(structure).find((l) => l.place === 1) : undefined;
+    return premier?.tireurId ?? null;
+  });
 
   function podiumDe(lue: Epreuve | null) {
     if (!lue || lue.statut !== 'terminee') return [];
@@ -552,6 +561,9 @@
               </li>
             {/each}
           </ol>
+          {#if vainqueurConsolante}
+            <p class="consolante">{textes.tableau.vainqueurConsolante(nomTireur(vainqueurConsolante))}</p>
+          {/if}
         </section>
       {/if}
       <!-- US-029 : pilote, mains prises par un autre PC, modifications écartées et prise de main. -->
