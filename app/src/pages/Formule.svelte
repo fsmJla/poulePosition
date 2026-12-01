@@ -8,6 +8,10 @@
   import { onMount } from 'svelte';
   import {
     avancementPoules,
+    avancementTour,
+    verifierChangementPlaces,
+    type ErreurTableau,
+    type OptionsTableau,
     consolantePrevue,
     dernierePlaceTiree,
     effetChangement,
@@ -79,6 +83,10 @@
   let erreur: ErreurModificationFormule | null = $state(null);
   /** CA-4 : la confirmation demandée est affichée et attend le choix du pilote. */
   let aConfirmer: string | null = $state(null);
+  /** US-187 CA-3 : la carte « Confirmer le changement de formule » est ouverte. */
+  let confirmerPlaces = $state(false);
+  /** US-187 CA-1 : l'heure à laquelle l'épreuve a commencé (lancement des poules ou du tableau direct). */
+  let debut = $state<number | null>(null);
 
   const saisie = $state<{
     touchesPoules: number;
@@ -124,7 +132,9 @@
       });
       if (lue.typeEpreuve !== 'individuelle') saisie.deroule = derouleDe(lue.typeEpreuve, lue.formule);
     }
-    historique = historiqueFormule(await journal.evenements(epreuveId));
+    const evenements = await journal.evenements(epreuveId);
+    historique = historiqueFormule(evenements);
+    debut = evenements.find((e) => e.type === 'PoulesLancees' || e.type === 'TableauCree')?.date ?? null;
     enAttente = pilote ? await synchronisation.enAttente(epreuveId) : 0;
   }
 
@@ -152,9 +162,79 @@
     ),
   );
   const placesSans = { placesTirees: 2 } as const;
-  /** CA-3 : matchs qu'ajoute une option, comparée à « Aucune ». */
-  const ajoutesPar = (p: PlacesTirees) =>
-    prevision ? effetChangement(prevision.etat, placesSans, { placesTirees: p }).ajoutes : 0;
+  /** US-187 : le tableau est créé : les options se comparent à la formule en vigueur. */
+  const enCoursDeTableau = $derived(Boolean(prevision?.cree) && epreuve?.statut === 'enCours');
+  const actuelles = $derived<OptionsTableau>(
+    epreuve
+      ? { placesTirees: placesTireesDe(epreuve.formule), consolante: epreuve.formule.consolante ?? false }
+      : placesSans,
+  );
+  /**
+   * US-186 CA-3 : matchs qu'ajoute une option, comparée à « Aucune » ; US-187 CA-2 : une fois le tableau créé, comparée à
+   * la formule en vigueur, avec les matchs à tirer tout de suite.
+   */
+  const ajoutesPar = (p: PlacesTirees) => {
+    if (!prevision) return 0;
+    if (!enCoursDeTableau) return effetChangement(prevision.etat, placesSans, { placesTirees: p }).ajoutes;
+    const effet = effetChangement(prevision.etat, actuelles, { ...actuelles, placesTirees: p });
+    return effet.ajoutes - effet.retires;
+  };
+  const toutDeSuitePar = (p: PlacesTirees) =>
+    prevision && enCoursDeTableau
+      ? effetChangement(prevision.etat, actuelles, { ...actuelles, placesTirees: p }).aTirerTout
+      : 0;
+  /** US-187 CA-4 : une option refusée (un match qui disparaîtrait est tiré), avec sa raison ; null sinon. */
+  const refusPar = (p: PlacesTirees) =>
+    prevision?.cree ? verifierChangementPlaces(prevision.etat, actuelles, { ...actuelles, placesTirees: p }) : null;
+  const refusConsolante = $derived(
+    prevision?.cree && actuelles.consolante
+      ? verifierChangementPlaces(prevision.etat, actuelles, { ...actuelles, consolante: false })
+      : null,
+  );
+  /** US-187 CA-1 : où en est le tableau principal, pour le bandeau. */
+  const etatEnCours = $derived.by(() => {
+    if (!enCoursDeTableau || !prevision) return null;
+    const structure = structureTableau(prevision.etat, actuelles)!;
+    const tours = [...structure.tours];
+    const tour = tours.find((x) => avancementTour(x).regles < avancementTour(x).total) ?? tours.at(-1)!;
+    const principaux = [
+      ...structure.tours.flatMap((x) => x.matchs),
+      ...(structure.troisieme ? [structure.troisieme] : []),
+    ];
+    const restants = principaux.filter((m) => m.etat === 'aTirer' || m.etat === 'attente').length;
+    return { tour, ...avancementTour(tour), restants };
+  });
+  /** US-187 CA-3 : l'effet du changement saisi, pour la carte de confirmation. */
+  const effetSaisie = $derived.by(() => {
+    if (!prevision || !epreuve) return null;
+    const apres = { placesTirees: saisie.placesTirees, consolante: saisie.consolante };
+    const effet = effetChangement(prevision.etat, actuelles, apres);
+    const structure = structureTableau(prevision.etat, actuelles)!;
+    const pistes = [...new Set(poulesDe(epreuve).poules.map(({ piste }) => piste))];
+    const occupees = new Set(
+      [...structure.tours.flatMap((x) => x.matchs), ...(structure.troisieme ? [structure.troisieme] : [])]
+        .concat(
+          (structure.classements ?? []).flatMap((x) => x.matchs),
+          (structure.consolante ?? []).flatMap((x) => x.matchs),
+        )
+        .filter((m) => m.piste !== null && m.etat === 'aTirer')
+        .map((m) => m.piste!),
+    );
+    return {
+      ...effet,
+      classement: effet.ajoutes - effet.ajoutesConsolante - (effet.retires - effet.retiresConsolante),
+      consolante: effet.ajoutesConsolante - effet.retiresConsolante,
+      pistes:
+        pistes.length > 0 ? { libres: pistes.filter((p) => !occupees.has(p)).length, total: pistes.length } : null,
+    };
+  });
+  /** US-187 CA-3 : le changement touche les places, la consolante ou leurs touches. */
+  const changePlaces = $derived(
+    epreuve !== null &&
+      (saisie.placesTirees !== placesTireesDe(epreuve.formule) ||
+        saisie.consolante !== (epreuve.formule.consolante ?? false) ||
+        saisie.touchesClassement !== (epreuve.formule.touchesClassement ?? null)),
+  );
   /** CA-8 : matchs ajoutés (ou retirés) par la saisie, comparée à la formule en vigueur. */
   const ecartSaisie = $derived.by(() => {
     if (!prevision || !epreuve) return 0;
@@ -248,6 +328,11 @@
   async function enregistrer(evenement: SubmitEvent) {
     evenement.preventDefault();
     if (enCours || lectureSeule || !epreuve) return;
+    // US-187 CA-3 : en cours de tableau, un changement des places ou de la consolante se confirme en voyant son effet.
+    if (enCoursDeTableau && changePlaces && !confirmerPlaces) {
+      confirmerPlaces = true;
+      return;
+    }
     const confirmation = aConfirmer === null ? confirmationFormule(epreuve.statut, matchsJoues) : null;
     if (confirmation !== null) {
       aConfirmer = confirmation;
@@ -264,6 +349,7 @@
       );
       if (!resultat.ok) erreur = resultat.erreur;
       aConfirmer = null;
+      confirmerPlaces = false;
       await recharger(true);
       if (resultat.ok) void synchronisation.envoyer(epreuveId).then(() => recharger());
     } finally {
@@ -271,6 +357,8 @@
     }
   }
 
+  /** US-187 CA-4 : la raison d'une option refusée (un match qui disparaîtrait est tiré). */
+  const texteRefus = (code: ErreurTableau) => tf.erreurs[code as keyof typeof tf.erreurs] ?? code;
   const texteErreur = (code: ErreurModificationFormule) =>
     code in tf.erreurs ? tf.erreurs[code as keyof typeof tf.erreurs] : t.erreurs[code as keyof typeof t.erreurs];
 
@@ -333,6 +421,18 @@
       <p class="avertissement" role="status">{t.enAttente(enAttente)}</p>
     {/if}
 
+    {#if etatEnCours}
+      <!-- US-187 CA-1 (planche 58) : où en est l'épreuve. -->
+      <p class="alerte" role="status">
+        <Icone nom="alerte" />{tf.enCours.bandeau(
+          textes.tableau.nomDuTour(etatEnCours.tour.taille),
+          etatEnCours.regles,
+          etatEnCours.total,
+          etatEnCours.restants,
+          debut ? tf.enCours.duree(Math.max(0, Math.round((Date.now() - debut) / 60_000))) : null,
+        )}
+      </p>
+    {/if}
     <form onsubmit={enregistrer} novalidate>
       <!-- US-186 CA-2 : le déroulé prévu, d'après les présents (ou le tableau créé). -->
       <section class="carte" aria-labelledby="titre-prevu">
@@ -494,19 +594,29 @@
             <p class="aide">{tf.places.peuDeTireurs(prevision.nombre)}</p>
           {/if}
           {#each valeursPlaces as p (p)}
+            {@const refus = refusPar(p)}
+            {@const actuelle = enCoursDeTableau && p === actuelles.placesTirees}
             <label class="option" class:choisie={saisie.placesTirees === p}>
               <input
                 type="radio"
                 name="places-tirees"
                 value={p}
                 bind:group={saisie.placesTirees}
-                disabled={lectureSeule || enCours}
+                disabled={lectureSeule || enCours || refus !== null}
               />
               <span class="texte-option">
-                <strong>{tf.places.nom(p)}</strong>
+                <span class="nom-option"
+                  ><strong>{tf.places.nom(p)}</strong>{#if actuelle}<span class="etiquette">{tf.places.actuelle}</span
+                    >{/if}</span
+                >
                 <span class="aide">{tf.places.detail(p, prevision?.nombre ?? null)}</span>
+                {#if refus}
+                  <span class="aide refus">{texteRefus(refus)}</span>
+                {:else if toutDeSuitePar(p) > 0}
+                  <span class="aide">{tf.places.toutDeSuite(toutDeSuitePar(p))}</span>
+                {/if}
               </span>
-              {#if prevision}<span class="aide compte">{tf.places.matchs(ajoutesPar(p))}</span>{/if}
+              {#if prevision && !actuelle}<span class="aide compte">{tf.places.matchs(ajoutesPar(p))}</span>{/if}
             </label>
           {/each}
           <span class="aide">{tf.places.explication}</span>
@@ -517,7 +627,7 @@
             <input
               type="checkbox"
               bind:checked={saisie.consolante}
-              disabled={lectureSeule || enCours || Boolean(consolanteInfo?.sansObjet)}
+              disabled={lectureSeule || enCours || Boolean(consolanteInfo?.sansObjet) || refusConsolante !== null}
             />
             <span class="texte-option">
               <strong>{tf.places.consolante}</strong>
@@ -533,6 +643,7 @@
               {:else if consolanteInfo?.sansObjet}
                 <span class="aide">{consolanteInfo.sansObjet}</span>
               {/if}
+              {#if refusConsolante}<span class="aide refus">{texteRefus(refusConsolante)}</span>{/if}
             </span>
             {#if consolanteInfo?.prevue}<span class="aide compte">{tf.places.matchs(consolanteInfo.matchs)}</span>{/if}
           </label>
@@ -554,9 +665,50 @@
         {/if}
       </section>
 
+      {#if confirmerPlaces && effetSaisie}
+        <!-- US-187 CA-3 (planche 58) : l'effet du changement, avant de l'écrire. -->
+        <section class="carte confirmation" aria-labelledby="titre-confirmation">
+          <h3 id="titre-confirmation">{tf.enCours.titre}</h3>
+          <ul>
+            {#if effetSaisie.classement !== 0}
+              <li><strong>{tf.enCours.classement(effetSaisie.classement)}</strong></li>
+            {/if}
+            {#if effetSaisie.consolante !== 0}
+              <li><strong>{tf.enCours.consolante(effetSaisie.consolante)}</strong></li>
+            {/if}
+            {#if effetSaisie.aTirerTout > 0}
+              <li>{tf.places.toutDeSuite(effetSaisie.aTirerTout)}</li>
+            {/if}
+            {#if effetSaisie.ajoutes > 0}
+              <li>{tf.enCours.touches(saisie.touchesClassement ?? saisie.touchesTableau)}</li>
+            {:else}
+              <li>{tf.enCours.touchesSeules(saisie.touchesClassement ?? saisie.touchesTableau)}</li>
+            {/if}
+          </ul>
+          <div class="chiffres">
+            <span
+              ><span class="aide">{tf.enCours.restants}</span><strong
+                >{effetSaisie.restantsAvant} → {effetSaisie.restantsApres}</strong
+              ></span
+            >
+            {#if effetSaisie.pistes}
+              <span
+                ><span class="aide">{tf.enCours.pistesLibres}</span><strong
+                  >{tf.enCours.pistes(effetSaisie.pistes.libres, effetSaisie.pistes.total)}</strong
+                ></span
+              >
+            {/if}
+          </div>
+          <p class="aide">{tf.enCours.retour}</p>
+          <div class="actions">
+            <button type="button" class="neutre" onclick={() => (confirmerPlaces = false)}>{tf.enCours.annuler}</button>
+            <button type="submit" class="principale" disabled={enCours}>{tf.confirmer}</button>
+          </div>
+        </section>
+      {/if}
       {#if aConfirmer}<p class="avertissement" role="alert">{aConfirmer}</p>{/if}
       {#if erreur && erreur !== 'TEMPS_INVALIDES'}<p class="message" role="alert">{texteErreur(erreur)}</p>{/if}
-      {#if !lectureSeule}
+      {#if !lectureSeule && !confirmerPlaces}
         <!-- CA-1 : une seule action principale ; CA-8 : sur smartphone, la barre reste visible avec l'écart. -->
         <div class="actions">
           {#if !large && ecartSaisie !== 0}<span class="ecart">{tf.places.ajoutes(ecartSaisie)}</span>{/if}
@@ -758,6 +910,64 @@
 
   .compte {
     white-space: nowrap;
+  }
+
+  /* US-187 (planche 58) : bandeau d'état, étiquette « formule actuelle », refus, carte de confirmation. */
+  .alerte {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--etat-attente-bordure);
+    border-radius: var(--rayon);
+    background: var(--etat-attente-fond);
+  }
+
+  .nom-option {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .etiquette {
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    font-size: 0.8rem;
+  }
+
+  .refus {
+    color: var(--etat-erreur);
+  }
+
+  .confirmation {
+    border: 2px solid var(--accent);
+  }
+
+  .confirmation ul {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+
+  .chiffres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--rayon);
+    background: var(--fond);
+  }
+
+  .chiffres > span {
+    display: grid;
+  }
+
+  .chiffres strong {
+    font-size: 1.35rem;
   }
 
   .champ {

@@ -296,7 +296,15 @@ describe('US-185 CA-7 et CA-8 : changer les places tirées en cours d’épreuve
   const termine = [...quarts, resultat('4-1', 'q1', 'q5'), resultat('4-2', 'q2', 'q3'), resultat('2-1', 'q1', 'q2')];
   it('CA-7 : les matchs ajoutés pour des tireurs déjà éliminés sont aussitôt à tirer', () => {
     const effet = effetChangement(etat(termine), true, huit);
-    expect(effet).toEqual({ ajoutes: 4, aTirerTout: 2, retires: 0, restantsAvant: 1, restantsApres: 5 });
+    expect(effet).toEqual({
+      ajoutes: 4,
+      aTirerTout: 2,
+      retires: 0,
+      ajoutesConsolante: 0,
+      retiresConsolante: 0,
+      restantsAvant: 1,
+      restantsApres: 5,
+    });
     expect(matchDuTableau(structureTableau(etat(termine), huit)!, 'p5-4-1')).toMatchObject({ etat: 'aTirer' });
   });
   it('CA-8 : réduire est permis tant qu’aucun match qui disparaît n’est réglé', () => {
@@ -607,7 +615,7 @@ describe('US-189 par le journal', () => {
     };
     expect(verifier(avecConsolante, abandon)).toBeNull();
     const effet = effetChangement(tableauDe(epreuveDe(...tableau)), false, { placesTirees: 2, consolante: true });
-    expect(effet).toMatchObject({ ajoutes: 3, aTirerTout: 2 });
+    expect(effet).toMatchObject({ ajoutes: 3, aTirerTout: 2, ajoutesConsolante: 3, retiresConsolante: 0 });
   });
   it('CA-6 : la retirer est refusé une fois un de ses matchs réglé ; la correction du premier tour aussi', () => {
     expect(verifier(avecConsolante, formule({ consolante: false }))).toBeNull();

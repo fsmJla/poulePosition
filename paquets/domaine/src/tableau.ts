@@ -835,6 +835,9 @@ export interface EffetChangement {
   aTirerTout: number;
   /** Matchs qui disparaissent. */
   retires: number;
+  /** US-187 : la part de la consolante dans les matchs ajoutés et retirés. */
+  ajoutesConsolante: number;
+  retiresConsolante: number;
   /** Matchs pas encore décidés, avant et après le changement. */
   restantsAvant: number;
   restantsApres: number;
@@ -851,10 +854,13 @@ export function effetChangement(
   const a = matchsJouables(structureTableau(tableau, avant));
   const b = matchsJouables(structureTableau(tableau, apres));
   const ajoutes = [...b.values()].filter((m) => !a.has(m.id));
+  const retires = [...a.values()].filter((m) => !b.has(m.id));
   return {
     ajoutes: ajoutes.length,
     aTirerTout: ajoutes.filter((m) => m.etat === 'aTirer').length,
-    retires: [...a.keys()].filter((id) => !b.has(id)).length,
+    retires: retires.length,
+    ajoutesConsolante: ajoutes.filter((m) => m.consolante).length,
+    retiresConsolante: retires.filter((m) => m.consolante).length,
     restantsAvant: restants(a),
     restantsApres: restants(b),
   };

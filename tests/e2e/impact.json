@@ -113,7 +113,8 @@
     "tableau-troisieme",
     "equipes",
     "formule-places",
-    "consolante"
+    "consolante",
+    "formule-en-cours"
   ],
   "app/src/pages/Parametres.svelte": ["parametres", "epreuve-etapes", "acces-qr", "code-couleur"],
   "app/src/composants/Entete.svelte": [
@@ -638,5 +639,6 @@
   "paquets/domaine/src/lecture-feuille.ts": ["lecture-feuille"],
   "tests/e2e/formule-places.spec.ts": ["formule-places"],
   "tests/e2e/tableau-places.spec.ts": ["tableau-places"],
-  "tests/e2e/consolante.spec.ts": ["consolante"]
+  "tests/e2e/consolante.spec.ts": ["consolante"],
+  "tests/e2e/formule-en-cours.spec.ts": ["formule-en-cours"]
 }
