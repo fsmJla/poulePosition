@@ -1590,6 +1590,29 @@ export const textes = {
         resumeBase: (poules: number, tableau: number) => `${poules} et ${tableau} touches`,
       },
       annuler: 'Annuler les changements',
+      /** US-187 (planche 58) : bandeau et confirmation d'un changement en cours d'épreuve. */
+      enCours: {
+        bandeau: (tour: string, regles: number, total: number, restants: number, depuis: string | null) =>
+          `Épreuve en cours : ${tour.toLowerCase()} ${regles}/${total}, ${restants} ${restants > 1 ? 'matchs restants' : 'match restant'} au tableau` +
+          (depuis ? `, commencée il y a ${depuis}` : '') +
+          '. Un changement s’applique aux matchs pas encore tirés.',
+        duree: (minutes: number) =>
+          minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`,
+        titre: 'Confirmer le changement de formule',
+        classement: (n: number) =>
+          `${n > 0 ? '+' : '−'}${Math.abs(n)} ${Math.abs(n) > 1 ? 'matchs de classement' : 'match de classement'}`,
+        consolante: (n: number) =>
+          `${n > 0 ? '+' : '−'}${Math.abs(n)} ${Math.abs(n) > 1 ? 'matchs de consolante' : 'match de consolante'}`,
+        touches: (touches: number) =>
+          `Les nouveaux matchs se tirent en ${touches} touches. Les matchs déjà tirés ne changent pas.`,
+        touchesSeules: (touches: number) =>
+          `Les matchs de classement et de la consolante pas encore tirés se tireront en ${touches} touches.`,
+        restants: 'Matchs restants',
+        pistesLibres: 'Pistes libres',
+        pistes: (libres: number, total: number) => `${libres} sur ${total}`,
+        retour: 'Revenir en arrière reste possible tant qu’aucun de ces matchs n’est tiré.',
+        annuler: 'Annuler',
+      },
       prevu: {
         titre: 'Déroulé prévu',
         dapres: (n: number, presents: boolean, taille: number) =>
@@ -1645,6 +1668,9 @@ export const textes = {
           `Prévu : ${entrants} éliminés du ${nomDuTour(premierTour).toLowerCase()} · tableau de ${taille}`,
         consolanteSansObjet: 'Sans objet : les éliminés du 1er tour tirent déjà leurs places',
         consolanteTropPeu: 'Moins de 2 éliminés au 1er tour : pas de consolante',
+        /** US-187 : changement en cours d'épreuve. */
+        actuelle: 'formule actuelle',
+        toutDeSuite: (n: number) => `${n} à tirer tout de suite`,
         ajoutes: (n: number) => `${n > 0 ? '+' : ''}${n} ${Math.abs(n) > 1 ? 'matchs' : 'match'}`,
       },
       enregistrer: 'Enregistrer la formule',

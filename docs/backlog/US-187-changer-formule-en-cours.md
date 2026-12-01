@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F2, F10 (exigences §3)
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-186 (et US-190 pour les lignes de la consolante)
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-187-changer-formule-en-cours`
 
 ## Récit
 
@@ -72,6 +72,11 @@ géant reçoivent les nouveaux matchs au retour du réseau (US-191). Testé en E
 - « Pistes libres » vient des pistes de l'épreuve et des matchs appelés (US-112) ; s'il n'y a pas de pistes
   connues, l'information est omise.
 - La confirmation est une carte dans la page, comme la confirmation actuelle d'US-028, pas une fenêtre.
+- Prises pendant l'implémentation :
+  - le bandeau et les écarts n'apparaissent qu'une fois le tableau créé (avant, les options se comparent à « Aucune »,
+    comme sur la planche 57) ; « commencée il y a » part du lancement des poules ;
+  - « Matchs restants » compte tous les matchs pas encore décidés (tableau principal, classement, consolante) ;
+  - un journal importé garde ses envois en attente : le test hors ligne vérifie l'écriture locale puis la relecture.
 
 ## Questions bloquantes
 
@@ -86,3 +91,4 @@ géant reçoivent les nouveaux matchs au retour du réseau (US-191). Testé en E
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée |
+| 2026-12-01 | Implémentée (bandeau, formule actuelle, écarts, refus, carte de confirmation) ; en revue |
