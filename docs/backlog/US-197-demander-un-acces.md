@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F1 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-196, US-018, US-004
 - **Branche / PR :** `us/US-197-demander-un-acces`
 
@@ -106,3 +106,4 @@ internet » (comme US-019). Rien n'est gardé sur l'appareil.
 |---|---|
 | 2026-12-01 | Créée à la demande de l'utilisateur ; planche 64 validée |
 | 2026-12-01 | Implémentée (routes publiques, e-mails, pages « Demander un accès » et « Confirmer ma demande ») ; en revue |
+| 2026-12-01 | Recette sur la preview, mergée dans dev (série US-196 à US-199) ; terminée |

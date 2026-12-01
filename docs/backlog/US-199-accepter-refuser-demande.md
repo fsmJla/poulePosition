@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F1 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-197, US-019
 - **Branche / PR :** `us/US-199-accepter-refuser-demande`
 
@@ -95,3 +95,4 @@ mot de passe choisi en ligne, la personne se reconnecte hors ligne comme tout co
 |---|---|
 | 2026-12-01 | Créée à la demande de l'utilisateur ; planche 64 validée |
 | 2026-12-01 | Implémentée (routes, e-mails, carte « Demandes d'accès » de la page « Comptes ») ; en revue |
+| 2026-12-01 | Recette sur la preview, mergée dans dev (série US-196 à US-199) ; terminée |
