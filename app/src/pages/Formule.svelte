@@ -10,6 +10,7 @@
     avancementPoules,
     avancementTour,
     verifierChangementPlaces,
+    type ErreurTableau,
     type OptionsTableau,
     consolantePrevue,
     dernierePlaceTiree,
@@ -356,6 +357,8 @@
     }
   }
 
+  /** US-187 CA-4 : la raison d'une option refusée (un match qui disparaîtrait est tiré). */
+  const texteRefus = (code: ErreurTableau) => tf.erreurs[code as keyof typeof tf.erreurs] ?? code;
   const texteErreur = (code: ErreurModificationFormule) =>
     code in tf.erreurs ? tf.erreurs[code as keyof typeof tf.erreurs] : t.erreurs[code as keyof typeof t.erreurs];
 
@@ -605,7 +608,7 @@
                 >
                 <span class="aide">{tf.places.detail(p, prevision?.nombre ?? null)}</span>
                 {#if refus}
-                  <span class="aide refus">{texteErreur(refus)}</span>
+                  <span class="aide refus">{texteRefus(refus)}</span>
                 {:else if toutDeSuitePar(p) > 0}
                   <span class="aide">{tf.places.toutDeSuite(toutDeSuitePar(p))}</span>
                 {/if}
@@ -637,7 +640,7 @@
               {:else if consolanteInfo?.sansObjet}
                 <span class="aide">{consolanteInfo.sansObjet}</span>
               {/if}
-              {#if refusConsolante}<span class="aide refus">{texteErreur(refusConsolante)}</span>{/if}
+              {#if refusConsolante}<span class="aide refus">{texteRefus(refusConsolante)}</span>{/if}
             </span>
             {#if consolanteInfo?.prevue}<span class="aide compte">{tf.places.matchs(consolanteInfo.matchs)}</span>{/if}
           </label>
@@ -656,7 +659,7 @@
 
       {#if confirmerPlaces && effetSaisie}
         <!-- US-187 CA-3 (planche 58) : l'effet du changement, avant de l'écrire. -->
-        <section class="carte confirmation" role="alertdialog" aria-labelledby="titre-confirmation">
+        <section class="carte confirmation" aria-labelledby="titre-confirmation">
           <h3 id="titre-confirmation">{tf.enCours.titre}</h3>
           <ul>
             {#if effetSaisie.classement !== 0}

@@ -58,7 +58,7 @@ test('US-187 CA-1 à CA-3 et CA-5 : bandeau, formule actuelle, écarts, confirma
   await page.getByRole('radio', { name: /^Jusqu’à la 8e/ }).check();
   await page.getByRole('checkbox', { name: /^Consolante/ }).check();
   await page.getByRole('button', { name: 'Enregistrer la formule' }).click();
-  const confirmation = page.getByRole('alertdialog', { name: 'Confirmer le changement de formule' });
+  const confirmation = page.getByRole('region', { name: 'Confirmer le changement de formule' });
   await expect(confirmation).toContainText('+4 matchs de classement');
   await expect(confirmation).toContainText('+3 matchs de consolante');
   await expect(confirmation).toContainText('3 à tirer tout de suite');
