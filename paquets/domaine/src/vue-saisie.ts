@@ -100,7 +100,7 @@ export interface TableauVue {
 }
 
 /** US-185 : un match diffusé aux smartphones et au direct : tableau principal et 3e place (les autres : US-191). */
-export const diffuse = (m: Pick<MatchTableau, 'premiere'>) => (m.premiere ?? 1) <= 3;
+export const diffuse = (m: Pick<MatchTableau, 'premiere' | 'consolante'>) => (m.premiere ?? 1) <= 3 && !m.consolante;
 
 /** Un match du tableau, tel que les vues publiées le montrent (vue de saisie, vue en direct). */
 export const matchTableauVue = (m: MatchTableau): MatchTableauVue => ({

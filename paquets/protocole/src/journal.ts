@@ -78,6 +78,8 @@ const FORMES_FORMULE: Record<string, (valeur: unknown) => boolean> = {
   // US-185 : places tirées (un entier ou « toutes ») et touches des matchs de classement (un entier, ou null).
   placesTirees: (valeur) => Number.isInteger(valeur) || valeur === 'toutes',
   touchesClassement: (valeur) => valeur === null || Number.isInteger(valeur),
+  // US-189 : la consolante, un booléen.
+  consolante: (valeur) => typeof valeur === 'boolean',
   // US-149 : déroulé d'une épreuve par équipes ; les valeurs permises sont une règle du domaine.
   deroule: (valeur) => typeof valeur === 'string',
   // US-161 : temps de match, un objet aux cinq champs ; les bornes sont des règles du domaine.

@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F2, F10 (exigences §3)
 - **Priorité :** P1
 - **Type :** technique
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-185
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-189-consolante-dans-le-journal`
 
 ## Récit
 
@@ -89,6 +89,12 @@ Tout se passe dans le journal local du pilote : aucune différence hors ligne.
   Le modèle garde une `source` pour l'ajouter ensuite.
 - Placement par rang après poules, pas par position dans le tableau principal : les tireurs d'un même quart de
   tableau ne se retrouvent pas forcément entre eux.
+- Prises pendant l'implémentation :
+  - avant que le premier tour soit entièrement décidé, la consolante a sa taille (d'après le nombre de matchs de ce
+    tour) et ses matchs sont « en attente » ; elle se remplit d'un coup ensuite ;
+  - une fois un de ses matchs réglé, aucun match du premier tour ne se corrige plus (`MATCH_SUIVANT_REGLE`), car elle
+    est placée d'après tous les perdants ;
+  - comme les tableaux de classement, la consolante n'est pas encore diffusée aux smartphones ni au direct (US-191).
 
 ## Questions bloquantes
 
@@ -104,3 +110,4 @@ Tout se passe dans le journal local du pilote : aucune différence hors ligne.
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée |
+| 2026-12-01 | Implémentée (consolante dans la formule, projection, classement à part, retrait refusé une fois tirée) ; en revue |

@@ -97,6 +97,8 @@ export interface Formule {
   placesTirees?: PlacesTirees;
   /** US-185 CA-3 : touches des matchs de classement ; absent ou null : celles du tableau. */
   touchesClassement?: number | null;
+  /** US-189 : une consolante pour les éliminés du premier tour du tableau ; absent : non. */
+  consolante?: boolean;
 }
 
 /** US-185 CA-2 : les places tirées en vigueur, y compris pour une formule d'avant US-185. */
@@ -104,8 +106,11 @@ export const placesTireesDe = (formule: Pick<Formule, 'placesTirees' | 'matchTro
   formule.placesTirees ?? (formule.matchTroisieme ? 4 : 2);
 
 /** US-185 : ce que la formule demande au tableau (places tirées). */
-export const optionsTableau = (formule: Pick<Formule, 'placesTirees' | 'matchTroisieme'>): OptionsTableau => ({
+export const optionsTableau = (
+  formule: Pick<Formule, 'placesTirees' | 'matchTroisieme' | 'consolante'>,
+): OptionsTableau => ({
   placesTirees: placesTireesDe(formule),
+  consolante: formule.consolante ?? false,
 });
 
 /** US-185 CA-3 : touches de classement permises (null : celles du tableau). */
@@ -292,13 +297,21 @@ export type ErreurFormule =
   | 'DEROULE_INVALIDE'
   | 'TEMPS_INVALIDES'
   | 'PLACES_TIREES_INVALIDES'
-  | 'TOUCHES_CLASSEMENT_INVALIDES';
+  | 'TOUCHES_CLASSEMENT_INVALIDES'
+  | 'CONSOLANTE_INVALIDE';
 
 /** US-028 : les seuls réglages changés ; les touches de relais suivent le type de l’épreuve (CA-3). */
 export type ModificationFormule = Partial<
   Pick<
     Formule,
-    'touchesPoules' | 'touchesTableau' | 'matchTroisieme' | 'deroule' | 'temps' | 'placesTirees' | 'touchesClassement'
+    | 'touchesPoules'
+    | 'touchesTableau'
+    | 'matchTroisieme'
+    | 'deroule'
+    | 'temps'
+    | 'placesTirees'
+    | 'touchesClassement'
+    | 'consolante'
   >
 >;
 
@@ -318,6 +331,9 @@ export function modificationFormule(courante: Formule, saisie: Formule): Modific
   if (saisie.touchesClassement !== undefined && saisie.touchesClassement !== (courante.touchesClassement ?? null)) {
     changes.touchesClassement = saisie.touchesClassement;
   }
+  if (saisie.consolante !== undefined && saisie.consolante !== (courante.consolante ?? false)) {
+    changes.consolante = saisie.consolante;
+  }
   return changes;
 }
 
@@ -326,7 +342,8 @@ export function validerFormule(
   changes: ModificationFormule,
   typeEpreuve: TypeEpreuve = 'individuelle',
 ): ErreurFormule | null {
-  const { touchesPoules, touchesTableau, matchTroisieme, deroule, temps, placesTirees, touchesClassement } = changes;
+  const { touchesPoules, touchesTableau, matchTroisieme, deroule, temps, placesTirees, touchesClassement, consolante } =
+    changes;
   if (touchesPoules !== undefined && !touchesPoulesPermises(typeEpreuve).includes(touchesPoules)) {
     return 'TOUCHES_POULES_INVALIDES';
   }
@@ -350,6 +367,10 @@ export function validerFormule(
     !(TOUCHES_CLASSEMENT as readonly unknown[]).includes(touchesClassement)
   ) {
     return 'TOUCHES_CLASSEMENT_INVALIDES';
+  }
+  // US-189 CA-1 : un booléen ; par équipes, pas encore de consolante.
+  if (consolante !== undefined && (typeof consolante !== 'boolean' || (consolante && typeEpreuve !== 'individuelle'))) {
+    return 'CONSOLANTE_INVALIDE';
   }
   return null;
 }
