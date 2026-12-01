@@ -13,7 +13,7 @@ import {
   type Evenement,
   type Proposition,
 } from './journal';
-import { matchDuTableau, structureTableau, verifierScoreTableau } from './tableau';
+import { matchDuTableau, optionsDuContexte, structureTableau, verifierScoreTableau } from './tableau';
 import { matchsDePoule, ordreDesMatchs, verifierScore, type OrigineSaisie } from './poules';
 
 /** Une saisie de score de poule, telle que la table la reçoit (le serveur ajoute le rôle et l'appareil). */
@@ -154,7 +154,7 @@ function deciderSaisieTableau(epreuve: Epreuve, saisie: SaisieScore, id: string)
     return { decision: 'refuse', motif: 'DROIT_RETIRE' };
   }
   const contexte = contexteTableau(epreuve);
-  const structure = structureTableau(contexte.tableau, contexte.matchTroisieme);
+  const structure = structureTableau(contexte.tableau, optionsDuContexte(contexte));
   if (!structure) return { decision: 'refuse', motif: 'TABLEAU_NON_CREE' };
   const match = matchDuTableau(structure, id);
   const tireurs = [match?.haut.tireurId, match?.bas.tireurId];

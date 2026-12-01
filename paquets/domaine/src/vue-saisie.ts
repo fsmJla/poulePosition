@@ -14,6 +14,7 @@ import {
   type Epreuve,
 } from './journal';
 import { avancementPoules, matchsDePoule, resultatsPoule, type MotifRetrait } from './poules';
+import { optionsTableau } from './epreuve';
 import { structureTableau, tousLesMatchs, type EtatMatch, type MatchTableau } from './tableau';
 import { periodesParDefaut, TEMPS_PAR_DEFAUT, tempsDe, type TempsMatchs } from './temps';
 
@@ -97,6 +98,9 @@ export interface TableauVue {
   taille: number;
   matchs: MatchTableauVue[];
 }
+
+/** US-185 : un match diffusé aux smartphones et au direct : tableau principal et 3e place (les autres : US-191). */
+export const diffuse = (m: Pick<MatchTableau, 'premiere'>) => (m.premiere ?? 1) <= 3;
 
 /** Un match du tableau, tel que les vues publiées le montrent (vue de saisie, vue en direct). */
 export const matchTableauVue = (m: MatchTableau): MatchTableauVue => ({
@@ -236,13 +240,14 @@ export function tempsDeLaVue(vue: Pick<VueSaisie, 'temps' | 'tableau'>): TempsMa
 
 /** US-112 CA-6 : le tableau de l'épreuve pour les smartphones, ou null. */
 function tableauVue(epreuve: Epreuve): TableauVue | null {
-  const structure = structureTableau(tableauDe(epreuve), epreuve.formule.matchTroisieme);
+  const structure = structureTableau(tableauDe(epreuve), optionsTableau(epreuve.formule));
   if (!structure) return null;
   return {
     // US-152 : par équipes, les rencontres du tableau se tirent au relais complet.
     touches: contexteTableau(epreuve).touchesTableau,
     taille: structure.taille,
-    matchs: tousLesMatchs(structure).map(matchTableauVue),
+    // US-185 : les tableaux de classement (places 5 et suivantes) sont diffusés par US-191.
+    matchs: tousLesMatchs(structure).filter(diffuse).map(matchTableauVue),
   };
 }
 

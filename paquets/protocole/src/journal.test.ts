@@ -168,6 +168,20 @@ describe('événement FormuleModifiee (US-028)', () => {
     expect(lireEvenement(brut({ type: 'FormuleModifiee', donnees: [] }))).toBeNull();
   });
 
+  it('US-185 CA-1 et CA-3 : lit les places tirées et les touches de classement ; refuse une forme fausse', () => {
+    for (const champs of [
+      { placesTirees: 8 },
+      { placesTirees: 'toutes' },
+      { touchesClassement: null },
+      { touchesClassement: 10 },
+    ]) {
+      expect(lireEvenement(formule(champs))).toEqual(formule(champs));
+    }
+    expect(lireEvenement(formule({ placesTirees: 'tout' }))).toBeNull();
+    expect(lireEvenement(formule({ placesTirees: 2.5 }))).toBeNull();
+    expect(lireEvenement(formule({ touchesClassement: '10' }))).toBeNull();
+  });
+
   it('US-161 CA-2 : lit les temps de match (périodes null : suivent les touches) ; refuse un temps mal formé', () => {
     const temps = { poules: 2, periode: 3, periodes: null, repos: 1, relais: 3 };
     expect(lireEvenement(formule({ temps }))).toEqual(formule({ temps }));
