@@ -18,6 +18,8 @@ import {
   effetChangement,
   groupesDeClassement,
   avancementGroupe,
+  classementConsolante,
+  consolantePrevue,
   idMatchDe,
   lireIdMatch,
   origineDe,
@@ -161,7 +163,7 @@ describe('US-185 CA-4 et CA-5 : les tableaux de classement', () => {
       [9, 16],
     ]);
     // Chaque joueur a une place : 8 tours de 16 × log2(16) / 2 matchs = 32 matchs, dont 15 au tableau principal.
-    expect(nombreDeMatchs(s)).toEqual({ tableau: 15, classement: 17 });
+    expect(nombreDeMatchs(s)).toEqual({ tableau: 15, classement: 17, consolante: 0 });
   });
   it('CA-5 : une place vide (exempt) rend son adversaire exempt', () => {
     // 6 qualifiés : q1 et q2 exempts au tableau de 8.
@@ -316,7 +318,7 @@ describe('US-185 CA-7 et CA-8 : changer les places tirées en cours d’épreuve
     expect(effetChangement(prevu, false, huit)).toMatchObject({ ajoutes: 5, aTirerTout: 0, retires: 0 });
     expect(effetChangement(prevu, false, { placesTirees: 'toutes' }).ajoutes).toBe(29);
     expect(effetChangement(prevu, huit, false)).toMatchObject({ ajoutes: 0, retires: 5 });
-    expect(nombreDeMatchs(structureTableau(prevu, false)!)).toEqual({ tableau: 23, classement: 0 });
+    expect(nombreDeMatchs(structureTableau(prevu, false)!)).toEqual({ tableau: 23, classement: 0, consolante: 0 });
     expect(effetChangement(etatTableauSans(), false, huit).ajoutes).toBe(0);
   });
 });
@@ -499,5 +501,132 @@ describe('US-188 : lire un match de classement', () => {
     expect(origineDe(cinq, cinq.haut)).toEqual({ taille: 4, numero: 1, perdant: false });
     expect(origineDe(matchDuTableau(s, '8-1')!, { provenance: null })).toBeNull();
     expect(avancementGroupe(groupesDeClassement(s)[0]!)).toEqual({ regles: 0, total: 4 });
+  });
+});
+
+describe('US-189 : la consolante', () => {
+  const avec = { placesTirees: 2, consolante: true } as const;
+  it('CA-1 : un booléen ; par équipes, refusée ; dans la formule et le contexte', () => {
+    expect(validerFormule({ consolante: true })).toBeNull();
+    expect(validerFormule({ consolante: 'oui' as unknown as boolean })).toBe('CONSOLANTE_INVALIDE');
+    expect(validerFormule({ consolante: true }, 'equipes2')).toBe('CONSOLANTE_INVALIDE');
+    expect(validerFormule({ consolante: false }, 'equipes2')).toBeNull();
+    const f = formuleParDefaut('individuelle');
+    expect(modificationFormule(f, { ...f, consolante: false })).toEqual({});
+    expect(modificationFormule(f, { ...f, consolante: true })).toEqual({ consolante: true });
+    const e = epreuveDe(...tableau, formule({ consolante: true }));
+    expect(contexteTableau(e)).toMatchObject({ consolante: true });
+  });
+  it('CA-2 et CA-3 : les perdants du premier tour, placés par rang', () => {
+    const s = structureTableau(etat(quarts), avec)!;
+    // Perdants : q8, q4, q6, q7 ; par rang q4, q6, q7, q8 → 4-8 et 6-7 (placement de la FIE).
+    expect(s.consolante!.map((t) => t.taille)).toEqual([4, 2]);
+    const [m1, m2] = s.consolante![0]!.matchs;
+    expect([m1!.haut.tireurId, m1!.bas.tireurId]).toEqual(['q4', 'q8']);
+    expect([m2!.haut.tireurId, m2!.bas.tireurId]).toEqual(['q6', 'q7']);
+    expect(m1).toMatchObject({ id: 'c-4-1', consolante: true, etat: 'aTirer' });
+    expect(consolantePrevue(etat(quarts), avec)).toEqual({ entrants: 4, taille: 4, premierTour: 8 });
+    expect(nombreDeMatchs(s)).toEqual({ tableau: 7, classement: 0, consolante: 3 });
+    expect(diffuse(m1!)).toBe(false);
+    expect(touchesDuMatch({ touchesTableau: 15, touchesClassement: 10 }, m1!)).toBe(10);
+  });
+  it('CA-3 : avant la fin du premier tour, la consolante attend', () => {
+    const s = structureTableau(etat(quarts.slice(0, 3)), avec)!;
+    expect(s.consolante![0]!.matchs.every((m) => m.etat === 'attente')).toBe(true);
+    expect(consolantePrevue(etat([]), avec)).toEqual({ entrants: 4, taille: 4, premierTour: 8 });
+  });
+  it('CA-2 : sans objet quand les places tirées couvrent le premier tour, ou avec moins de 2 entrants', () => {
+    expect(structureTableau(etat(quarts), { placesTirees: 'toutes', consolante: true })!.consolante).toBeNull();
+    expect(consolantePrevue(etat(quarts), { placesTirees: 'toutes' })).toBeNull();
+    // 5 qualifiés : un seul match au premier tour, donc un seul perdant.
+    const cinq = HUIT.slice(0, 5);
+    expect(structureTableau(etat([resultat('8-2', 'q4', 'q5')], cinq), avec)!.consolante).toBeNull();
+    expect(consolantePrevue(etatTableauSans(), avec)).toBeNull();
+  });
+  it('cas limite : un perdant par retrait n’y entre pas ; un nombre impair donne un exempt', () => {
+    const forfait = resultat('8-4', 'q2', 'q7', { retrait: { tireurId: 'q7', motif: 'forfait' } });
+    const s = structureTableau(etat([...quarts.slice(0, 3), forfait]), avec)!;
+    const ids = s.consolante![0]!.matchs.flatMap((m) => [m.haut.tireurId, m.bas.tireurId]);
+    expect(ids).not.toContain('q7');
+    expect(s.consolante![0]!.matchs.filter((m) => m.etat === 'exempt')).toHaveLength(1);
+  });
+  it('CA-5 : son classement, à part du classement final', () => {
+    const jeu = [...quarts, resultat('c-4-1', 'q4', 'q8'), resultat('c-4-2', 'q7', 'q6')];
+    const provisoire = classementConsolante(structureTableau(etat(jeu), avec)!);
+    expect(provisoire.map((l) => [l.tireurId, l.place])).toEqual([
+      ['q4', null],
+      ['q7', null],
+      ['q6', 3],
+      ['q8', 3],
+    ]);
+    expect(provisoire[2]!.exaequo).toBe(true);
+    const fin = classementConsolante(structureTableau(etat([...jeu, resultat('c-2-1', 'q7', 'q4')]), avec)!);
+    expect(fin.map((l) => [l.tireurId, l.place, l.elimineAu])).toEqual([
+      ['q7', 1, 1],
+      ['q4', 2, 2],
+      ['q6', 3, 4],
+      ['q8', 3, 4],
+    ]);
+    // Le classement final de l'épreuve n'en tient pas compte.
+    const final = classementFinal(etatPoulesVide(), etat([...jeu]), 5, avec);
+    expect(final).toEqual(classementFinal(etatPoulesVide(), etat([...jeu]), 5, { placesTirees: 2 }));
+    expect(classementConsolante(structureTableau(etat(quarts), false)!)).toEqual([]);
+  });
+  it('CA-5 : une consolante de 8, son premier tour classe par rang', () => {
+    const seize = Array.from({ length: 16 }, (_, i) => `t${i + 1}`);
+    const premierTour = [
+      ['16-1', 1, 16],
+      ['16-2', 8, 9],
+      ['16-3', 5, 12],
+      ['16-4', 4, 13],
+      ['16-5', 3, 14],
+      ['16-6', 6, 11],
+      ['16-7', 7, 10],
+      ['16-8', 2, 15],
+    ].map(([m, v, p]) => resultat(m as string, `t${v}`, `t${p}`));
+    const s = structureTableau(etat(premierTour, seize), avec)!;
+    const t8 = s.consolante![0]!.matchs.map((m) => resultat(m.id, m.haut.tireurId!, m.bas.tireurId!));
+    const lignes = classementConsolante(structureTableau(etat([...premierTour, ...t8], seize), avec)!);
+    expect(lignes.filter((l) => l.place !== null).map((l) => l.place)).toEqual([5, 6, 7, 8]);
+  });
+});
+
+describe('US-189 par le journal', () => {
+  const avecConsolante = [...tableau, formule({ consolante: true, touchesClassement: 10 })];
+  it('CA-4 et CA-6 : activée après le premier tour, elle se tire aussitôt avec les touches de classement', () => {
+    const e = epreuveDe(...avecConsolante);
+    const s = structureTableau(tableauDe(e), { placesTirees: 2, consolante: true })!;
+    // Perdants : h8, c5, g6, d7 → c-4-1 : c contre h ; c-4-2 : g contre d.
+    expect(matchDuTableau(s, 'c-4-1')).toMatchObject({ etat: 'aTirer' });
+    expect(verifier(avecConsolante, { type: 'MatchTableauAppele', donnees: { match: 'c-4-1', piste: 3 } })).toBeNull();
+    expect(verifier(avecConsolante, score('c-4-1', 'c', 'h', 15, 3))).toBe('SCORE_INVALIDE');
+    expect(verifier(avecConsolante, score('c-4-1', 'c', 'h', 10, 3))).toBeNull();
+    const abandon: Proposition = {
+      type: 'TireurRetireDuTableau',
+      donnees: { match: 'c-4-2', tireurId: 'd', motif: 'abandon' },
+    };
+    expect(verifier(avecConsolante, abandon)).toBeNull();
+    const effet = effetChangement(tableauDe(epreuveDe(...tableau)), false, { placesTirees: 2, consolante: true });
+    expect(effet).toMatchObject({ ajoutes: 3, aTirerTout: 2 });
+  });
+  it('CA-6 : la retirer est refusé une fois un de ses matchs réglé ; la correction du premier tour aussi', () => {
+    expect(verifier(avecConsolante, formule({ consolante: false }))).toBeNull();
+    const regle = [...avecConsolante, score('c-4-1', 'c', 'h', 10, 3)];
+    expect(verifier(regle, formule({ consolante: false }))).toBe('CONSOLANTE_TIREE');
+    expect(verifier(regle, score('8-3', 'b', 'g', 15, 4))).toBe('MATCH_SUIVANT_REGLE');
+    expect(verifier(regle, formule({ placesTirees: 'toutes' }))).toBe('CONSOLANTE_TIREE');
+  });
+  it('CA-7 : ses matchs comptent parmi les matchs à régler ; la fin anticipée les départage', () => {
+    const fin = [
+      ...avecConsolante,
+      score('4-1', 'a', 'f', 15, 3),
+      score('4-2', 'b', 'e', 15, 3),
+      score('2-1', 'a', 'b', 15, 3),
+    ];
+    expect(verifier(fin, { type: 'EpreuveTerminee', donnees: {} })).toBe('MATCHS_A_REGLER');
+    const e = epreuveDe(...fin, { type: 'EpreuveTerminee', donnees: { anticipe: true } });
+    const s = structureTableau(tableauDe(e), { placesTirees: 2, consolante: true })!;
+    expect(classementConsolante(s)[0]).toMatchObject({ tireurId: 'c', place: 1 });
+    expect(s.consolante!.flatMap((t) => t.matchs).every((m) => m.etat === 'nonTire')).toBe(true);
   });
 });

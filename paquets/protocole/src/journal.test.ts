@@ -180,6 +180,9 @@ describe('événement FormuleModifiee (US-028)', () => {
     expect(lireEvenement(formule({ placesTirees: 'tout' }))).toBeNull();
     expect(lireEvenement(formule({ placesTirees: 2.5 }))).toBeNull();
     expect(lireEvenement(formule({ touchesClassement: '10' }))).toBeNull();
+    // US-189 CA-1 : la consolante, un booléen.
+    expect(lireEvenement(formule({ consolante: true }))).toEqual(formule({ consolante: true }));
+    expect(lireEvenement(formule({ consolante: 'oui' }))).toBeNull();
   });
 
   it('US-161 CA-2 : lit les temps de match (périodes null : suivent les touches) ; refuse un temps mal formé', () => {

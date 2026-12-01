@@ -558,6 +558,7 @@ Les touches de relais n'y figurent pas : elles sont fixées par le type de l’�
 | `touchesTableau` | entier | 10 ou 15 touches (15 par défaut) |
 | `matchTroisieme` | booléen | Match pour la 3e place (`false` par défaut). US-185 : vaut `placesTirees` 4 (vrai) ou 2 (faux) ; tenu à jour quand `placesTirees` change |
 | `placesTirees` | entier ou `'toutes'` | US-185 : places départagées par des matchs : 2 (aucune), 4 (3e place), 8, 16… (puissance de 2 jusqu'à 256), ou `'toutes'`. Par équipes : 2 ou 4. Absent : déduit de `matchTroisieme`. Les matchs de classement s'identifient `p<première place>-<taille du tour>-<numéro>` (`p5-4-1`), la 3e place restant `3e` |
+| `consolante` | booléen | US-189 : un tableau à part pour les éliminés du premier tour du tableau principal (sauf s'ils tirent déjà leurs places) ; placés par rang après poules, matchs `c-<taille>-<numéro>` (`c-4-1`), aux touches de classement. Par équipes : refusé (`CONSOLANTE_INVALIDE`). Absent : `false` |
 | `touchesClassement` | entier ou `null` | US-185 : touches des matchs de classement (3e place comprise) : 5, 10 ou 15 ; `null` (défaut) : celles du tableau |
 | `temps` | objet | US-161 : temps de match en minutes, `{ poules, periode, periodes, repos, relais }` : poules, période du tableau et relais de 1 à 9, repos de 0 à 5, `periodes` de 1 à 3 ou `null` (une période par tranche de 5 touches du tableau). Absent : temps du règlement FIE (3, 3, selon les touches, 1, 3). |
 
@@ -570,7 +571,8 @@ Règles du domaine (`verifierEvenement`), dans cet ordre :
 - `CHAMP_FIGE` : un réglage inconnu, `touchesRelais` compris ;
 - `TOUCHES_POULES_INVALIDES`, `TOUCHES_TABLEAU_INVALIDES`, `MATCH_TROISIEME_INVALIDE`, `PLACES_TIREES_INVALIDES`,
   `TOUCHES_CLASSEMENT_INVALIDES` : valeur hors des bornes ;
-- `TROISIEME_PLACE_REGLEE`, `PLACES_DEJA_TIREES` (US-185) : un match de classement qui disparaîtrait est déjà réglé ;
+- `TROISIEME_PLACE_REGLEE`, `PLACES_DEJA_TIREES` (US-185), `CONSOLANTE_TIREE` (US-189) : un match de classement ou
+  de la consolante qui disparaîtrait est déjà réglé ;
 - `AUCUNE_MODIFICATION` : la formule résultante est identique à la courante (rien n'est écrit).
 
 La date et l'auteur de chaque changement sont ceux de l'en-tête de l'événement : `historiqueFormule` (domaine) en tire

@@ -246,6 +246,7 @@ export const contexteTableau = (epreuve: Epreuve): ContexteTableau => ({
   // US-185 : places tirées et touches des matchs de classement.
   placesTirees: placesTireesDe(epreuve.formule),
   touchesClassement: epreuve.formule.touchesClassement ?? null,
+  consolante: epreuve.formule.consolante ?? false,
   terminee: epreuve.statut === 'terminee',
   direct: qualifiesDirects(epreuve),
 });
@@ -538,6 +539,7 @@ const CHAMPS_FORMULE: readonly string[] = [
   'temps',
   'placesTirees',
   'touchesClassement',
+  'consolante',
 ];
 
 /** US-028 : la formule se règle jusqu'à la fin de l’épreuve ; les touches de relais ne se modifient pas. */

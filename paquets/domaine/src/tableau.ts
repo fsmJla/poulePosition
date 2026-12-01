@@ -35,6 +35,8 @@ export function placesTireesValides(valeur: unknown): valeur is PlacesTirees {
 /** US-185 : ce que la formule demande au tableau en plus de l'élimination directe. */
 export interface OptionsTableau {
   placesTirees: PlacesTirees;
+  /** US-189 : un tableau à part pour les éliminés du premier tour du tableau principal. */
+  consolante?: boolean;
 }
 
 /** US-185 CA-2 : un ancien booléen « match pour la 3e place » vaut 4 places tirées (sinon 2). */
@@ -142,6 +144,7 @@ export type ErreurTableau =
   | 'RETRAIT_ABSENT'
   | 'TROISIEME_PLACE_REGLEE'
   | 'PLACES_DEJA_TIREES'
+  | 'CONSOLANTE_TIREE'
   | 'MATCHS_A_REGLER'
   | 'EPREUVE_TERMINEE';
 
@@ -249,6 +252,8 @@ export interface MatchTableau {
    * 8… Absent d'un match construit hors de `structureTableau` (vaut 1).
    */
   premiere?: number;
+  /** US-189 : match de la consolante (identifiant « c-8-1 »). */
+  consolante?: true;
   haut: PlaceTableau;
   bas: PlaceTableau;
   etat: EtatMatch;
@@ -286,6 +291,8 @@ export interface StructureTableau {
    * pour la 3e place n'y est pas (`troisieme`). Absent d'une structure construite hors de `structureTableau`.
    */
   classements?: TourTableau[];
+  /** US-189 : les tours de la consolante, du premier à sa finale ; null sans consolante (ou sans objet). */
+  consolante?: TourTableau[] | null;
 }
 
 /** US-185 : identifiant d'un match : « 16-3 » au tableau principal, « 3e », « p5-4-1 » pour les places 5 à 8. */
@@ -361,7 +368,51 @@ export function structureTableau(etat: EtatTableau, options: boolean | OptionsTa
       });
     }
   }
-  const structure = { taille, tours, troisieme, classements };
+  // US-189 : la consolante reçoit les perdants du premier tour du tableau principal, sauf s'ils tirent déjà leurs
+  // places (tableau des places d'en dessous tiré) ; elle se fixe quand ce tour est entièrement décidé.
+  let consolante: TourTableau[] | null = null;
+  const versPlaces = 1 + taille / 2 <= derniere;
+  if (optionsDe(options).consolante && taille > 2 && !versPlaces) {
+    const jouables = tours[0]!.matchs.filter((m) => m.etat !== 'exempt');
+    const decides = jouables.every(matchDecide);
+    const entrants = decides
+      ? jouables
+          .filter((m) => m.retrait?.tireurId !== m.perdant)
+          .map((m) => place(m.perdant, m.id))
+          .sort((a, b) => a.rang! - b.rang!)
+      : null;
+    const nombre = entrants ? entrants.length : jouables.length;
+    if (nombre >= 2) {
+      consolante = [];
+      const tailleConsolante = tailleTableau(nombre);
+      let places = placementFIE(tailleConsolante).map((rang) =>
+        rang > nombre ? place(null, null, true) : entrants ? entrants[rang - 1]! : place(null, null),
+      );
+      for (let tour = tailleConsolante; tour >= 2; tour /= 2) {
+        const matchs: MatchTableau[] = [];
+        for (let numero = 1; numero <= tour / 2; numero += 1) {
+          const [p1, p2] = [places[2 * numero - 2]!, places[2 * numero - 1]!];
+          const debut = tour === tailleConsolante;
+          const [haut, bas] = debut && (p1.rang ?? Infinity) > (p2.rang ?? Infinity) ? [p2, p1] : [p1, p2];
+          const id = `c-${tour}-${numero}`;
+          const match = construireMatch(
+            id,
+            tour,
+            numero,
+            haut,
+            bas,
+            Boolean(haut.vide || bas.vide),
+            resultat,
+            departager,
+          );
+          matchs.push({ ...match, consolante: true });
+        }
+        consolante.push({ taille: tour, matchs });
+        places = matchs.map((m) => place(m.vainqueur, m.id, Boolean(m.haut.vide && m.bas.vide)));
+      }
+    }
+  }
+  const structure = { taille, tours, troisieme, classements, consolante };
   appliquerAppels(structure, etat.appels);
   return structure;
 }
@@ -492,7 +543,8 @@ export function placesAffichees(match: Pick<MatchTableau, 'haut' | 'bas' | 'touc
 export function tousLesMatchs(structure: StructureTableau): MatchTableau[] {
   const matchs = structure.tours.flatMap((t) => t.matchs);
   const classements = (structure.classements ?? []).flatMap((t) => t.matchs);
-  return [...matchs, ...(structure.troisieme ? [structure.troisieme] : []), ...classements];
+  const consolante = (structure.consolante ?? []).flatMap((t) => t.matchs);
+  return [...matchs, ...(structure.troisieme ? [structure.troisieme] : []), ...classements, ...consolante];
 }
 
 /** US-185 : le match est-il un match de classement (3e place comprise), tiré avec les touches de classement ? */
@@ -595,19 +647,25 @@ export interface ContexteTableau {
   placesTirees?: PlacesTirees;
   /** US-185 CA-3 : touches des matchs de classement ; absent ou null : celles du tableau. */
   touchesClassement?: number | null;
+  /** US-189 : la formule ouvre une consolante. */
+  consolante?: boolean;
 }
 
 /** US-185 : les options du tableau que la formule du contexte demande. */
 export const optionsDuContexte = (contexte: ContexteTableau): OptionsTableau => ({
   placesTirees: contexte.placesTirees ?? (contexte.matchTroisieme ? 4 : 2),
+  consolante: contexte.consolante ?? false,
 });
 
 /** US-185 CA-3 : les touches d'un match : celles de classement pour un match de classement, sinon celles du tableau. */
 export const touchesDuMatch = (
   contexte: Pick<ContexteTableau, 'touchesTableau' | 'touchesClassement'>,
-  match: Pick<MatchTableau, 'premiere'>,
+  match: Pick<MatchTableau, 'premiere' | 'consolante'>,
 ): number =>
-  estMatchDeClassement(match) ? (contexte.touchesClassement ?? contexte.touchesTableau) : contexte.touchesTableau;
+  // US-189 CA-4 : la consolante se tire aussi avec les touches de classement.
+  estMatchDeClassement(match) || match.consolante
+    ? (contexte.touchesClassement ?? contexte.touchesTableau)
+    : contexte.touchesTableau;
 
 /** US-151 : les qualifiés du tableau : le rang des équipes en tableau direct, sinon le classement des poules. */
 const qualifiesDuContexte = (contexte: ContexteTableau): Qualifie[] =>
@@ -666,7 +724,10 @@ function preambule(contexte: ContexteTableau): { structure: StructureTableau } |
 
 /** CA-7 : un match réglé ne se corrige que tant que les matchs qui en dépendent ne sont pas réglés. */
 function suivantRegle(structure: StructureTableau, id: string): boolean {
-  return matchsSuivants(structure, id).some((m) => m.etat === 'regle');
+  if (matchsSuivants(structure, id).some((m) => m.etat === 'regle')) return true;
+  // US-189 : la consolante est placée d'après tous les perdants du premier tour ; un de ses matchs réglé les fige.
+  const premierTour = structure.tours[0]?.matchs.some((m) => m.id === id) ?? false;
+  return premierTour && (structure.consolante ?? []).some((t) => t.matchs.some((m) => m.etat === 'regle'));
 }
 
 /** CA-5 : appeler un match sur une piste, ou lui retirer sa piste. */
@@ -748,6 +809,7 @@ export function verifierChangementPlaces(
     (m) => !nouveaux.has(m.id) && m.etat === 'regle',
   );
   if (perdus.length === 0) return null;
+  if (perdus.every((m) => m.consolante)) return 'CONSOLANTE_TIREE';
   return perdus.every((m) => m.id === MATCH_TROISIEME) ? 'TROISIEME_PLACE_REGLEE' : 'PLACES_DEJA_TIREES';
 }
 
@@ -797,10 +859,81 @@ export const tableauPrevu = (nombre: number): EtatTableau => ({
 });
 
 /** US-186 CA-2 : nombre de matchs à tirer d'une structure (tableau principal, 3e place, classements). */
-export function nombreDeMatchs(structure: StructureTableau): { tableau: number; classement: number } {
+export function nombreDeMatchs(structure: StructureTableau): {
+  tableau: number;
+  classement: number;
+  consolante: number;
+} {
   const jouables = tousLesMatchs(structure).filter((m) => m.etat !== 'exempt');
-  const classement = jouables.filter(estMatchDeClassement).length;
-  return { tableau: jouables.length - classement, classement };
+  const consolante = jouables.filter((m) => m.consolante).length;
+  const classement = jouables.filter((m) => !m.consolante && estMatchDeClassement(m)).length;
+  return { tableau: jouables.length - classement - consolante, classement, consolante };
+}
+
+/**
+ * US-189 CA-2 et US-190 CA-1 : la consolante prévue : ses entrants (les éliminés du premier tour, ou leur nombre avant
+ * qu'il soit joué) et la taille de son tableau ; null si elle est sans objet (moins de 2 entrants, ou des places tirées
+ * qui couvrent déjà ce tour).
+ */
+export function consolantePrevue(
+  tableau: EtatTableau,
+  options: OptionsTableau,
+): { entrants: number; taille: number; premierTour: number } | null {
+  const structure = structureTableau(tableau, { ...options, consolante: true });
+  if (!structure?.consolante) return null;
+  const premier = structure.consolante[0]!;
+  const entrants = premier.matchs.flatMap((m) => [m.haut, m.bas]).filter((p) => !p.vide).length;
+  return { entrants, taille: premier.taille, premierTour: structure.tours[0]!.taille };
+}
+
+/** US-189 CA-5 : une ligne du classement de la consolante. */
+export interface LigneClassementConsolante {
+  tireurId: string;
+  /** Place ; null tant qu'elle n'est pas acquise. */
+  place: number | null;
+  exaequo: boolean;
+  /** Taille du tour de la consolante où il a été éliminé (1 : vainqueur), null s'il est en lice. */
+  elimineAu: number | null;
+  /** Rang après poules. */
+  rang: number;
+}
+
+/**
+ * US-189 CA-5 : classement de la consolante : 1er, 2e, 3es ex æquo, puis les éliminés de chaque tour par rang après
+ * poules, une fois le tour terminé. Il ne compte pas dans le classement final.
+ */
+export function classementConsolante(structure: StructureTableau): LigneClassementConsolante[] {
+  const tours = structure.consolante ?? [];
+  const lignes = new Map<string, LigneClassementConsolante>();
+  for (const p of tours[0]?.matchs.flatMap((m) => [m.haut, m.bas]) ?? []) {
+    if (p.tireurId)
+      lignes.set(p.tireurId, { tireurId: p.tireurId, place: null, exaequo: false, elimineAu: null, rang: p.rang! });
+  }
+  for (const tour of tours) {
+    const termine = tour.matchs.every((m) => matchDecide(m) || m.etat === 'exempt');
+    const perdants = tour.matchs
+      .filter(matchDecide)
+      .map((m) => lignes.get(m.perdant!)!)
+      .sort((a, b) => a.rang - b.rang);
+    for (const l of perdants) l.elimineAu = tour.taille;
+    if (tour.taille === 2) {
+      const [finale] = tour.matchs;
+      if (finale && matchDecide(finale)) {
+        const vainqueur = lignes.get(finale.vainqueur!)!;
+        vainqueur.place = 1;
+        vainqueur.elimineAu = 1;
+        lignes.get(finale.perdant!)!.place = 2;
+      }
+      continue;
+    }
+    if (!termine) continue;
+    perdants.forEach((l, i) => {
+      l.place = tour.taille === 4 ? 3 : tour.taille / 2 + 1 + i;
+      l.exaequo = tour.taille === 4 && perdants.length > 1;
+    });
+  }
+  const ordre = (l: LigneClassementConsolante) => l.place ?? (l.elimineAu === null ? 0 : l.elimineAu / 2 + 0.5);
+  return [...lignes.values()].sort((a, b) => ordre(a) - ordre(b) || a.rang - b.rang);
 }
 
 /** CA-11 : terminer l'épreuve, une fois tous les matchs réglés (ou les poules terminées avec un seul qualifié). */
