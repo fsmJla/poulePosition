@@ -482,13 +482,22 @@ l'utilisateur a retenu la E, le bandeau segmenté (US-193).
 |---|---|---|---|---|---|
 | 62 | Fil d'Ariane : bandeau segmenté | [`fil-ariane/62-fil-ariane.png`](fil-ariane/62-fil-ariane.png) | `fil-ariane/propositions.html` (E) | 1180 × 307 | Bandeau sur fond de carte, un segment par niveau, accueil en maison, parents en texte discret, page courante teintée ; en clair et en sombre (US-193) |
 
-## Maquette « Style Orpi » (2026-12-01, à valider)
+## Maquette « Style Orpi » (validée le 2026-12-01)
 
 Premier style de sponsor de l'écran géant (US-195), d'après le site https://www.orpi.com/ : la planche 61 recolorée.
 
 | N° | Planche | Capture | Source | Taille | Ce qu'elle fixe |
 |---|---|---|---|---|---|
 | 63 | Écran géant : style Orpi | [`orpi/63-ecran-orpi.png`](orpi/63-ecran-orpi.png) | `orpi/EcranOrpi.dc.html` | 1920 × 1080 | Fond blanc, texte bleu nuit, accent rouge Orpi, filet rouge sous l'entête, logo du club puis logo Orpi, pastille et étiquette du bandeau en rouge plein, cadres gris clair arrondis, police Arial (US-195) |
+
+## Maquette « Demandes d'accès » (validée le 2026-12-01)
+
+Demande d'accès par un lien d'invitation et un lien de confirmation par e-mail, puis acceptation par un administrateur
+(US-196 à US-199). Le panneau A part de l'écran « Comptes » existant (US-007), qui n'avait pas de planche.
+
+| N° | Planche | Capture | Source | Taille | Ce qu'elle fixe |
+|---|---|---|---|---|---|
+| 64 | Demandes d'accès | [`acces/64-demandes-acces.png`](acces/64-demandes-acces.png) | `acces/DemandesAcces.html` | 1696 × 1505 | A : « Comptes » avec la carte « Demandes d'accès » (nombre, une ligne par demande : rôle, « Accepter », « ✕ ») au-dessus de « Nouveau compte », et sous son formulaire « Ou partagez le lien d'invitation » (lien, « Copier le lien », « ⋯ » : régénérer, désactiver) ; B : page « Demander un accès » (nom, e-mail) ; C : « Vérifiez votre boîte mail » ; D : « Confirmer ma demande » (bouton) puis « Demande transmise » ; E : e-mail aux administrateurs (« Traiter la demande ») |
 
 ## Règle pour les nouvelles US
 

@@ -124,6 +124,8 @@ l'ajoute ici avant de l'utiliser.
 | Club | Organisation propriétaire des données (`clubId`). | `club` |
 | Compte | Accès nominatif à l'application (e-mail, nom, rôle, état), pour les administrateurs et les organisateurs. Les arbitres et les tireurs n'en ont pas (accès par QR code). | `compte` |
 | Rôle | Profil d'un compte : administrateur (tout, y compris la gestion des comptes) ou organisateur (manifestations, compétitions et épreuves). | `role` : `administrateur`, `organisateur` |
+| Lien d'invitation | Lien secret du club, partagé par un administrateur, qui permet seulement de demander un accès ; il se régénère ou se désactive (US-196). | `invitation` |
+| Demande d'accès | Demande d'une personne qui a ouvert le lien d'invitation : nom et e-mail, confirmée par un lien envoyé à cet e-mail, en attente tant qu'un administrateur ne l'a pas acceptée (avec un rôle) ou refusée (US-197 à US-199). Ce n'est pas un compte. | `demandeAcces` |
 | Session | Preuve de connexion d'un compte sur un appareil, valable 30 jours et prolongée à chaque usage en ligne. | `session` |
 | Appareil connu | Appareil sur lequel un compte s'est déjà connecté en ligne : il peut s'y reconnecter hors ligne. | `appareilConnu` |
 | Vérificateur local | Empreinte du mot de passe gardée sur un appareil connu pour la connexion hors ligne (ADR-0006). | `verificateurLocal` |
