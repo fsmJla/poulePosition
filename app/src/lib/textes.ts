@@ -2908,14 +2908,23 @@ export const textes = {
     titre: 'Tableau',
     etats: { aCreer: 'À créer', enCours: 'En cours', termine: 'Terminé' },
     /** CA-3 (US-109) : « Tableau de 32 · 24 qualifiés, 8 exempts · pas de match pour la 3e place ». */
-    sousTitre: (taille: number, qualifies: number, troisieme: boolean) => {
+    sousTitre: (taille: number, qualifies: number, places: boolean | PlacesTirees) => {
       const exempts = taille - qualifies;
       const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
       const effectif =
         exempts > 0
           ? `${pluriel(qualifies, 'qualifié')}, ${pluriel(exempts, 'exempt')}`
           : pluriel(qualifies, 'qualifié');
-      return `${nomDuTour(taille)} · ${effectif} · ${troisieme ? 'match pour la 3e place' : 'pas de match pour la 3e place'}`;
+      // US-188 : les places tirées au-delà de la 4e.
+      const suite =
+        places === 'toutes'
+          ? 'toutes les places tirées'
+          : typeof places === 'number' && places > 4
+            ? `places tirées jusqu’à la ${places}e`
+            : places === true || places === 4
+              ? 'match pour la 3e place'
+              : 'pas de match pour la 3e place';
+      return `${nomDuTour(taille)} · ${effectif} · ${suite}`;
     },
     nomDuTour,
     /** Libellé court d'un tour, dans les pilules (planche 11 : « Quarts », « Demies »). */
@@ -2957,8 +2966,28 @@ export const textes = {
       total > 0 && regles === total ? 'terminé' : `${regles}/${total}`,
     tours: 'Tours du tableau',
     /** US-111 : carte de saisie du match choisi. */
-    titreMatch: (tour: number, numero: number) =>
-      tour === 0 ? 'Match pour la 3e place' : tour === 2 ? 'Finale' : `${nomDuTour(tour)} · match ${numero}`,
+    /** US-188 : un match de classement (première place au-delà de 3) se nomme par ses places. */
+    titreMatch: (tour: number, numero: number, premiere = 1) => {
+      if (premiere > 3) {
+        return tour === 2
+          ? `Places ${premiere} et ${premiere + 1}`
+          : `Places ${premiere} à ${premiere + tour - 1} · match ${numero}`;
+      }
+      return tour === 0 ? 'Match pour la 3e place' : tour === 2 ? 'Finale' : `${nomDuTour(tour)} · match ${numero}`;
+    },
+    /** US-188 : les tableaux de l'épreuve (onglets au-dessus des tours). */
+    tableaux: 'Tableaux de l’épreuve',
+    principal: 'Tableau principal',
+    groupe: (premiere: number, derniere: number) => `Places ${premiere} à ${derniere}`,
+    piluleClassement: (premiere: number, taille: number) =>
+      taille === 2 ? `Places ${premiere} et ${premiere + 1}` : `Places ${premiere} à ${premiere + taille - 1}`,
+    arbreGroupe: (premiere: number, derniere: number) =>
+      `Places ${premiere} à ${derniere} : perdants ${derniere - premiere + 1 === 4 ? 'des quarts de finale' : `du tableau de ${2 * (derniere - premiere + 1)}`}`,
+    suiteClassement: (premiere: number, taille: number) =>
+      taille === 2
+        ? `prend la ${premiere}e place`
+        : `continue pour les places ${premiere} à ${premiere + taille / 2 - 1}`,
+    toursDuGroupe: (premiere: number, derniere: number) => `Tours des places ${premiere} à ${derniere}`,
     appele: (piste: number, heure: number) => {
       const date = new Date(heure);
       return `Piste ${piste} · appelé à ${date.getHours()} h ${String(date.getMinutes()).padStart(2, '0')}`;
@@ -3014,6 +3043,9 @@ export const textes = {
     classementDefinitif: 'Définitif',
     effectif: (n: number) => `${n} tireur${n > 1 ? 's' : ''}`,
     colonnes: { place: 'Place', tireur: 'Tireur', club: 'Club', tour: 'Éliminé en', rang: 'Rang poules', etat: 'État' },
+    /** US-188 CA-5 : le match de classement qui a donné la place. */
+    tourClassement: (premiere: number, taille: number) =>
+      taille === 2 ? `Places ${premiere} et ${premiere + 1}` : `Places ${premiere} à ${premiere + taille - 1}`,
     tourElimination: (taille: number | null) =>
       taille === null
         ? '—'

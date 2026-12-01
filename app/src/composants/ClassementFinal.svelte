@@ -60,7 +60,11 @@
                 >{/if}</th
             >
             <td class="gauche discret">{tireur?.club}</td>
-            <td class="gauche">{t.tourElimination(ligne.elimineAu)}</td>
+            <td class="gauche"
+              >{ligne.tourDeClassement
+                ? t.tourClassement(ligne.tourDeClassement.premiere, ligne.tourDeClassement.taille)
+                : t.tourElimination(ligne.elimineAu)}</td
+            >
             <td>{ligne.rang ?? '—'}</td>
             <td class="gauche">
               {#if ligne.retrait}

@@ -13,7 +13,7 @@ import {
   type Evenement,
   type Proposition,
 } from './journal';
-import { matchDuTableau, optionsDuContexte, structureTableau, verifierScoreTableau } from './tableau';
+import { lireIdMatch, matchDuTableau, optionsDuContexte, structureTableau, verifierScoreTableau } from './tableau';
 import { matchsDePoule, ordreDesMatchs, verifierScore, type OrigineSaisie } from './poules';
 
 /** Une saisie de score de poule, telle que la table la reçoit (le serveur ajoute le rôle et l'appareil). */
@@ -239,7 +239,7 @@ export interface LigneSaisie {
   /** Poule du match ; 0 pour un match du tableau. */
   poule: number;
   /** US-119 : le match du tableau (taille du tour, numéro ; tour 0 : match pour la 3e place), ou null en poule. */
-  match: { tour: number; numero: number } | null;
+  match: { tour: number; numero: number; premiere?: number } | null;
   /** Numéro du match dans l'ordre officiel de la poule, s'il est connu. */
   numero: number | null;
   nomA: string;
@@ -309,10 +309,11 @@ export function lignesSaisies(evenements: readonly Evenement[], epreuve: Epreuve
 }
 
 /** US-119 : le tour et le numéro d'un identifiant de match du tableau (« 16-5 », « 3e »). */
-function tourEtNumero(id: string): { tour: number; numero: number } {
+function tourEtNumero(id: string): { tour: number; numero: number; premiere?: number } {
   if (id === '3e') return { tour: 0, numero: 1 };
-  const [tour, numero] = id.split('-').map(Number);
-  return { tour: tour ?? 0, numero: numero ?? 0 };
+  const { premiere, taille, numero } = lireIdMatch(id);
+  // US-188 : un match de classement porte sa première place.
+  return premiere > 1 ? { tour: taille, numero, premiere } : { tour: taille, numero };
 }
 
 /**

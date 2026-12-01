@@ -6,6 +6,12 @@
   // tire des équipes ; en tableau direct, il se crée sans poules, d'après le rang des équipes complètes.
   import { onMount } from 'svelte';
   import {
+    avancementGroupe,
+    groupesDeClassement,
+    optionsTableau,
+    touchesDuMatch,
+    type GroupeClassement,
+    type OptionsTableau,
     avancementTour,
     lignesSaisiesTableau,
     avancementPoules,
@@ -104,13 +110,18 @@
   let tourManuel = $state<number | null>(null);
   /** US-110 CA-4 : le match choisi dans l'arbre. */
   let choisi = $state<string | null>(null);
+  /** US-188 CA-1 : l'onglet choisi : un tableau de classement (sa première place), ou null pour le tableau principal. */
+  let groupeChoisi = $state<number | null>(null);
+  /** US-188 CA-2 : le tour choisi dans le tableau de classement ; sinon, le premier pas terminé. */
+  let tourGroupeManuel = $state<number | null>(null);
 
   const modifiable = $derived(
     pilote && ecriture && epreuve !== null && epreuve.statut !== 'archivee' && epreuve.statut !== 'terminee',
   );
   const poules = $derived(epreuve ? poulesDe(epreuve) : null);
   const touchesPoules = $derived(epreuve?.formule.touchesPoules ?? 5);
-  const troisieme = $derived(epreuve?.formule.matchTroisieme ?? false);
+  /** US-185 : places tirées (3e place, tableaux de classement) de la formule. */
+  const options = $derived<OptionsTableau>(epreuve ? optionsTableau(epreuve.formule) : { placesTirees: 2 });
   /** US-151 : les participants (tireurs, ou équipes par équipes) ; une équipe y porte son nom. */
   const tireurs = $derived(epreuve ? new Map(participantsDe(epreuve).map((tireur) => [tireur.id, tireur])) : new Map());
   /** US-151 CA-1 : en tableau direct, pas de poules ; les qualifiés sont les équipes complètes, rangées. */
@@ -146,7 +157,7 @@
   /** Le tableau créé, ou l'aperçu du tableau qui serait créé (ex aequo dans l'ordre du classement). */
   const structure = $derived.by(() => {
     if (!etatTableau) return null;
-    if (etatTableau.qualifies) return structureTableau(etatTableau, troisieme);
+    if (etatTableau.qualifies) return structureTableau(etatTableau, options);
     if (qualifies.length < 2) return null;
     return structureTableau({ qualifies: qualifies.map(({ tireurId }) => tireurId), resultats: [], appels: [] }, false);
   });
@@ -237,6 +248,24 @@
     return indice === -1 ? Math.max(0, tours.length - 1) : indice;
   });
   const tourChoisi = $derived(tourManuel ?? tourEnCours);
+  /** US-188 CA-1 : les tableaux de classement (places 5 à 8, 9 à 16…), et celui de l'onglet choisi. */
+  const groupes = $derived<GroupeClassement[]>(structure && cree ? groupesDeClassement(structure) : []);
+  const groupe = $derived(groupes.find((g) => g.premiere === groupeChoisi) ?? null);
+  const tourGroupe = $derived.by(() => {
+    if (!groupe) return 0;
+    if (tourGroupeManuel !== null && tourGroupeManuel < groupe.tours.length) return tourGroupeManuel;
+    const indice = groupe.tours.findIndex((tour) => {
+      const { regles, total } = avancementTour(tour);
+      return regles < total;
+    });
+    return Math.max(0, indice);
+  });
+  const choisirGroupe = (premiere: number | null) => {
+    groupeChoisi = premiere;
+    tourGroupeManuel = null;
+    choisi = null;
+    vueClassement = false;
+  };
   /**
    * US-111 CA-1 : le match de la carte de saisie : celui choisi dans l'arbre, sinon le premier match en piste du tour en
    * cours, sinon son premier match à tirer.
@@ -246,6 +275,12 @@
     const tous = tousLesMatchs(structure);
     const choix = choisi ? tous.find((m) => m.id === choisi) : undefined;
     if (choix && choix.etat !== 'exempt') return choix;
+    if (groupe) {
+      // US-188 CA-4 : dans un tableau de classement, le premier match en piste ou à tirer du tour choisi, puis du tableau.
+      const duTour = groupe.tours[tourGroupe]?.matchs ?? [];
+      const aTirer = [...duTour, ...groupe.tours.flatMap((t) => t.matchs)].filter((m) => m.etat === 'aTirer');
+      return aTirer.find((m) => m.enPiste) ?? aTirer[0] ?? null;
+    }
     const tour = structure.tours[tourEnCours]?.matchs ?? [];
     const aTirer = [...tour, ...(structure.troisieme ? [structure.troisieme] : [])].filter((m) => m.etat === 'aTirer');
     return aTirer.find((m) => m.enPiste) ?? aTirer[0] ?? null;
@@ -283,7 +318,7 @@
   /** US-112 CA-2 et CA-4 : appelle le match de la carte sur une piste, ou lui retire sa piste. */
   async function appelerSur(piste: number | null) {
     if (!matchCarte) return;
-    const titre = t.titreMatch(matchCarte.tour, matchCarte.numero);
+    const titre = t.titreMatch(matchCarte.tour, matchCarte.numero, matchCarte.premiere);
     const resultat = await appelerMatch(journal, epreuveId, matchCarte.id, piste, contexte);
     await recharger();
     if (!resultat.ok) {
@@ -302,13 +337,21 @@
   let confirmerFin = $state(false);
   const lignesFinales = $derived(
     poules && etatTableau && epreuve
-      ? classementFinal(poules, etatTableau, touchesPoules, troisieme, qualifiesDirects(epreuve))
+      ? classementFinal(poules, etatTableau, touchesPoules, options, qualifiesDirects(epreuve))
       : [],
   );
   /** US-115 CA-4 : matchs réglés sur matchs à tirer (3e place comprise). */
   const avancementTableau = $derived.by(() => {
     const matchs = structure && cree ? tousLesMatchs(structure).filter((m) => m.etat !== 'exempt') : [];
     return { regles: matchs.filter((m) => m.etat === 'regle').length, total: matchs.length };
+  });
+  /** US-188 CA-1 : avancement du tableau principal (3e place comprise), pour son onglet. */
+  const avancementPrincipal = $derived.by(() => {
+    const matchs = structure
+      ? [...structure.tours.flatMap((tour) => tour.matchs), ...(structure.troisieme ? [structure.troisieme] : [])]
+      : [];
+    const jouables = matchs.filter((m) => m.etat !== 'exempt');
+    return { regles: jouables.filter((m) => m.etat === 'regle').length, total: jouables.length };
   });
   const termine = $derived(cree ? structure !== null && tableauTermine(structure) : terminees && qualifies.length < 2);
   /** US-158 CA-5 : les matchs non réglés (3e place comprise), dont ceux en piste. */
@@ -358,7 +401,7 @@
       return;
     }
     erreur = null;
-    annonce = t.retraitAnnuleAnnonce(t.titreMatch(matchCarte.tour, matchCarte.numero));
+    annonce = t.retraitAnnuleAnnonce(t.titreMatch(matchCarte.tour, matchCarte.numero, matchCarte.premiere));
     void synchronisation.envoyer(epreuveId).then(() => recharger());
   }
 
@@ -419,7 +462,7 @@
         </div>
         {#if structure}
           <p class="discret">
-            {t.sousTitre(structure.taille, (etatTableau?.qualifies ?? qualifies).length, troisieme)}
+            {t.sousTitre(structure.taille, (etatTableau?.qualifies ?? qualifies).length, options.placesTirees)}
           </p>
         {/if}
       </div>
@@ -465,47 +508,97 @@
       <section class="carte avis" aria-label={t.titre}><p>{t.unSeulQualifie}</p></section>
       {@render classement()}
     {:else if cree}
-      <!-- US-110 : les tours en pilules, puis l'arbre à partir du tour choisi. -->
-      <div class="pilules" role="group" aria-label={t.tours}>
-        {#each structure.tours as tour, i (tour.taille)}
-          {@const { regles, total } = avancementTour(tour)}
-          {@const pret = tour.matchs.some((m) => m.etat === 'aTirer' || m.etat === 'regle')}
+      {#if groupes.length > 0}
+        <!-- US-188 CA-1 (planche 59) : un onglet par tableau, avec son avancement. -->
+        {@const principal = avancementPrincipal}
+        <div class="onglets" role="tablist" aria-label={t.tableaux}>
           <button
             type="button"
-            class="pilule"
-            aria-pressed={!vueClassement && i === tourChoisi && matchCarte?.id !== MATCH_TROISIEME}
-            onclick={() => {
-              tourManuel = i;
-              choisi = null;
-              vueClassement = false;
-            }}
+            role="tab"
+            aria-selected={groupe === null}
+            class="onglet"
+            onclick={() => choisirGroupe(null)}
           >
-            {t.pilule(tour.taille)}{#if pret}<span class="avancement">{t.avancementTour(regles, total)}</span>{/if}
+            {t.principal}<span class="avancement">{t.avancementTour(principal.regles, principal.total)}</span>
           </button>
-        {/each}
-        {#if structure.troisieme}
-          <!-- US-114 CA-2 : le match pour la 3e place, après la finale. -->
-          {@const troisieme = structure.troisieme}
-          <button
-            type="button"
-            class="pilule"
-            aria-pressed={!vueClassement && matchCarte?.id === MATCH_TROISIEME}
-            onclick={() => {
-              tourManuel = structure.tours.length - 1;
-              choisi = MATCH_TROISIEME;
-              vueClassement = false;
-            }}
-          >
-            {t.troisiemePlace}{#if troisieme.etat !== 'attente'}<span class="avancement"
-                >{t.avancementTour(troisieme.etat === 'regle' ? 1 : 0, 1)}</span
-              >{/if}
+          {#each groupes as g (g.premiere)}
+            {@const { regles, total } = avancementGroupe(g)}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={groupe?.premiere === g.premiere}
+              class="onglet"
+              onclick={() => choisirGroupe(g.premiere)}
+            >
+              {t.groupe(g.premiere, g.derniere)}<span class="avancement">{t.avancementTour(regles, total)}</span>
+            </button>
+          {/each}
+        </div>
+      {/if}
+      {#if groupe}
+        <!-- US-188 CA-2 : les tours du tableau de classement. -->
+        <div class="pilules" role="group" aria-label={t.toursDuGroupe(groupe.premiere, groupe.derniere)}>
+          {#each groupe.tours as tour, i (`${tour.premiere}-${tour.taille}`)}
+            {@const { regles, total } = avancementTour(tour)}
+            {@const pret = tour.matchs.some((m) => m.etat === 'aTirer' || m.etat === 'regle')}
+            <button
+              type="button"
+              class="pilule"
+              aria-pressed={i === tourGroupe}
+              onclick={() => {
+                tourGroupeManuel = i;
+                choisi = null;
+              }}
+            >
+              {t.piluleClassement(tour.premiere ?? 1, tour.taille)}{#if pret}<span class="avancement"
+                  >{t.avancementTour(regles, total)}</span
+                >{/if}
+            </button>
+          {/each}
+        </div>
+      {:else}
+        <!-- US-110 : les tours en pilules, puis l'arbre à partir du tour choisi. -->
+        <div class="pilules" role="group" aria-label={t.tours}>
+          {#each structure.tours as tour, i (tour.taille)}
+            {@const { regles, total } = avancementTour(tour)}
+            {@const pret = tour.matchs.some((m) => m.etat === 'aTirer' || m.etat === 'regle')}
+            <button
+              type="button"
+              class="pilule"
+              aria-pressed={!vueClassement && i === tourChoisi && matchCarte?.id !== MATCH_TROISIEME}
+              onclick={() => {
+                tourManuel = i;
+                choisi = null;
+                vueClassement = false;
+              }}
+            >
+              {t.pilule(tour.taille)}{#if pret}<span class="avancement">{t.avancementTour(regles, total)}</span>{/if}
+            </button>
+          {/each}
+          {#if structure.troisieme}
+            <!-- US-114 CA-2 : le match pour la 3e place, après la finale. -->
+            {@const troisieme = structure.troisieme}
+            <button
+              type="button"
+              class="pilule"
+              aria-pressed={!vueClassement && matchCarte?.id === MATCH_TROISIEME}
+              onclick={() => {
+                tourManuel = structure.tours.length - 1;
+                choisi = MATCH_TROISIEME;
+                vueClassement = false;
+              }}
+            >
+              {t.troisiemePlace}{#if troisieme.etat !== 'attente'}<span class="avancement"
+                  >{t.avancementTour(troisieme.etat === 'regle' ? 1 : 0, 1)}</span
+                >{/if}
+            </button>
+          {/if}
+          <!-- US-115 CA-1 : le classement final, après la finale. -->
+          <button type="button" class="pilule" aria-pressed={vueClassement} onclick={() => (vueClassement = true)}>
+            {t.classementFinal}{#if !termine}<span class="avancement">{t.provisoire}</span>{/if}
           </button>
-        {/if}
-        <!-- US-115 CA-1 : le classement final, après la finale. -->
-        <button type="button" class="pilule" aria-pressed={vueClassement} onclick={() => (vueClassement = true)}>
-          {t.classementFinal}{#if !termine}<span class="avancement">{t.provisoire}</span>{/if}
-        </button>
-      </div>
+        </div>
+      {/if}
       {#if vueClassement}
         {@render classement()}
       {:else}
@@ -514,7 +607,7 @@
             match={matchCarte}
             {structure}
             {tireurs}
-            touches={touchesTableau}
+            touches={epreuve ? touchesDuMatch(contexteTableau(epreuve), matchCarte) : touchesTableau}
             {modifiable}
             saisir={saisirScore}
             choisir={(id) => (choisi = id)}
@@ -590,13 +683,17 @@
                 {@const suivant = matchsSuivants(structure, matchCarte.id).find((m) => m.etat === 'regle')}
                 <MenuActions
                   id="menu-retrait"
-                  nom={t.titreMatch(matchCarte.tour, matchCarte.numero)}
+                  nom={t.titreMatch(matchCarte.tour, matchCarte.numero, matchCarte.premiere)}
                   actions={[
                     {
                       libelle: t.annulerRetrait,
                       surChoix: () => void annulerLeRetrait(),
                       ...(suivant
-                        ? { indisponible: t.corrigerDabord(t.titreMatch(suivant.tour, suivant.numero).toLowerCase()) }
+                        ? {
+                            indisponible: t.corrigerDabord(
+                              t.titreMatch(suivant.tour, suivant.numero, suivant.premiere).toLowerCase(),
+                            ),
+                          }
                         : {}),
                     },
                   ]}
@@ -607,28 +704,45 @@
           {#if retraitOuvert && matchCarte.haut.tireurId && matchCarte.bas.tireurId}
             {@const [p1, p2] = placesAffichees(matchCarte).places}
             <RetraitTableau
-              match={t.titreMatch(matchCarte.tour, matchCarte.numero)}
+              match={t.titreMatch(matchCarte.tour, matchCarte.numero, matchCarte.premiere)}
               tireurs={[
                 { id: p1.tireurId!, nom: nom(p1.tireurId) },
                 { id: p2.tireurId!, nom: nom(p2.tireurId) },
               ]}
-              suite={t.suiteDuVainqueur(
-                matchsSuivants(structure, matchCarte.id).find((m) => m.tour !== 0)?.tour ?? null,
-                matchCarte.tour === 0,
-              )}
+              suite={(matchCarte.premiere ?? 1) > 3
+                ? t.suiteClassement(matchCarte.premiere!, matchCarte.tour)
+                : t.suiteDuVainqueur(
+                    matchsSuivants(structure, matchCarte.id).find((m) => m.tour !== 0 && (m.premiere ?? 1) === 1)
+                      ?.tour ?? null,
+                    matchCarte.tour === 0,
+                  )}
               valider={retirer}
               fermer={() => (retraitOuvert = false)}
             />
           {/if}
         {/if}
-        <ArbreTableau
-          {structure}
-          {tireurs}
-          tour={tourChoisi}
-          choisi={matchCarte?.id ?? null}
-          choisir={(id) => (choisi = id)}
-          {modifiable}
-        />
+        {#if groupe}
+          <!-- US-188 CA-2 : l'arbre du tableau de classement, du tour choisi à ses places. -->
+          <ArbreTableau
+            structure={{ taille: groupe.derniere - groupe.premiere + 1, tours: groupe.tours, troisieme: null }}
+            {tireurs}
+            tour={tourGroupe}
+            choisi={matchCarte?.id ?? null}
+            choisir={(id) => (choisi = id)}
+            {modifiable}
+            titre={t.arbreGroupe(groupe.premiere, groupe.derniere)}
+            nomColonne={(tour) => t.piluleClassement(tour.premiere ?? 1, tour.taille)}
+          />
+        {:else}
+          <ArbreTableau
+            {structure}
+            {tireurs}
+            tour={tourChoisi}
+            choisi={matchCarte?.id ?? null}
+            choisir={(id) => (choisi = id)}
+            {modifiable}
+          />
+        {/if}
         <!-- US-119 : les saisies du tableau reçues des smartphones, sous l'arbre (carte de la planche 10). -->
         <SaisiesRecues
           {lignes}
@@ -734,6 +848,44 @@
 {/if}
 
 <style>
+  /* US-188 (planche 59) : les onglets des tableaux, au-dessus des pilules des tours. */
+  .onglets {
+    display: flex;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--bordure);
+  }
+
+  .onglet {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    margin-bottom: -1px;
+    padding: 0 1.1rem;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--texte);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .onglet[aria-selected='true'] {
+    border-bottom-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .onglet .avancement {
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--texte);
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+
   .titre-etape {
     display: flex;
     flex-wrap: wrap;

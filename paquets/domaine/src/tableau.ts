@@ -366,6 +366,34 @@ export function structureTableau(etat: EtatTableau, options: boolean | OptionsTa
   return structure;
 }
 
+/** US-188 : la première place, la taille du tour et le numéro d'un identifiant de match (« 16-3 », « 3e », « p5-4-1 »). */
+export function lireIdMatch(id: string): { premiere: number; taille: number; numero: number } {
+  if (id === MATCH_TROISIEME) return { premiere: 3, taille: 2, numero: 1 };
+  const classement = /^p([0-9]+)-([0-9]+)-([0-9]+)$/.exec(id);
+  if (classement) return { premiere: +classement[1]!, taille: +classement[2]!, numero: +classement[3]! };
+  const [taille, numero] = id.split('-').map(Number);
+  return { premiere: 1, taille: taille || 0, numero: numero || 0 };
+}
+
+/**
+ * US-188 : d'où vient le tireur d'une place pas encore connue : le tour et le numéro du match qui le donnera, et s'il en
+ * sortira perdant (il change alors de places : 3e place, tableaux de classement). Null au premier tour.
+ */
+export function origineDe(
+  match: Pick<MatchTableau, 'premiere'>,
+  place: Pick<PlaceTableau, 'provenance'>,
+): { taille: number; numero: number; perdant: boolean } | null {
+  if (!place.provenance) return null;
+  const source = lireIdMatch(place.provenance);
+  return { taille: source.taille, numero: source.numero, perdant: source.premiere !== (match.premiere ?? 1) };
+}
+
+/** US-188 : avancement d'un tableau de classement : matchs réglés sur matchs à tirer (exempts exclus). */
+export function avancementGroupe(groupe: GroupeClassement): { regles: number; total: number } {
+  const matchs = groupe.tours.flatMap((t) => t.matchs).filter((m) => m.etat !== 'exempt');
+  return { regles: matchs.filter(matchDecide).length, total: matchs.length };
+}
+
 /** US-188 : un tableau de classement tel qu'il s'affiche : ses places et ses tours, du plus grand au plus petit. */
 export interface GroupeClassement {
   premiere: number;

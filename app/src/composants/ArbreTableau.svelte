@@ -3,7 +3,9 @@
   // plus), les matchs deux par deux reliés vers le match qu'ils alimentent. Chaque match montre ses tireurs (rang après
   // poules entre parenthèses), les scores, le vainqueur en gras et son état ; un clic le choisit (carte de saisie, US-111).
   import {
+    origineDe,
     placesAffichees,
+    type TourTableau,
     type MatchTableau,
     type PlaceTableau,
     type StructureTableau,
@@ -21,19 +23,25 @@
     choisir: (id: string) => void;
     /** Aide « Cliquez un match… » : seulement là où l'on peut saisir. */
     modifiable: boolean;
+    /** US-188 : titre de l'arbre d'un tableau de classement (« Places 5 à 8 : perdants des quarts de finale »). */
+    titre?: string;
+    /** US-188 : nom d'une colonne (« Places 5 et 6 ») ; par défaut, le nom du tour. */
+    nomColonne?: (tour: TourTableau) => string;
   }
 
-  let { structure, tireurs, tour, choisi, choisir, modifiable }: Proprietes = $props();
+  let { structure, tireurs, tour, choisi, choisir, modifiable, titre: titreImpose, nomColonne }: Proprietes = $props();
 
   const t = textes.tableau;
   const COLONNES_MAX = 4;
   const colonnes = $derived(structure.tours.slice(tour, tour + COLONNES_MAX));
   /** Hauteur d'une colonne : 90 px par match de la première colonne affichée. */
   const hauteur = $derived(Math.max(1, colonnes[0]?.matchs.length ?? 1) * 90);
+  const nomDeColonne = (colonne: TourTableau) => nomColonne?.(colonne) ?? t.nomDuTour(colonne.taille);
   const titre = $derived(
-    colonnes.length > 1
-      ? t.arbreTitre(t.nomDuTour(colonnes[0]!.taille), t.nomDuTour(colonnes.at(-1)!.taille))
-      : t.nomDuTour(colonnes[0]?.taille ?? 2),
+    titreImpose ??
+      (colonnes.length > 1
+        ? t.arbreTitre(t.nomDuTour(colonnes[0]!.taille), t.nomDuTour(colonnes.at(-1)!.taille))
+        : t.nomDuTour(colonnes[0]?.taille ?? 2)),
   );
 
   const paires = (matchs: MatchTableau[]) =>
@@ -44,11 +52,11 @@
     return tireur ? `${tireur.nom.toUpperCase()} ${tireur.prenom}` : '';
   };
   /** « Vainqueur du match 4 », « Vainqueur du quart 1 », « Perdant de la demie 2 ». */
-  const libellePlace = (place: PlaceTableau, troisieme: boolean) => {
+  const libellePlace = (place: PlaceTableau, match: MatchTableau) => {
     if (place.tireurId) return nomDe(place.tireurId);
-    if (!place.provenance) return '';
-    const [taille, numero] = place.provenance.split('-').map(Number) as [number, number];
-    return t.provenance(taille, numero, troisieme);
+    // US-188 : la provenance se lit par le domaine (« 8-3 », « p5-4-1 ») ; un perdant change de places.
+    const origine = origineDe(match, place);
+    return origine ? t.provenance(origine.taille, origine.numero, origine.perdant) : '';
   };
   const etatDe = (match: MatchTableau) => t.etatMatch(match);
   const classeEtat = (match: MatchTableau) =>
@@ -66,7 +74,7 @@
   {@const perd = match.etat === 'regle' && !gagne}
   <span class="ligne" class:bas class:gagne class:perd class:inconnu={!place.tireurId}>
     <span class="rang">{place.rang ? `(${place.rang})` : ''}</span>
-    <span class="nom">{libellePlace(place, match.tour === 0)}</span>
+    <span class="nom">{libellePlace(place, match)}</span>
     <span class="score">
       {#if match.retrait?.tireurId === place.tireurId && place.tireurId}{t.motifCourt(
           match.retrait.motif,
@@ -77,8 +85,8 @@
 
 {#snippet carte(match: MatchTableau)}
   {@const { places, touches } = placesAffichees(match)}
-  {@const nomA = libellePlace(places[0], match.tour === 0)}
-  {@const nomB = libellePlace(places[1], match.tour === 0)}
+  {@const nomA = libellePlace(places[0], match)}
+  {@const nomB = libellePlace(places[1], match)}
   <button
     type="button"
     class="match"
@@ -107,9 +115,9 @@
   </header>
   <div class="defile">
     <div class="colonnes" style:--colonnes={colonnes.length}>
-      {#each colonnes as colonne, c (colonne.taille)}
+      {#each colonnes as colonne, c (`${colonne.premiere ?? 1}-${colonne.taille}`)}
         <div class="colonne">
-          <h4>{t.nomDuTour(colonne.taille)}</h4>
+          <h4>{nomDeColonne(colonne)}</h4>
           <div class="matchs" style:height="{hauteur}px">
             {#each paires(colonne.matchs) as paire, p (p)}
               <div class="paire" class:relie={c < colonnes.length - 1 && paire.length === 2}>
