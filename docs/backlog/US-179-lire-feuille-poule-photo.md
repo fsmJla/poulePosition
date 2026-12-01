@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F8 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-098, US-099, US-177
 - **Branche / PR :** `us/US-179-lire-feuille-poule-photo`
 
@@ -71,3 +71,4 @@ gardées).
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée et implémentée à la demande de l'utilisateur (solution « A » : gratuite, hors ligne). |
+| 2026-12-01 | Recette OK sur dev par l'utilisateur : Terminée. |

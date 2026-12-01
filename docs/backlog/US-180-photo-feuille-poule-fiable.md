@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F8 (exigences §3)
 - **Priorité :** P1
 - **Type :** bug
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-179
 - **Branche / PR :** `us/US-180-photo-feuille-poule-fiable`
 
@@ -63,3 +63,4 @@ reconnexion sur `visibilitychange` (`saisie-smartphone.ts`). Tests : `acces-qr.t
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée et corrigée sur retour d'essai de US-179. |
+| 2026-12-01 | Recette OK sur dev par l'utilisateur : Terminée. |
