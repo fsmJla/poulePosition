@@ -14,8 +14,8 @@
   let { client }: Proprietes = $props();
 
   const t = textes.acces.confirmation;
-  /** Jeton du lien, lu une fois à l'ouverture de la page. */
-  const jeton = untrack(() => jetonDuFragment(location.hash));
+  /** Jeton du lien, lu à l'ouverture de la page, puis relu si seul le fragment change (lien collé dans cet onglet). */
+  let jeton = untrack(() => jetonDuFragment(location.hash));
 
   let demande: { nom: string; email: string } | null = $state(null);
   let erreur: ErreurConfirmationAcces | null = $state(jeton ? null : 'LIEN_INVALIDE');
@@ -35,12 +35,21 @@
       horsLigne = !navigator.onLine;
       if (!horsLigne && !demande && !erreur) void lireApercu();
     };
+    const surFragment = () => {
+      if (confirmee) return;
+      jeton = jetonDuFragment(location.hash);
+      demande = null;
+      erreur = jeton ? null : 'LIEN_INVALIDE';
+      void lireApercu();
+    };
     window.addEventListener('online', surReseau);
     window.addEventListener('offline', surReseau);
+    window.addEventListener('hashchange', surFragment);
     void lireApercu();
     return () => {
       window.removeEventListener('online', surReseau);
       window.removeEventListener('offline', surReseau);
+      window.removeEventListener('hashchange', surFragment);
     };
   });
 

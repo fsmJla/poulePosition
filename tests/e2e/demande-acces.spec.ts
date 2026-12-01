@@ -2,6 +2,7 @@
 // Les réponses du serveur sont simulées (page.route) : le lien de confirmation part par e-mail, que le test ne peut pas
 // lire. La chaîne réelle (invitation, e-mails, usage unique, limites) est couverte par serveur/src/acces.test.ts.
 import { expect, test, type Page } from '@playwright/test';
+import { ouvrirPageComptes, seConnecter } from './compte';
 import { JETON_INVITATION, simuler } from './simulation';
 
 const JETON_CONFIRMATION = 'Cc3d'.repeat(10) + 'CcA';
@@ -43,8 +44,7 @@ test('US-197 CA-2 : un lien d’invitation invalide est signalé', async ({ page
   await expect(page.getByLabel('E-mail')).toHaveCount(0);
 
   await simuler(page, '/acces/demande', 400, { ok: false, erreur: 'INVITATION_INVALIDE' });
-  // Seul le fragment change : sans passer par une autre page, l'application ne se recharge pas.
-  await page.goto('about:blank');
+  // Seul le fragment change : la page ne se recharge pas, elle relit le jeton.
   await page.goto(`/acces#${JETON_INVITATION}`);
   await remplir(page);
   await page.getByRole('button', { name: 'Recevoir le lien de confirmation' }).click();
@@ -88,4 +88,26 @@ test('US-197 hors ligne : la demande est grisée avec « Nécessite une connexio
   await expect(page.getByRole('alert')).toHaveText('Nécessite une connexion internet');
   await expect(page.getByRole('button', { name: 'Recevoir le lien de confirmation' })).toBeDisabled();
   await context.setOffline(false);
+});
+
+test('US-197 CA-1 / CA-3 : le vrai lien d’invitation, copié depuis « Comptes », permet de demander un accès', async ({
+  page,
+  browser,
+}) => {
+  // Le compte E2E de la preview est un organisateur : la page « Comptes » y est refusée.
+  test.skip(Boolean(process.env.BASE_URL), 'Nécessite le compte administrateur du serveur local');
+  await seConnecter(page);
+  await ouvrirPageComptes(page);
+  const champ = page.getByRole('textbox', { name: 'Lien d’invitation' });
+  await expect(champ).toHaveValue(/\/acces#[A-Za-z0-9_-]{43}$/);
+  const lien = await champ.inputValue();
+
+  // Un visiteur sans compte, dans un autre navigateur.
+  const visiteur = await (await browser.newContext()).newPage();
+  await visiteur.goto(lien);
+  await visiteur.getByLabel('Nom').fill('Camille Réelle');
+  await visiteur.getByLabel('E-mail').fill(`camille-${Date.now()}@club.fr`);
+  await visiteur.getByRole('button', { name: 'Recevoir le lien de confirmation' }).click();
+  await expect(visiteur.getByRole('heading', { level: 1 })).toHaveText('Vérifiez votre boîte mail');
+  await visiteur.context().close();
 });

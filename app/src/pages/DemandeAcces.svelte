@@ -19,8 +19,11 @@
   let { client, naviguer }: Proprietes = $props();
 
   const t = textes.acces.demande;
-  /** Jeton du lien d'invitation, lu une fois à l'ouverture de la page. */
-  const invitation = untrack(() => jetonDuFragment(location.hash));
+  /**
+   * Jeton du lien d'invitation, lu à l'ouverture de la page, puis relu si seul le fragment change (lien collé dans un
+   * onglet déjà ouvert sur cette page : le navigateur ne la recharge pas).
+   */
+  let invitation = untrack(() => jetonDuFragment(location.hash));
 
   let nom = $state('');
   let email = $state('');
@@ -33,11 +36,18 @@
 
   onMount(() => {
     const surReseau = () => (horsLigne = !navigator.onLine);
+    const surFragment = () => {
+      invitation = jetonDuFragment(location.hash);
+      erreur = invitation ? null : 'INVITATION_INVALIDE';
+      envoye = false;
+    };
     window.addEventListener('online', surReseau);
     window.addEventListener('offline', surReseau);
+    window.addEventListener('hashchange', surFragment);
     return () => {
       window.removeEventListener('online', surReseau);
       window.removeEventListener('offline', surReseau);
+      window.removeEventListener('hashchange', surFragment);
     };
   });
 
