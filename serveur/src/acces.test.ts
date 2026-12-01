@@ -11,7 +11,7 @@ import {
   preparerDemandeInstallation,
   type Session,
 } from '@poule-position/protocole';
-import { demarrerFauxSmtp, type FauxSmtp } from './faux-smtp';
+import { demarrerFauxSmtp, texteDuMessage, type CourrielRecu, type FauxSmtp } from './faux-smtp';
 
 type Worker = Awaited<ReturnType<typeof unstable_startWorker>>;
 
@@ -137,5 +137,138 @@ describe('lien d’invitation (US-196)', () => {
     });
     expect(reponse.status).toBe(204);
     expect(reponse.headers.get('Access-Control-Allow-Methods')).toContain('DELETE');
+  });
+});
+
+/** Lien d'invitation actif du club (US-196). */
+async function invitationActive(): Promise<string> {
+  return (await invitation('GET')).corps.jeton as string;
+}
+
+function demanderAcces(corps: { invitation: string; nom: string; email: string }, ip?: string) {
+  return appeler('/acces/demande', corps, ip ? { ip } : {});
+}
+
+/** Jeton du lien de confirmation d'un e-mail reçu. */
+function jetonConfirmation(courriel: CourrielRecu): string {
+  const trouve = /\/acces\/confirmation#([A-Za-z0-9_-]{43})/.exec(texteDuMessage(courriel.donnees));
+  if (!trouve?.[1]) throw new Error('Aucun lien de confirmation dans l’e-mail');
+  return trouve[1];
+}
+
+/** Demande un accès et renvoie le jeton de l'e-mail de confirmation reçu. */
+async function confirmationPour(email: string, nom = 'Camille Martin'): Promise<string> {
+  const avant = smtp.recus.length;
+  const reponse = await demanderAcces({ invitation: await invitationActive(), nom, email });
+  expect(reponse.status).toBe(200);
+  return jetonConfirmation((await smtp.attendre(avant + 1)).at(-1) as CourrielRecu);
+}
+
+const confirmer = (jeton: string, route = '/acces/confirmation') => appeler(route, { jeton });
+
+/** Attend un peu, puis vérifie qu'aucun e-mail de plus n'est arrivé. */
+async function aucunEmailDePlus(avant: number) {
+  await new Promise((resolu) => setTimeout(resolu, 1_500));
+  expect(smtp.recus.length).toBe(avant);
+}
+
+describe('demande d’accès et confirmation (US-197)', () => {
+  it('US-197 CA-2 : un lien d’invitation régénéré, désactivé ou inconnu est refusé', async () => {
+    const ancien = await invitationActive();
+    await invitation('POST');
+    const corps = { invitation: ancien, nom: 'Camille', email: 'refus@club.fr' };
+    const regenere = await demanderAcces(corps);
+    expect(regenere.status).toBe(400);
+    expect(await regenere.json()).toEqual({ ok: false, erreur: 'INVITATION_INVALIDE' });
+    await invitation('DELETE');
+    expect((await demanderAcces({ ...corps, invitation: ancien })).status).toBe(400);
+    await invitation('POST');
+    expect((await demanderAcces({ ...corps, invitation: 'x' })).status).toBe(400);
+  });
+
+  it('US-197 CA-3 : la demande répond aussitôt, et l’e-mail de confirmation part avec le lien', async () => {
+    const avant = smtp.recus.length;
+    const reponse = await demanderAcces({
+      invitation: await invitationActive(),
+      nom: ' Camille Martin ',
+      email: ' Camille@Gmail.com ',
+    });
+    expect(reponse.status).toBe(200);
+    expect(await reponse.json()).toEqual({ ok: true });
+    const [courriel] = (await smtp.attendre(avant + 1)).slice(-1);
+    expect(courriel!.a).toEqual(['<camille@gmail.com>']);
+    const texte = texteDuMessage(courriel!.donnees);
+    expect(texte).toContain('Bonjour Camille Martin,');
+    expect(texte).toContain(`${ORIGINE}/acces/confirmation#`);
+    expect(texte).toContain('Confirmer mon adresse e-mail');
+    expect(texte).toContain('1 heure');
+  });
+
+  it('US-197 CA-5 : l’aperçu ne consomme pas le lien ; la confirmation met la demande en attente', async () => {
+    const jeton = await confirmationPour('apercu@club.fr', 'Hugo Bernard');
+    const apercu = await confirmer(jeton, '/acces/confirmation/apercu');
+    expect(apercu.status).toBe(200);
+    expect(await apercu.json()).toEqual({ ok: true, nom: 'Hugo Bernard', email: 'apercu@club.fr' });
+    expect((await confirmer(jeton, '/acces/confirmation/apercu')).status).toBe(200);
+    const confirmation = await confirmer(jeton);
+    expect(confirmation.status).toBe(200);
+    expect(await confirmation.json()).toEqual({ ok: true });
+    // Une demande en attente n'est pas un compte : pas de connexion possible.
+    const sel = (await (await appeler('/session/sel', { email: 'apercu@club.fr' })).json()) as { sel: string };
+    const connexion = await appeler('/session', {
+      email: 'apercu@club.fr',
+      cle: await deriverCle('x'.repeat(12), sel.sel),
+    });
+    expect(connexion.status).toBe(401);
+  });
+
+  it('US-197 CA-6 : le lien ne sert qu’une fois, et une nouvelle demande annule le précédent', async () => {
+    const premier = await confirmationPour('unique@club.fr');
+    const second = await confirmationPour('unique@club.fr');
+    const annule = await confirmer(premier);
+    expect(annule.status).toBe(400);
+    expect(await annule.json()).toEqual({ ok: false, erreur: 'LIEN_INVALIDE' });
+    expect((await confirmer(premier, '/acces/confirmation/apercu')).status).toBe(400);
+    expect((await confirmer(second)).status).toBe(200);
+    expect((await confirmer(second)).status).toBe(400);
+  });
+
+  it('US-197 CA-4 : un compte existant reçoit « Vous avez déjà un compte » ; une demande en attente, rien', async () => {
+    const avant = smtp.recus.length;
+    const reponse = await demanderAcces({ invitation: await invitationActive(), nom: 'Orga', email: 'Orga@club.fr' });
+    expect(reponse.status).toBe(200);
+    expect(await reponse.json()).toEqual({ ok: true });
+    const [courriel] = (await smtp.attendre(avant + 1)).slice(-1);
+    expect(courriel!.a).toEqual(['<orga@club.fr>']);
+    const texte = texteDuMessage(courriel!.donnees);
+    expect(texte).toContain('vous avez déjà un compte');
+    expect(texte).toContain(`${ORIGINE}/mot-de-passe-oublie`);
+    expect(texte).not.toContain('/acces/confirmation#');
+
+    // apercu@club.fr a confirmé sa demande (CA-5) : elle attend un administrateur.
+    const enAttente = await demanderAcces({
+      invitation: await invitationActive(),
+      nom: 'Hugo',
+      email: 'apercu@club.fr',
+    });
+    expect(enAttente.status).toBe(200);
+    expect(await enAttente.json()).toEqual({ ok: true });
+    await aucunEmailDePlus(avant + 1);
+  });
+
+  it('US-197 CA-7 : au-delà de 3 demandes dans l’heure, plus aucun e-mail ne part', async () => {
+    const avant = smtp.recus.length;
+    for (let i = 0; i < 3; i++) await confirmationPour('limite@club.fr');
+    const quatrieme = await demanderAcces({ invitation: await invitationActive(), nom: 'X', email: 'limite@club.fr' });
+    expect(quatrieme.status).toBe(200);
+    await aucunEmailDePlus(avant + 3);
+  });
+
+  it('US-197 CA-2 / CA-7 : les demandes comptent pour la limite par adresse IP', async () => {
+    const ip = crypto.randomUUID();
+    const corps = { invitation: await invitationActive(), nom: 'Robot', email: 'robot@club.fr' };
+    let statut = 0;
+    for (let i = 0; i < 30 && statut !== 429; i++) statut = (await demanderAcces(corps, ip)).status;
+    expect(statut).toBe(429);
   });
 });

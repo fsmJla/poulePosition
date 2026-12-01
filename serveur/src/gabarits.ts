@@ -81,3 +81,70 @@ export function courrielReinitialisation({
     ].join('\n'),
   };
 }
+
+/** Bouton d'action, puis le lien en clair pour les messageries qui n'affichent pas le bouton. */
+function boutonEtLien(libelle: string, lien: string, validite: string): string {
+  const c = COULEURS;
+  const lienHtml = echapperHtml(lien);
+  return `<p style="margin:0 0 24px;"><a href="${lienHtml}" style="display:inline-block;background-color:${c.accent};color:${c.surAccent};text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px;">${echapperHtml(libelle)}</a></p>
+<p style="margin:0 0 8px;">${validite ? `${validite} ` : ''}Si le bouton ne s’affiche pas, copiez ce lien dans votre navigateur&nbsp;:</p>
+<p style="margin:0;word-break:break-all;"><a href="${lienHtml}" style="color:${c.accent};">${lienHtml}</a></p>`;
+}
+
+/** US-197 CA-3 : lien de confirmation d'une demande d'accès, valable 1 heure. */
+export function courrielConfirmationAcces({
+  destinataire,
+  nom,
+  lien,
+}: {
+  destinataire: string;
+  nom: string;
+  lien: string;
+}): Courriel {
+  const ignorer = 'Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail : aucun accès ne sera demandé.';
+  const validite = 'Ce lien est valable <strong>1 heure</strong> et ne sert qu’une fois.';
+  const contenu = `<p style="margin:0 0 16px;">Bonjour ${echapperHtml(nom)},</p>
+<p style="margin:0 0 24px;">Vous avez demandé un accès à Poule Position. Confirmez votre adresse e-mail avec ce bouton ; un administrateur du club examinera ensuite votre demande.</p>
+${boutonEtLien('Confirmer mon adresse e-mail', lien, validite)}`;
+  return {
+    destinataire,
+    sujet: 'Poule Position : confirmez votre demande d’accès',
+    html: miseEnPage(contenu, ignorer),
+    texte: [
+      `Bonjour ${nom},`,
+      '',
+      'Vous avez demandé un accès à Poule Position. Confirmez votre adresse e-mail en ouvrant ce lien ; un administrateur du club examinera ensuite votre demande :',
+      lien,
+      '',
+      'Ce lien est valable 1 heure et ne sert qu’une fois.',
+      '',
+      ignorer,
+      '',
+      'Poule Position',
+    ].join('\n'),
+  };
+}
+
+/** US-197 CA-4 : une demande d'accès pour l'e-mail d'un compte existant ; le lien mène à « Mot de passe oublié ». */
+export function courrielDejaUnCompte({ destinataire, lien }: { destinataire: string; lien: string }): Courriel {
+  const ignorer = 'Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail.';
+  const contenu = `<p style="margin:0 0 16px;">Bonjour,</p>
+<p style="margin:0 0 24px;">Une demande d’accès à Poule Position vient d’être faite avec cette adresse, mais <strong>vous avez déjà un compte</strong>. Si vous avez oublié votre mot de passe, choisissez-en un nouveau&nbsp;:</p>
+${boutonEtLien('Mot de passe oublié', lien, '')}`;
+  return {
+    destinataire,
+    sujet: 'Poule Position : vous avez déjà un compte',
+    html: miseEnPage(contenu, ignorer),
+    texte: [
+      'Bonjour,',
+      '',
+      'Une demande d’accès à Poule Position vient d’être faite avec cette adresse, mais vous avez déjà un compte.',
+      'Si vous avez oublié votre mot de passe, choisissez-en un nouveau en ouvrant ce lien :',
+      lien,
+      '',
+      ignorer,
+      '',
+      'Poule Position',
+    ].join('\n'),
+  };
+}

@@ -235,6 +235,19 @@ export class Club extends DurableObject<Env> {
     // US-196 : lien d'invitation du club, une ligne au plus ; jeton NULL quand il est désactivé. Le jeton est gardé en
     // clair, comme celui d'un écran (US-133), pour être réaffiché à l'administrateur.
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS invitation (id INTEGER PRIMARY KEY CHECK (id = 1), jeton TEXT)');
+    // US-197 : une demande d'accès par e-mail. Avant confirmation : empreinte du jeton du lien (NULL une fois utilisé),
+    // expiration et dates des demandes de l'heure (limite de 3), purgée à l'expiration (ADR-0014). Une fois confirmée
+    // (`confirmee_le`), elle attend la décision d'un administrateur (US-199).
+    ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS demandes_acces (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        nom TEXT NOT NULL,
+        empreinte TEXT,
+        expire_le INTEGER NOT NULL,
+        confirmee_le INTEGER,
+        demandes TEXT NOT NULL
+      )`);
   }
 
   /** US-030 : description des fichiers joints du club. */
@@ -285,6 +298,77 @@ export class Club extends DurableObject<Env> {
       jeton,
     );
     return jeton;
+  }
+
+  /**
+   * US-197 CA-3 / CA-4 / CA-7 : enregistre une demande d'accès pour cet e-mail, avec l'empreinte du jeton du lien de
+   * confirmation (le lien précédent est annulé). Renvoie l'e-mail à envoyer : 'confirmation', 'deja-compte' (un compte
+   * actif existe), ou null s'il ne faut rien envoyer (demande déjà confirmée, compte désactivé, plus de 3 demandes dans
+   * l'heure).
+   */
+  async preparerDemandeAcces(
+    email: string,
+    nom: string,
+    empreinte: string,
+  ): Promise<'confirmation' | 'deja-compte' | null> {
+    const maintenant = Date.now();
+    const [ligne] = this.ctx.storage.sql
+      .exec<{ demandes: string; confirmeeLe: number | null }>(
+        'SELECT demandes, confirmee_le AS confirmeeLe FROM demandes_acces WHERE email = ?',
+        email,
+      )
+      .toArray();
+    if (ligne && ligne.confirmeeLe !== null) return null;
+    const demandes = ligne ? (JSON.parse(ligne.demandes) as number[]) : [];
+    if (!demandeAutorisee(demandes, maintenant)) return null;
+    const compte = this.lireCompte('email', email);
+    const expireLe = expirationLien(maintenant);
+    this.ctx.storage.sql.exec(
+      `INSERT INTO demandes_acces (id, email, nom, empreinte, expire_le, demandes) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(email) DO UPDATE SET nom = excluded.nom, empreinte = excluded.empreinte,
+       expire_le = excluded.expire_le, demandes = excluded.demandes`,
+      crypto.randomUUID(),
+      email,
+      nom,
+      // Un compte existe : la ligne ne sert qu'à compter les demandes, aucun lien de confirmation ne vaut.
+      compte ? null : empreinte,
+      expireLe,
+      JSON.stringify(noterDemande(demandes, maintenant)),
+    );
+    await this.programmerPurge(expireLe);
+    if (compte) return compte.actif ? 'deja-compte' : null;
+    return 'confirmation';
+  }
+
+  /** Demande à confirmer pour cette empreinte : lien inconnu, utilisé, remplacé ou expiré donnent null. */
+  private demandeAConfirmer(empreinte: string): { id: string; nom: string; email: string } | null {
+    const [ligne] = this.ctx.storage.sql
+      .exec<{ id: string; nom: string; email: string; expireLe: number }>(
+        `SELECT id, nom, email, expire_le AS expireLe FROM demandes_acces
+         WHERE empreinte = ? AND confirmee_le IS NULL`,
+        empreinte,
+      )
+      .toArray();
+    if (!ligne || lienExpire(ligne.expireLe, Date.now())) return null;
+    return { id: ligne.id, nom: ligne.nom, email: ligne.email };
+  }
+
+  /** US-197 CA-5 : nom et e-mail de la demande d'un lien de confirmation valable, sans le consommer. */
+  async apercuDemandeAcces(empreinte: string): Promise<{ nom: string; email: string } | null> {
+    const demande = this.demandeAConfirmer(empreinte);
+    return demande ? { nom: demande.nom, email: demande.email } : null;
+  }
+
+  /** US-197 CA-5 / CA-6 : confirme la demande d'un lien valable, qui ne sert plus ; null sinon. */
+  async confirmerDemandeAcces(empreinte: string): Promise<{ nom: string; email: string } | null> {
+    const demande = this.demandeAConfirmer(empreinte);
+    if (!demande) return null;
+    this.ctx.storage.sql.exec(
+      'UPDATE demandes_acces SET empreinte = NULL, confirmee_le = ? WHERE id = ?',
+      Date.now(),
+      demande.id,
+    );
+    return { nom: demande.nom, email: demande.email };
   }
 
   /** US-197 CA-2 : vrai si ce jeton est celui du lien d'invitation actif. */
@@ -390,10 +474,12 @@ export class Club extends DurableObject<Env> {
     const maintenant = Date.now();
     this.ctx.storage.sql.exec('DELETE FROM essais_comptes WHERE expire_le <= ?', maintenant);
     this.ctx.storage.sql.exec('DELETE FROM demandes_reinitialisation WHERE expire_le <= ?', maintenant);
+    this.ctx.storage.sql.exec('DELETE FROM demandes_acces WHERE confirmee_le IS NULL AND expire_le <= ?', maintenant);
     const [suivant] = this.ctx.storage.sql
       .exec<{ prochain: number | null }>(
         `SELECT MIN(expire_le) AS prochain FROM (
-           SELECT expire_le FROM essais_comptes UNION ALL SELECT expire_le FROM demandes_reinitialisation)`,
+           SELECT expire_le FROM essais_comptes UNION ALL SELECT expire_le FROM demandes_reinitialisation
+           UNION ALL SELECT expire_le FROM demandes_acces WHERE confirmee_le IS NULL)`,
       )
       .toArray();
     if (suivant?.prochain) await this.ctx.storage.setAlarm(suivant.prochain);

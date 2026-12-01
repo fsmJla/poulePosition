@@ -651,5 +651,7 @@
   "tests/e2e/impression-places.spec.ts": ["impression-places"],
   "tests/e2e/saisie-consolante.spec.ts": ["saisie-consolante"],
   "app/src/composants/LienInvitation.svelte": ["invitation"],
-  "paquets/protocole/src/acces.ts": ["invitation"]
+  "paquets/protocole/src/acces.ts": ["invitation", "demande-acces"],
+  "app/src/pages/DemandeAcces.svelte": ["demande-acces"],
+  "app/src/pages/ConfirmationAcces.svelte": ["demande-acces"]
 }

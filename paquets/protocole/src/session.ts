@@ -51,6 +51,8 @@ export const CODES_ERREUR_SESSION = [
   'PROPRIETAIRE_INCONNU',
   // Page publique (US-031, §16).
   'EPREUVE_NON_PUBLIEE',
+  // Demandes d'accès (US-197 à US-199, §9 bis).
+  'INVITATION_INVALIDE',
 ] as const;
 
 export type CodeErreurSession = (typeof CODES_ERREUR_SESSION)[number];

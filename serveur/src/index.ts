@@ -16,6 +16,8 @@ import {
   MOTIF_JETON_ECRAN,
   type ReponseEcran,
   type ReponseTicketEcran,
+  analyserDemandeAcces,
+  analyserDemandeConfirmation,
   analyserDemandeMotDePasseOublie,
   analyserDemandeNouveauMotDePasse,
   nouveauJeton,
@@ -92,6 +94,7 @@ import {
   configurationSmtp,
   courrielEssai,
   empreinteJeton,
+  lienApplication,
   lienReinitialisation,
 } from './logique';
 
@@ -99,7 +102,7 @@ export { Club } from './club';
 export { Epreuve } from './epreuve';
 export { Limiteur } from './limiteur';
 import { creerExpediteur } from './courriel';
-import { courrielReinitialisation } from './gabarits';
+import { courrielConfirmationAcces, courrielDejaUnCompte, courrielReinitialisation } from './gabarits';
 import { transportSmtp } from './smtp';
 
 export interface Env {
@@ -321,6 +324,9 @@ type RouteSession = Extract<
       | 'compte'
       | 'reinitialisation'
       | 'invitation'
+      | 'demande-acces'
+      | 'confirmation-acces'
+      | 'apercu-acces'
       | 'epreuves'
       | 'epreuve'
       | 'evenements'
@@ -355,6 +361,9 @@ const METHODES_SESSION = {
   compte: ['PATCH', 'DELETE'],
   reinitialisation: ['POST'],
   invitation: ['GET', 'POST', 'DELETE'],
+  'demande-acces': ['POST'],
+  'confirmation-acces': ['POST'],
+  'apercu-acces': ['POST'],
   epreuves: ['GET'],
   epreuve: ['DELETE'],
   evenements: ['GET', 'POST'],
@@ -433,6 +442,10 @@ async function traiterSession(
 
   if (route.route === 'mot-de-passe-oublie') return demanderLien(requete, env, club, contexte);
   if (route.route === 'nouveau-mot-de-passe') return choisirParLien(requete, env, club, poivre, secret);
+  if (route.route === 'demande-acces') return demanderAcces(requete, env, club, contexte);
+  if (route.route === 'confirmation-acces' || route.route === 'apercu-acces') {
+    return confirmerAcces(route.route, requete, env, club);
+  }
 
   if (route.route === 'sel') {
     const demande = analyserDemandeSel(await lireJson(requete));
@@ -621,6 +634,76 @@ async function choisirParLien(
   }
   await club.noterConnexion(compte.id, Date.now());
   return ouvrirSession(compte, env.CLUB_ID, secret);
+}
+
+/**
+ * POST /acces/demande (US-197) : un lien d'invitation invalide est refusé (INVITATION_INVALIDE) et compte pour la
+ * limite par adresse IP (CA-2). Sinon, la réponse est toujours `{ ok: true }`, que l'e-mail ait un compte, une demande
+ * en attente ou rien (CA-4) ; l'e-mail part après la réponse (waitUntil) et un échec d'envoi n'est que journalisé.
+ * Chaque demande compte pour la limite par adresse IP (CA-7).
+ */
+async function demanderAcces(
+  requete: Request,
+  env: Env,
+  club: DurableObjectStub<Club>,
+  contexte: ExecutionContext,
+): Promise<Response> {
+  const analyse = analyserDemandeAcces(await lireJson(requete));
+  if (!analyse.ok) return refuserSession(400, 'DEMANDE_INVALIDE');
+  const adresse = limiteurConnexion(requete, env);
+  if (await adresse.estBloque()) return refuserSession(429, 'TROP_D_ESSAIS');
+  await adresse.enregistrerEchec(REGLE_ADRESSE);
+  const { invitation, nom, email } = analyse.demande;
+  if (!(await club.invitationValide(invitation))) return refuserSession(400, 'INVITATION_INVALIDE');
+  const jeton = nouveauJeton();
+  const envoi = await club.preparerDemandeAcces(email, nom, await empreinteJeton(jeton));
+  if (envoi) {
+    const origine = requete.headers.get('Origin');
+    const courriel =
+      envoi === 'confirmation'
+        ? courrielConfirmationAcces({
+            destinataire: email,
+            nom,
+            lien: lienApplication(origine, env.ORIGINES, env.URL_APPLICATION, `/acces/confirmation#${jeton}`),
+          })
+        : courrielDejaUnCompte({
+            destinataire: email,
+            lien: lienApplication(origine, env.ORIGINES, env.URL_APPLICATION, '/mot-de-passe-oublie'),
+          });
+    contexte.waitUntil(
+      creerExpediteur(configurationSmtp(env), transportSmtp)
+        .envoyer(courriel)
+        .then((resultat) => {
+          if (!resultat.ok) console.error('E-mail de demande d’accès non envoyé :', resultat.erreur);
+        }),
+    );
+  }
+  return Response.json({ ok: true });
+}
+
+/**
+ * POST /acces/confirmation/apercu et POST /acces/confirmation (US-197 CA-5 / CA-6) : l'aperçu donne le nom et
+ * l'e-mail de la demande sans consommer le lien ; la confirmation la met en attente d'un administrateur. Un lien
+ * inconnu, expiré ou déjà utilisé reçoit LIEN_INVALIDE et compte pour la limite par adresse IP.
+ */
+async function confirmerAcces(
+  route: 'confirmation-acces' | 'apercu-acces',
+  requete: Request,
+  env: Env,
+  club: DurableObjectStub<Club>,
+): Promise<Response> {
+  const analyse = analyserDemandeConfirmation(await lireJson(requete));
+  if (!analyse.ok) return refuserSession(400, 'DEMANDE_INVALIDE');
+  const adresse = limiteurConnexion(requete, env);
+  if (await adresse.estBloque()) return refuserSession(429, 'TROP_D_ESSAIS');
+  const empreinte = await empreinteJeton(analyse.jeton);
+  const demande =
+    route === 'apercu-acces' ? await club.apercuDemandeAcces(empreinte) : await club.confirmerDemandeAcces(empreinte);
+  if (!demande) {
+    await adresse.enregistrerEchec(REGLE_ADRESSE);
+    return refuserSession(400, 'LIEN_INVALIDE');
+  }
+  return Response.json(route === 'apercu-acces' ? { ok: true, ...demande } : { ok: true });
 }
 
 /** Adresse IP de la requête, telle que Cloudflare la transmet. */

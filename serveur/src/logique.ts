@@ -42,6 +42,9 @@ export type Route =
   | { route: 'compte'; id: string }
   | { route: 'reinitialisation'; id: string }
   | { route: 'invitation' }
+  | { route: 'demande-acces' }
+  | { route: 'confirmation-acces' }
+  | { route: 'apercu-acces' }
   | { route: 'manifestations' }
   | { route: 'manifestation'; id: string }
   | { route: 'archivage-manifestation'; id: string }
@@ -84,6 +87,9 @@ export function analyserChemin(chemin: string): Route | null {
   if (chemin === '/comptes') return { route: 'comptes' };
   // US-196 à US-199 : demandes d'accès par lien d'invitation.
   if (chemin === '/acces/invitation') return { route: 'invitation' };
+  if (chemin === '/acces/demande') return { route: 'demande-acces' };
+  if (chemin === '/acces/confirmation') return { route: 'confirmation-acces' };
+  if (chemin === '/acces/confirmation/apercu') return { route: 'apercu-acces' };
   const reinitialisation = /^\/comptes\/([A-Za-z0-9-]{1,64})\/mot-de-passe$/.exec(chemin);
   if (reinitialisation?.[1]) return { route: 'reinitialisation', id: reinitialisation[1] };
   const compte = /^\/comptes\/([A-Za-z0-9-]{1,64})$/.exec(chemin);
@@ -517,8 +523,16 @@ export function lienReinitialisation(
   urlApplication: string,
   jeton: string,
 ): string {
+  return lienApplication(origine, motifs, urlApplication, `/reinitialisation#${jeton}`);
+}
+
+/**
+ * Lien vers une page de l'application (US-019, US-197 à US-199), même règle que `lienReinitialisation` : l'application
+ * d'où vient la demande si son origine est autorisée, sinon celle de production.
+ */
+export function lienApplication(origine: string | null, motifs: string, urlApplication: string, suite: string): string {
   const base = origine && origineAutorisee(origine, motifs) ? origine : urlApplication.replace(/\/+$/, '');
-  return `${base}/reinitialisation#${jeton}`;
+  return `${base}${suite}`;
 }
 
 /**

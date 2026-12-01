@@ -226,7 +226,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-194](US-194-bandeau-ecartees-reste-ferme.md) | Garder fermé le bandeau des saisies smartphone écartées (correction, P2) | E5 | Terminée | US-102 |
 | [US-195](US-195-style-ecran-orpi.md) | Donner à l'écran géant le style « Orpi » pour une compétition Orpi (P2) | E9 | Terminée | US-140, US-176 |
 | [US-196](US-196-lien-invitation.md) | Partager un lien d'invitation pour demander un accès (P2) | E1 | En revue | US-007 |
-| [US-197](US-197-demander-un-acces.md) | Demander un accès par le lien d'invitation et confirmer son e-mail (P2) | E1 | Prête | US-196, US-018, US-004 |
+| [US-197](US-197-demander-un-acces.md) | Demander un accès par le lien d'invitation et confirmer son e-mail (P2) | E1 | En revue | US-196, US-018, US-004 |
 | [US-198](US-198-prevenir-administrateurs.md) | Prévenir les administrateurs d'une demande d'accès (P2) | E1 | Prête | US-197 |
 | [US-199](US-199-accepter-refuser-demande.md) | Accepter ou refuser une demande d'accès (P2) | E1 | Prête | US-197, US-019 |
 

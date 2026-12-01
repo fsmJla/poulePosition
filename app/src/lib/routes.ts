@@ -7,6 +7,8 @@ export type Page =
   | 'connexion'
   | 'motDePasseOublie'
   | 'reinitialisation'
+  | 'demandeAcces'
+  | 'confirmationAcces'
   | 'organisateur'
   | 'motDePasse'
   | 'comptes'
@@ -41,6 +43,9 @@ export const CHEMINS = Object.freeze({
   /** US-019 : demande d'un lien, puis page du lien reçu par e-mail (publiques). */
   motDePasseOublie: '/mot-de-passe-oublie',
   reinitialisation: '/reinitialisation',
+  /** US-197 : demande d'accès par le lien d'invitation, puis confirmation par le lien reçu par e-mail (publiques). */
+  demandeAcces: '/acces',
+  confirmationAcces: '/acces/confirmation',
   organisateur: '/organisateur',
   motDePasse: '/mot-de-passe',
   comptes: '/comptes',

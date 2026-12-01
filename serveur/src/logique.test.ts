@@ -3,6 +3,7 @@ import { essaisVides, noterEchec, saisieBloquee, DUREE_SESSION } from '@poule-po
 import { decoderBase64Url, encoderBase64Url, TAILLE_SEL } from '@poule-position/protocole';
 import {
   analyserChemin,
+  lienApplication,
   autorisationAdministrateur,
   deciderConnexion,
   enTetesCors,
@@ -503,6 +504,21 @@ describe('demandes d’accès (US-196 à US-199)', () => {
   it('US-196 : reconnaît /acces/invitation', () => {
     expect(analyserChemin('/acces/invitation')).toEqual({ route: 'invitation' });
     expect(analyserChemin('/acces/invitation/x')).toBeNull();
+  });
+
+  it('US-197 : reconnaît la demande, la confirmation et son aperçu', () => {
+    expect(analyserChemin('/acces/demande')).toEqual({ route: 'demande-acces' });
+    expect(analyserChemin('/acces/confirmation')).toEqual({ route: 'confirmation-acces' });
+    expect(analyserChemin('/acces/confirmation/apercu')).toEqual({ route: 'apercu-acces' });
+  });
+
+  it('US-197 : le lien ouvre l’application d’origine si elle est autorisée, sinon la production', () => {
+    const motifs = 'http://localhost:5280';
+    expect(lienApplication('http://localhost:5280', motifs, 'https://prod.fr/', '/acces/confirmation#j')).toBe(
+      'http://localhost:5280/acces/confirmation#j',
+    );
+    expect(lienApplication('https://pirate.fr', motifs, 'https://prod.fr/', '/x')).toBe('https://prod.fr/x');
+    expect(lienApplication(null, motifs, 'https://prod.fr', '/x')).toBe('https://prod.fr/x');
   });
 });
 

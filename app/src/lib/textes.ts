@@ -27,8 +27,10 @@ import type { ErreurManifestations } from './manifestations';
 import type { ErreurLot } from './suppression';
 import type {
   ErreurChangementMotDePasse,
+  ErreurConfirmationAcces,
   ErreurComptes,
   ErreurConnexion,
+  ErreurDemandeAcces,
   ErreurDemandeLien,
   ErreurNouveauMotDePasseParLien,
   ErreurProfil,
@@ -1163,6 +1165,48 @@ export const textes = {
       SERVEUR_NON_CONFIGURE: 'Serveur non configuré : enregistrement impossible',
       ERREUR_INATTENDUE: 'Erreur inattendue du serveur : réessayez',
     } satisfies Record<ErreurProfil, string>,
+  },
+  /** US-197 : pages publiques de la demande d'accès (planche 64, panneaux B, C et D). */
+  acces: {
+    demande: {
+      titre: 'Demander un accès',
+      explication:
+        'Indiquez votre nom et votre e-mail. Vous recevrez un lien pour confirmer votre adresse, puis un administrateur du club validera votre accès.',
+      nom: 'Nom',
+      email: 'E-mail',
+      valider: 'Recevoir le lien de confirmation',
+      enCours: 'Envoi…',
+      titreEnvoye: 'Vérifiez votre boîte mail',
+      envoye:
+        'Si cette adresse peut demander un accès, un lien de confirmation vient d’y être envoyé. Il est valable 1 heure. Pensez à regarder dans les indésirables.',
+      dejaUnCompte: 'Déjà un compte ?',
+      seConnecter: 'Se connecter',
+      horsLigne: 'Nécessite une connexion internet',
+      erreurs: {
+        INVITATION_INVALIDE:
+          'Ce lien d’invitation n’est plus valable : demandez-en un nouveau à un administrateur du club.',
+        TROP_D_ESSAIS: 'Trop d’essais depuis cet appareil : réessayez plus tard.',
+        HORS_LIGNE: 'Nécessite une connexion internet',
+        SERVEUR_NON_CONFIGURE: 'Serveur non configuré',
+        ERREUR_INATTENDUE: 'Erreur inattendue du serveur : réessayez',
+      } satisfies Record<ErreurDemandeAcces, string>,
+    },
+    confirmation: {
+      titre: 'Confirmer ma demande',
+      valider: 'Confirmer mon adresse e-mail',
+      enCours: 'Confirmation…',
+      titreConfirmee: 'Demande transmise',
+      confirmee:
+        'Votre adresse est confirmée. Un administrateur du club va examiner votre demande : vous recevrez un e-mail pour choisir votre mot de passe dès qu’elle sera acceptée.',
+      horsLigne: 'Nécessite une connexion internet',
+      erreurs: {
+        LIEN_INVALIDE: 'Ce lien n’est plus valable : refaites une demande avec le lien d’invitation.',
+        TROP_D_ESSAIS: 'Trop d’essais depuis cet appareil : réessayez plus tard.',
+        HORS_LIGNE: 'Nécessite une connexion internet',
+        SERVEUR_NON_CONFIGURE: 'Serveur non configuré',
+        ERREUR_INATTENDUE: 'Erreur inattendue du serveur : réessayez',
+      } satisfies Record<ErreurConfirmationAcces, string>,
+    },
   },
   comptes: {
     titre: 'Comptes',

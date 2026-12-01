@@ -13,6 +13,8 @@ import {
   type Role,
 } from '@poule-position/domaine';
 import {
+  analyserReponseApercuDemande,
+  analyserReponseSimple,
   analyserReponseCompte,
   analyserReponseInvitation,
   analyserReponseComptes,
@@ -60,6 +62,10 @@ export type ResultatConnexion = { ok: true; session: SessionAppareil } | { ok: f
  */
 /** US-019 : refus d'une demande de lien de réinitialisation. */
 export type ErreurDemandeLien = 'TROP_D_ESSAIS' | 'HORS_LIGNE' | 'SERVEUR_NON_CONFIGURE' | 'ERREUR_INATTENDUE';
+
+/** US-197 : refus d'une demande d'accès (lien d'invitation invalide) ou d'une confirmation (lien de confirmation). */
+export type ErreurDemandeAcces = 'INVITATION_INVALIDE' | ErreurDemandeLien;
+export type ErreurConfirmationAcces = 'LIEN_INVALIDE' | ErreurDemandeLien;
 
 /** US-019 : refus du nouveau mot de passe choisi par le lien. */
 export type ErreurNouveauMotDePasseParLien =
@@ -144,6 +150,10 @@ const ERREURS_COMPTES: readonly ErreurReponse[] = [
 export type ErreurProfil = 'SESSION_INVALIDE' | 'HORS_LIGNE' | 'SERVEUR_NON_CONFIGURE' | 'ERREUR_INATTENDUE';
 
 const ERREURS_PROFIL: readonly ErreurComptes[] = ['SESSION_INVALIDE', 'HORS_LIGNE', 'SERVEUR_NON_CONFIGURE'];
+
+function erreurConfirmation(erreur: ErreurReponse): ErreurConfirmationAcces {
+  return erreur === 'LIEN_INVALIDE' || erreur === 'TROP_D_ESSAIS' ? erreur : 'ERREUR_INATTENDUE';
+}
 
 function erreurComptes(erreur: ErreurReponse): ErreurComptes {
   return ERREURS_COMPTES.includes(erreur) ? (erreur as ErreurComptes) : 'ERREUR_INATTENDUE';
@@ -331,6 +341,24 @@ export function creerClientSession({
    * Appel d'une route réservée (US-007) avec la session gardée : réseau exigé, 401 → session oubliée. Renvoie le
    * corps de la réponse, ou l'erreur à afficher.
    */
+  /** Appel public (sans session) d'une page ouverte par un lien (US-197) ; le réseau est exigé. */
+  async function appelPublic(
+    chemin: string,
+    corps: unknown,
+  ): Promise<{ ok: true; corps: unknown } | { ok: false; erreur: 'HORS_LIGNE' | 'SERVEUR_NON_CONFIGURE' }> {
+    if (!urlServeur) return { ok: false, erreur: 'SERVEUR_NON_CONFIGURE' };
+    if (!enLigne()) return { ok: false, erreur: 'HORS_LIGNE' };
+    try {
+      return {
+        ok: true,
+        corps: (await avecDelai((signal) => requete(chemin, signal, { methode: 'POST', corps }))).corps,
+      };
+    } catch (erreur) {
+      if (erreur instanceof Injoignable) return { ok: false, erreur: 'HORS_LIGNE' };
+      throw erreur;
+    }
+  }
+
   async function appelReserve(
     chemin: string,
     methode: 'GET' | 'POST' | 'PATCH' | 'DELETE',
@@ -447,6 +475,42 @@ export function creerClientSession({
         if (erreur instanceof Injoignable) return { ok: false, erreur: 'HORS_LIGNE' };
         throw erreur;
       }
+    },
+
+    /**
+     * US-197 CA-2 / CA-3 : demande un accès avec le lien d'invitation. Le serveur répond la même chose que l'e-mail ait
+     * un compte ou non (CA-4) ; seuls un lien d'invitation invalide et une adresse bloquée (US-004) sont signalés.
+     */
+    async demanderAcces(saisie: {
+      invitation: string;
+      nom: string;
+      email: string;
+    }): Promise<{ ok: true } | { ok: false; erreur: ErreurDemandeAcces }> {
+      const corps = { invitation: saisie.invitation, nom: saisie.nom.trim(), email: normaliserEmail(saisie.email) };
+      const appel = await appelPublic('/acces/demande', corps);
+      if (!appel.ok) return appel;
+      const reponse = analyserReponseSimple(appel.corps);
+      if (reponse.ok) return reponse;
+      const connue = reponse.erreur === 'INVITATION_INVALIDE' || reponse.erreur === 'TROP_D_ESSAIS';
+      return { ok: false, erreur: connue ? (reponse.erreur as ErreurDemandeAcces) : 'ERREUR_INATTENDUE' };
+    },
+
+    /** US-197 CA-5 : nom et e-mail de la demande d'un lien de confirmation, sans le consommer. */
+    async apercuDemandeAcces(
+      jeton: string,
+    ): Promise<{ ok: true; nom: string; email: string } | { ok: false; erreur: ErreurConfirmationAcces }> {
+      const appel = await appelPublic('/acces/confirmation/apercu', { jeton });
+      if (!appel.ok) return appel;
+      const reponse = analyserReponseApercuDemande(appel.corps);
+      return reponse.ok ? reponse : { ok: false, erreur: erreurConfirmation(reponse.erreur) };
+    },
+
+    /** US-197 CA-5 / CA-6 : confirme l'adresse ; la demande attend alors un administrateur. */
+    async confirmerDemandeAcces(jeton: string): Promise<{ ok: true } | { ok: false; erreur: ErreurConfirmationAcces }> {
+      const appel = await appelPublic('/acces/confirmation', { jeton });
+      if (!appel.ok) return appel;
+      const reponse = analyserReponseSimple(appel.corps);
+      return reponse.ok ? reponse : { ok: false, erreur: erreurConfirmation(reponse.erreur) };
     },
 
     /**

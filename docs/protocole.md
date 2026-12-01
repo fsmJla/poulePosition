@@ -462,6 +462,36 @@ Le jeton (32 octets aléatoires en base64url, comme au §8 ter) est gardé **en 
 réaffiché à l'administrateur, comme celui d'un écran (§23). L'application en fait le lien
 `<application>/acces#<jeton>` : le jeton est dans le fragment, jamais envoyé à un hébergeur.
 
+### Demande d'accès et confirmation (US-197)
+
+Routes publiques (sans session), avec le même CORS qu'au §7 ; chaque requête passe par la limite par adresse IP.
+
+**`POST /acces/demande`**, corps exactement `{ "invitation": …, "nom": …, "email": … }` (jeton du lien
+d'invitation, nom selon les règles d'US-007, e-mail normalisé) :
+
+- jeton d'invitation inconnu, régénéré ou désactivé : `400 INVITATION_INVALIDE`, qui compte pour la limite par
+  adresse IP ;
+- sinon, **toujours** `200 { "ok": true }`, que l'e-mail ait un compte, une demande en attente ou rien. Si l'e-mail
+  n'a ni compte ni demande confirmée, et moins de 3 demandes dans l'heure, le serveur tire un jeton (comme au §8 ter :
+  32 octets, empreinte seule gardée, **1 heure**, une nouvelle demande annule la précédente) et envoie, après la
+  réponse, l'e-mail du lien `<application>/acces/confirmation#<jeton>`. Si un compte actif existe, il envoie à la
+  place l'e-mail « Vous avez déjà un compte » avec le lien `<application>/mot-de-passe-oublie`. Une demande déjà
+  confirmée ne reçoit rien.
+
+**`POST /acces/confirmation/apercu`** et **`POST /acces/confirmation`**, corps exactement `{ "jeton": … }` :
+l'aperçu répond `200 { "ok": true, "nom": …, "email": … }` sans consommer le lien ; la confirmation répond
+`200 { "ok": true }`, rend le lien inutilisable et met la demande **en attente** d'un administrateur (US-199). Une
+demande en attente n'est pas un compte : elle ne permet pas de se connecter.
+
+| Statut | Code | Cas |
+|---|---|---|
+| `400` | `DEMANDE_INVALIDE` | Corps mal formé, jeton de mauvaise taille, nom ou e-mail invalide |
+| `400` | `INVITATION_INVALIDE` | Lien d'invitation inconnu, régénéré ou désactivé |
+| `400` | `LIEN_INVALIDE` | Lien de confirmation inconnu, expiré, déjà utilisé ou remplacé |
+| `429` | `TROP_D_ESSAIS` | Adresse IP bloquée (§7) |
+
+Une demande non confirmée est purgée à l'expiration de son lien (ADR-0014).
+
 ## 10. Journal d'une épreuve (US-021)
 
 Le journal est la source de vérité d'une épreuve (ADR-0001). Il est écrit sur le PC pilote, dans la table

@@ -68,7 +68,10 @@ type Route =
   | 'DELETE /comptes/c2'
   | 'GET /acces/invitation'
   | 'POST /acces/invitation'
-  | 'DELETE /acces/invitation';
+  | 'DELETE /acces/invitation'
+  | 'POST /acces/demande'
+  | 'POST /acces/confirmation'
+  | 'POST /acces/confirmation/apercu';
 type Reponse = { statut: number; corps: unknown } | 'reseau' | 'jamais';
 
 /** Faux serveur : une réponse par route, et la liste des requêtes reçues. */
@@ -1000,6 +1003,66 @@ describe('modifier son profil (US-016)', () => {
     });
     const resultat = await client({ stockage, enLigne: () => false }).seConnecter(compte.email, 'mot-de-passe-solide');
     expect(resultat).toMatchObject({ ok: true, session: { locale: true, compte: { avatar: 'ciel' } } });
+  });
+});
+
+describe('demande d’accès (US-197)', () => {
+  const JETON = 'A'.repeat(43);
+  const nouveau = (reponses: Parameters<typeof fauxServeur>[0], options: Partial<OptionsClientSession> = {}) => {
+    const serveur = fauxServeur(reponses);
+    return { serveur, c: client({ stockage: stockageMemoire().stockage, envoyer: serveur.envoyer, ...options }) };
+  };
+
+  it('US-197 CA-3 : la demande envoie le nom et l’e-mail normalisés, sans session', async () => {
+    const { serveur, c } = nouveau({ 'POST /acces/demande': { statut: 200, corps: { ok: true } } });
+    expect(await c.demanderAcces({ invitation: JETON, nom: ' Camille ', email: ' Camille@Gmail.com ' })).toEqual({
+      ok: true,
+    });
+    expect(serveur.requetes[0]?.corps).toEqual({ invitation: JETON, nom: 'Camille', email: 'camille@gmail.com' });
+    expect(serveur.requetes[0]?.entetes.get('Authorization')).toBeNull();
+  });
+
+  it.each([
+    ['US-197 CA-2', 400, 'INVITATION_INVALIDE', 'INVITATION_INVALIDE'],
+    ['US-197 CA-7', 429, 'TROP_D_ESSAIS', 'TROP_D_ESSAIS'],
+    ['réponse inattendue', 400, 'DEMANDE_INVALIDE', 'ERREUR_INATTENDUE'],
+  ])('%s : demande refusée (%i %s)', async (_cas, statut, code, erreur) => {
+    const { c } = nouveau({ 'POST /acces/demande': { statut, corps: { ok: false, erreur: code } } });
+    expect(await c.demanderAcces({ invitation: JETON, nom: 'C', email: 'c@club.fr' })).toEqual({ ok: false, erreur });
+  });
+
+  it('US-197 hors ligne : rien n’est envoyé', async () => {
+    const { serveur, c } = nouveau({}, { enLigne: () => false });
+    expect(await c.demanderAcces({ invitation: JETON, nom: 'C', email: 'c@club.fr' })).toEqual({
+      ok: false,
+      erreur: 'HORS_LIGNE',
+    });
+    expect(await c.confirmerDemandeAcces(JETON)).toEqual({ ok: false, erreur: 'HORS_LIGNE' });
+    expect(serveur.requetes).toHaveLength(0);
+  });
+
+  it('US-197 : un serveur injoignable vaut hors ligne', async () => {
+    const { c } = nouveau({ 'POST /acces/confirmation/apercu': 'reseau' });
+    expect(await c.apercuDemandeAcces(JETON)).toEqual({ ok: false, erreur: 'HORS_LIGNE' });
+  });
+
+  it('US-197 CA-5 : l’aperçu donne le nom et l’e-mail, la confirmation répond ok', async () => {
+    const { serveur, c } = nouveau({
+      'POST /acces/confirmation/apercu': { statut: 200, corps: { ok: true, nom: 'Camille', email: 'c@club.fr' } },
+      'POST /acces/confirmation': { statut: 200, corps: { ok: true } },
+    });
+    expect(await c.apercuDemandeAcces(JETON)).toEqual({ ok: true, nom: 'Camille', email: 'c@club.fr' });
+    expect(await c.confirmerDemandeAcces(JETON)).toEqual({ ok: true });
+    expect(serveur.requetes.map((r) => r.corps)).toEqual([{ jeton: JETON }, { jeton: JETON }]);
+  });
+
+  it('US-197 CA-6 : un lien expiré ou utilisé donne LIEN_INVALIDE ; le reste, une erreur inattendue', async () => {
+    const { c } = nouveau({
+      'POST /acces/confirmation': { statut: 400, corps: { ok: false, erreur: 'LIEN_INVALIDE' } },
+      'POST /acces/confirmation/apercu': { statut: 500, corps: {} },
+    });
+    expect(await c.confirmerDemandeAcces(JETON)).toEqual({ ok: false, erreur: 'LIEN_INVALIDE' });
+    expect(await c.apercuDemandeAcces(JETON)).toEqual({ ok: false, erreur: 'ERREUR_INATTENDUE' });
   });
 });
 

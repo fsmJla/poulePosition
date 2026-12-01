@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F1 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-196, US-018, US-004
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-197-demander-un-acces`
 
 ## Récit
 
@@ -97,11 +97,12 @@ internet » (comme US-019). Rien n'est gardé sur l'appareil.
 
 ## Notes techniques
 
-- DO `Club` : table `demandes_acces` ; routes publiques `POST /acces/demande` et `POST /acces/confirmation`, sur le
-  modèle de `/mot-de-passe-oublie` (protocole §9 bis). Pages publiques `/acces` et `/acces/confirmation`.
+- DO `Club` : table `demandes_acces` ; routes publiques `POST /acces/demande`, `POST /acces/confirmation/apercu` (nom et e-mail de la
+  demande, sans consommer le lien) et `POST /acces/confirmation`, sur le modèle de `/mot-de-passe-oublie` (protocole §9 bis). Pages publiques `/acces` et `/acces/confirmation`.
 
 ## Suivi
 
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée à la demande de l'utilisateur ; planche 64 validée |
+| 2026-12-01 | Implémentée (routes publiques, e-mails, pages « Demander un accès » et « Confirmer ma demande ») ; en revue |

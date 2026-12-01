@@ -1,6 +1,8 @@
 // Demandes d'accès par lien d'invitation (US-196 à US-199, docs/protocole.md §9 bis) : lien d'invitation du club,
 // demande et confirmation par e-mail, traitement par un administrateur.
+import { normaliserEmail, validerEmail, validerNom } from '@poule-position/domaine';
 import { CODES_ERREUR_SESSION, type CodeErreurSession, type ErreurReponse } from './session';
+import { aExactementLesChamps } from './validation';
 import { decoderBase64Url, encoderBase64Url } from './authentification';
 import { TAILLE_JETON } from './reinitialisation';
 
@@ -40,4 +42,41 @@ export function analyserReponseInvitation(
 /** US-196 CA-1 : lien d'invitation, ouvert dans l'application ; le jeton est dans le fragment (jamais envoyé). */
 export function lienInvitation(origine: string, jeton: string): string {
   return `${origine.replace(/\/+$/, '')}/acces#${jeton}`;
+}
+
+/** US-197 : corps de `POST /acces/demande` : le jeton du lien d'invitation, le nom et l'e-mail de la personne. */
+export interface DemandeAcces {
+  invitation: string;
+  nom: string;
+  email: string;
+}
+
+/** US-197 CA-1 : exactement `{ invitation, nom, email }` ; e-mail normalisé, nom sans espaces autour (règles d'US-007). */
+export function analyserDemandeAcces(brut: unknown): { ok: true; demande: DemandeAcces } | { ok: false } {
+  const objet = aExactementLesChamps(brut, ['email', 'invitation', 'nom']);
+  if (!objet || !estJetonLien(objet.invitation)) return { ok: false };
+  const { email, nom } = objet;
+  if (typeof email !== 'string' || validerEmail(email) !== null) return { ok: false };
+  if (typeof nom !== 'string' || validerNom(nom) !== null) return { ok: false };
+  return { ok: true, demande: { invitation: objet.invitation, nom: nom.trim(), email: normaliserEmail(email) } };
+}
+
+/** US-197 CA-5 : corps de `POST /acces/confirmation` et de `POST /acces/confirmation/apercu`, exactement `{ jeton }`. */
+export function analyserDemandeConfirmation(brut: unknown): { ok: true; jeton: string } | { ok: false } {
+  const objet = aExactementLesChamps(brut, ['jeton']);
+  return objet && estJetonLien(objet.jeton) ? { ok: true, jeton: objet.jeton } : { ok: false };
+}
+
+/** US-197 CA-5 : réponse de `POST /acces/confirmation/apercu` : le nom et l'e-mail de la demande à confirmer. */
+export function analyserReponseApercuDemande(
+  brut: unknown,
+): { ok: true; nom: string; email: string } | { ok: false; erreur: ErreurReponse } {
+  if (!estObjet(brut) || brut.ok !== true) return erreurDe(brut);
+  if (typeof brut.nom !== 'string' || typeof brut.email !== 'string') return { ok: false, erreur: 'REPONSE_INVALIDE' };
+  return { ok: true, nom: brut.nom, email: brut.email };
+}
+
+/** Réponse `{ ok: true }` d'une demande ou d'une confirmation (US-197), ou le refus du serveur. */
+export function analyserReponseSimple(brut: unknown): { ok: true } | { ok: false; erreur: ErreurReponse } {
+  return estObjet(brut) && brut.ok === true ? { ok: true } : erreurDe(brut);
 }
