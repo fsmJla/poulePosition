@@ -9,6 +9,10 @@ import {
   toursAImprimer,
   raisonIndisponible,
   type SourceImpression,
+  structureDeLaSource,
+  structureDuTableau,
+  tableauxAImprimer,
+  tableauxImprimes,
 } from './impressions';
 import { etatPoulesVide } from './poules';
 import { etatTableauVide, structureTableau } from './tableau';
@@ -45,6 +49,7 @@ describe('impressions : disponibilité des documents (US-120 CA-2)', () => {
       feuillesMatch: 'TABLEAU_NON_CREE',
       tableau: 'TABLEAU_NON_CREE',
       classementFinal: 'TABLEAU_NON_CREE',
+      classementConsolante: 'TABLEAU_NON_CREE',
       rencontresPoules: 'POULES_NON_COMPOSEES',
       rencontresTableau: 'TABLEAU_NON_CREE',
     });
@@ -155,5 +160,48 @@ describe('US-182 : les poules par piste réparties selon leur hauteur', () => {
   it('CA-1 : de petites poules tiennent à six par page ; une rangée n’est jamais coupée', () => {
     expect(numeros(pagesDePoules(poules(3, 3, 3, 3, 3, 3, 3), mesures))).toEqual([[1, 2, 3, 4, 5, 6], [7]]);
     expect(numeros(pagesDePoules(poules(), mesures))).toEqual([[]]);
+  });
+});
+
+describe('US-192 : imprimer les tableaux de classement et la consolante', () => {
+  const resultat = (match: string, vainqueur: string, perdant: string) => ({
+    match,
+    tireurA: vainqueur,
+    tireurB: perdant,
+    touchesA: 15,
+    touchesB: 5,
+    vainqueur,
+    parPriorite: false,
+    retrait: null,
+    date: 1,
+  });
+  const huit = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'];
+  const quarts = [
+    resultat('8-1', 'q1', 'q8'),
+    resultat('8-2', 'q5', 'q4'),
+    resultat('8-3', 'q3', 'q6'),
+    resultat('8-4', 'q2', 'q7'),
+  ];
+  const source = (options: SourceImpression['options']): SourceImpression => ({
+    ...vide,
+    tableau: { qualifies: huit, resultats: quarts, appels: [] },
+    options,
+  });
+  it('CA-1 : les feuilles de match d’un tableau de classement, tous ses matchs à tirer', () => {
+    const structure = structureDeLaSource(source({ placesTirees: 8, consolante: false }))!;
+    expect(tableauxImprimes(structure)).toEqual(['principal', 'p5']);
+    expect(tableauxAImprimer(structure)).toEqual(['p5']);
+    const places = structureDuTableau(structure, 'p5');
+    expect(matchsAImprimer(places, 0).map((m) => m.id)).toEqual(['p5-4-1', 'p5-4-2']);
+    expect(structureDuTableau(structure).tours).toBe(structure.tours);
+    expect(structureDuTableau(structure, 'inconnu').taille).toBe(8);
+  });
+  it('CA-2 et CA-3 : la consolante et son classement', () => {
+    const avec = source({ placesTirees: 2, consolante: true });
+    const structure = structureDeLaSource(avec)!;
+    expect(tableauxImprimes(structure)).toEqual(['principal', 'consolante']);
+    expect(structureDuTableau(structure, 'consolante')).toMatchObject({ taille: 4, troisieme: null });
+    expect(raisonIndisponible('classementConsolante', avec)).toBeNull();
+    expect(raisonIndisponible('classementConsolante', source({ placesTirees: 2 }))).toBe('PAS_DE_CONSOLANTE');
   });
 });

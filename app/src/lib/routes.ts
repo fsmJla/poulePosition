@@ -201,6 +201,8 @@ export interface OptionsImpression {
   poule?: number;
   /** Taille du tour du tableau (32, 16… ; 2 : finale). */
   tour?: number;
+  /** US-192 : le tableau imprimé : « principal », « p5 » (places 5 à 8), « consolante ». */
+  tableau?: string;
   format?: 'a4' | 'a3';
 }
 
@@ -209,6 +211,7 @@ export function cheminImprimer(epreuveId: string, options: OptionsImpression): s
   const parametres = new URLSearchParams({ document: options.document });
   if (options.poule !== undefined) parametres.set('poule', String(options.poule));
   if (options.tour !== undefined) parametres.set('tour', String(options.tour));
+  if (options.tableau !== undefined) parametres.set('tableau', options.tableau);
   if (options.format) parametres.set('format', options.format);
   return `/epreuves/${epreuveId}/imprimer?${parametres}`;
 }
@@ -229,6 +232,8 @@ export function optionsImpression(recherche: string): OptionsImpression | null {
   if (poule !== undefined) options.poule = poule;
   if (tour !== undefined) options.tour = tour;
   if (format === 'a4' || format === 'a3') options.format = format;
+  const tableau = parametres.get('tableau');
+  if (tableau && /^(principal|consolante|p[0-9]+)$/.test(tableau)) options.tableau = tableau;
   return options;
 }
 

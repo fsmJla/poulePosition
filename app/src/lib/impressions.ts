@@ -38,6 +38,8 @@ export const CATALOGUE_IMPRESSIONS: readonly LigneImpression[] = [
   { document: 'tableau', groupe: 'tableau', choix: 'format', livre: true },
   // US-128 : le classement final.
   { document: 'classementFinal', groupe: 'tableau', choix: null, livre: true },
+  // US-192 : le classement de la consolante.
+  { document: 'classementConsolante', groupe: 'tableau', choix: null, livre: true, pour: 'individuelle' },
 ];
 
 export const GROUPES_IMPRESSION: readonly GroupeImpression[] = ['avant', 'poules', 'tableau'];

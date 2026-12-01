@@ -3,6 +3,9 @@
   // place (« = »), tireur, club, tour d'élimination, rang après poules ; « Définitif » ou « Provisoire » ; retirés et
   // non qualifiés en fin, avec leur état. 32 lignes par page.
   import {
+    type LigneClassementConsolante,
+    type LigneClassementFinal,
+    type OptionsTableau,
     type Qualifie,
     classementFinal,
     decouperEnPages,
@@ -20,7 +23,10 @@
     tableau: EtatTableau;
     structure: StructureTableau;
     touchesPoules: number;
-    matchTroisieme: boolean;
+    /** US-185 : places tirées (un booléen : l'ancien match pour la 3e place). */
+    options: boolean | OptionsTableau;
+    /** US-192 CA-3 : le classement de la consolante à imprimer à la place du classement final. */
+    consolante?: LigneClassementConsolante[];
     tireurs: ReadonlyMap<string, Tireur>;
     contexte: string;
     imprimeLe: Date;
@@ -34,7 +40,8 @@
     tableau,
     structure,
     touchesPoules,
-    matchTroisieme,
+    options,
+    consolante,
     tireurs,
     contexte,
     imprimeLe,
@@ -44,7 +51,21 @@
 
   const t = textes.tableau;
   const ti = textes.impressions.classementFinal;
-  const lignes = $derived(classementFinal(poules, tableau, touchesPoules, matchTroisieme, direct ?? null));
+  const lignes = $derived<LigneClassementFinal[]>(
+    consolante
+      ? consolante.map((l) => ({
+          ...l,
+          etat: l.place !== null ? 'classe' : l.elimineAu !== null ? 'elimine' : 'enLice',
+          retrait: null,
+        }))
+      : classementFinal(poules, tableau, touchesPoules, options, direct ?? null),
+  );
+  /** US-192 CA-3 : les places tirées au-delà de la 4e, rappelées sous le titre. */
+  const placesTirees = $derived(
+    !consolante && typeof options !== 'boolean' && options.placesTirees !== 2 && options.placesTirees !== 4
+      ? options.placesTirees
+      : null,
+  );
   const pages = $derived(decouperEnPages(lignes, 32));
   const matchs = $derived(tousLesMatchs(structure).filter((m) => m.etat !== 'exempt'));
   const regles = $derived(matchs.filter((m) => m.etat === 'regle').length);
@@ -57,13 +78,20 @@
 </script>
 
 {#each pages as groupe, i (i)}
-  <FeuilleImprimee {contexte} titre={ti.titre} numero={i + 1} total={pages.length} {imprimeLe}>
+  <FeuilleImprimee
+    {contexte}
+    titre={consolante ? ti.titreConsolante : ti.titre}
+    numero={i + 1}
+    total={pages.length}
+    {imprimeLe}
+  >
     {#snippet aDroite()}
       <p class="etat" class:definitif>
         {definitif ? t.classementDefinitif : t.classementProvisoire(regles, matchs.length)}
       </p>
     {/snippet}
     {#if i === 0 && finAnticipee}<p class="mention">{t.finAnticipee}</p>{/if}
+    {#if i === 0 && placesTirees !== null}<p class="mention">{ti.placesTirees(placesTirees)}</p>{/if}
     {#if i === 0 && podiumAcquis}
       <div class="podium" role="list" aria-label={ti.podium}>
         {#each podium as ligne (ligne.tireurId)}

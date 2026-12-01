@@ -16,12 +16,14 @@
   interface Proprietes {
     structure: StructureTableau;
     tour: number;
+    /** US-192 : le titre d'un tableau de classement ou de la consolante (tous ses matchs à tirer). */
+    titreTableau?: string;
     tireurs: ReadonlyMap<string, Tireur>;
     contexte: string;
     imprimeLe: Date;
   }
 
-  let { structure, tour, tireurs, contexte, imprimeLe }: Proprietes = $props();
+  let { structure, tour, titreTableau, tireurs, contexte, imprimeLe }: Proprietes = $props();
 
   const t = textes.impressions.feuillesMatch;
   const tt = textes.tableau;
@@ -33,7 +35,7 @@
 {#each pages as paire, i (i)}
   <FeuilleImprimee
     {contexte}
-    titre={t.titre(tt.nomDuTour(tour))}
+    titre={t.titre(titreTableau ?? tt.nomDuTour(tour))}
     numero={i + 1}
     total={pages.length}
     {imprimeLe}
@@ -41,9 +43,9 @@
   >
     {#each paire as match, j (match.id)}
       {@const { places } = placesAffichees(match)}
-      <section class="match" aria-label={tt.titreMatch(match.tour, match.numero)}>
+      <section class="match" aria-label={tt.titreMatch(match.tour, match.numero, match.premiere, match.consolante)}>
         <div class="tete">
-          <h2>{tt.titreMatch(match.tour, match.numero)}</h2>
+          <h2>{tt.titreMatch(match.tour, match.numero, match.premiere, match.consolante)}</h2>
           <p class="piste">{t.piste(match.piste)}</p>
         </div>
         <div class="tireurs">
@@ -65,7 +67,10 @@
         <div class="signatures">
           {#each t.signatures as signature (signature)}<div class="signature">{signature}</div>{/each}
         </div>
-        <p class="note">{t.rapporter} {match.tour === 0 ? '' : suite(match.tour)}</p>
+        <p class="note">
+          {t.rapporter}
+          {match.tour === 0 || (match.premiere ?? 1) > 1 || match.consolante ? '' : suite(match.tour)}
+        </p>
       </section>
       {#if j === 0 && paire.length === 2}<p class="couper" aria-hidden="true">{t.couper}</p>{/if}
     {/each}
