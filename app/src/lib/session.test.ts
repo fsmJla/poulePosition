@@ -65,7 +65,16 @@ type Route =
   | 'PATCH /comptes/c2'
   | 'POST /comptes/c2/mot-de-passe'
   | 'PATCH /compte'
-  | 'DELETE /comptes/c2';
+  | 'DELETE /comptes/c2'
+  | 'GET /acces/invitation'
+  | 'POST /acces/invitation'
+  | 'DELETE /acces/invitation'
+  | 'POST /acces/demande'
+  | 'POST /acces/confirmation'
+  | 'POST /acces/confirmation/apercu'
+  | 'GET /acces/demandes'
+  | 'POST /acces/demandes/d1/acceptation'
+  | 'DELETE /acces/demandes/d1';
 type Reponse = { statut: number; corps: unknown } | 'reseau' | 'jamais';
 
 /** Faux serveur : une réponse par route, et la liste des requêtes reçues. */
@@ -473,6 +482,54 @@ describe('gestion des comptes (US-007)', () => {
       compte: { ...resume, nom: 'Nouveau' },
     });
     expect(serveur.requetes[0]?.corps).toEqual({ nom: 'Nouveau' });
+  });
+
+  it('US-196 CA-1 / CA-3 / CA-4 : lit, régénère et désactive le lien d’invitation', async () => {
+    const jeton = 'A'.repeat(43);
+    const { serveur, client: c } = await administrateur({
+      'GET /acces/invitation': { statut: 200, corps: { ok: true, jeton } },
+      'POST /acces/invitation': { statut: 200, corps: { ok: true, jeton: 'BBBB'.repeat(10) + 'BBA' } },
+      'DELETE /acces/invitation': { statut: 200, corps: { ok: true, jeton: null } },
+    });
+    expect(await c.invitation()).toEqual({ ok: true, jeton });
+    expect(await c.invitation('regenerer')).toEqual({ ok: true, jeton: 'BBBB'.repeat(10) + 'BBA' });
+    expect(await c.invitation('desactiver')).toEqual({ ok: true, jeton: null });
+    expect(serveur.requetes.map((r) => r.route)).toEqual([
+      'GET /acces/invitation',
+      'POST /acces/invitation',
+      'DELETE /acces/invitation',
+    ]);
+  });
+
+  it('US-199 CA-1 à CA-3 : liste, accepte avec un rôle et refuse les demandes d’accès', async () => {
+    const demande = { id: 'd1', nom: 'Camille', email: 'c@club.fr', demandeeLe: 1_795_000_000_000 };
+    const { serveur, client: c } = await administrateur({
+      'GET /acces/demandes': { statut: 200, corps: { ok: true, demandes: [demande] } },
+      'POST /acces/demandes/d1/acceptation': { statut: 201, corps: { ok: true, compte: resume } },
+      'DELETE /acces/demandes/d1': { statut: 200, corps: { ok: true } },
+    });
+    expect(await c.demandesAcces()).toEqual({ ok: true, demandes: [demande] });
+    expect(await c.accepterDemandeAcces('d1', 'organisateur')).toEqual({ ok: true, compte: resume });
+    expect(serveur.requetes[1]?.corps).toEqual({ role: 'organisateur' });
+    expect(await c.refuserDemandeAcces('d1')).toEqual({ ok: true });
+  });
+
+  it('US-199 CA-4 : transmet DEMANDE_TRAITEE et EMAIL_DEJA_UTILISE', async () => {
+    const { client: c } = await administrateur({
+      'POST /acces/demandes/d1/acceptation': { statut: 409, corps: { ok: false, erreur: 'EMAIL_DEJA_UTILISE' } },
+      'DELETE /acces/demandes/d1': { statut: 404, corps: { ok: false, erreur: 'DEMANDE_TRAITEE' } },
+      'GET /acces/demandes': { statut: 200, corps: { ok: true } },
+    });
+    expect(await c.accepterDemandeAcces('d1', 'organisateur')).toEqual({ ok: false, erreur: 'EMAIL_DEJA_UTILISE' });
+    expect(await c.refuserDemandeAcces('d1')).toEqual({ ok: false, erreur: 'DEMANDE_TRAITEE' });
+    expect(await c.demandesAcces()).toEqual({ ok: false, erreur: 'ERREUR_INATTENDUE' });
+  });
+
+  it('US-196 CA-5 : transmet le refus d’un organisateur', async () => {
+    const { client: c } = await administrateur({
+      'GET /acces/invitation': { statut: 403, corps: { ok: false, erreur: 'ACCES_REFUSE' } },
+    });
+    expect(await c.invitation()).toEqual({ ok: false, erreur: 'ACCES_REFUSE' });
   });
 
   it('US-007 hors ligne : la gestion des comptes exige le réseau, rien n’est envoyé', async () => {
@@ -973,6 +1030,66 @@ describe('modifier son profil (US-016)', () => {
     });
     const resultat = await client({ stockage, enLigne: () => false }).seConnecter(compte.email, 'mot-de-passe-solide');
     expect(resultat).toMatchObject({ ok: true, session: { locale: true, compte: { avatar: 'ciel' } } });
+  });
+});
+
+describe('demande d’accès (US-197)', () => {
+  const JETON = 'A'.repeat(43);
+  const nouveau = (reponses: Parameters<typeof fauxServeur>[0], options: Partial<OptionsClientSession> = {}) => {
+    const serveur = fauxServeur(reponses);
+    return { serveur, c: client({ stockage: stockageMemoire().stockage, envoyer: serveur.envoyer, ...options }) };
+  };
+
+  it('US-197 CA-3 : la demande envoie le nom et l’e-mail normalisés, sans session', async () => {
+    const { serveur, c } = nouveau({ 'POST /acces/demande': { statut: 200, corps: { ok: true } } });
+    expect(await c.demanderAcces({ invitation: JETON, nom: ' Camille ', email: ' Camille@Gmail.com ' })).toEqual({
+      ok: true,
+    });
+    expect(serveur.requetes[0]?.corps).toEqual({ invitation: JETON, nom: 'Camille', email: 'camille@gmail.com' });
+    expect(serveur.requetes[0]?.entetes.get('Authorization')).toBeNull();
+  });
+
+  it.each([
+    ['US-197 CA-2', 400, 'INVITATION_INVALIDE', 'INVITATION_INVALIDE'],
+    ['US-197 CA-7', 429, 'TROP_D_ESSAIS', 'TROP_D_ESSAIS'],
+    ['réponse inattendue', 400, 'DEMANDE_INVALIDE', 'ERREUR_INATTENDUE'],
+  ])('%s : demande refusée (%i %s)', async (_cas, statut, code, erreur) => {
+    const { c } = nouveau({ 'POST /acces/demande': { statut, corps: { ok: false, erreur: code } } });
+    expect(await c.demanderAcces({ invitation: JETON, nom: 'C', email: 'c@club.fr' })).toEqual({ ok: false, erreur });
+  });
+
+  it('US-197 hors ligne : rien n’est envoyé', async () => {
+    const { serveur, c } = nouveau({}, { enLigne: () => false });
+    expect(await c.demanderAcces({ invitation: JETON, nom: 'C', email: 'c@club.fr' })).toEqual({
+      ok: false,
+      erreur: 'HORS_LIGNE',
+    });
+    expect(await c.confirmerDemandeAcces(JETON)).toEqual({ ok: false, erreur: 'HORS_LIGNE' });
+    expect(serveur.requetes).toHaveLength(0);
+  });
+
+  it('US-197 : un serveur injoignable vaut hors ligne', async () => {
+    const { c } = nouveau({ 'POST /acces/confirmation/apercu': 'reseau' });
+    expect(await c.apercuDemandeAcces(JETON)).toEqual({ ok: false, erreur: 'HORS_LIGNE' });
+  });
+
+  it('US-197 CA-5 : l’aperçu donne le nom et l’e-mail, la confirmation répond ok', async () => {
+    const { serveur, c } = nouveau({
+      'POST /acces/confirmation/apercu': { statut: 200, corps: { ok: true, nom: 'Camille', email: 'c@club.fr' } },
+      'POST /acces/confirmation': { statut: 200, corps: { ok: true } },
+    });
+    expect(await c.apercuDemandeAcces(JETON)).toEqual({ ok: true, nom: 'Camille', email: 'c@club.fr' });
+    expect(await c.confirmerDemandeAcces(JETON)).toEqual({ ok: true });
+    expect(serveur.requetes.map((r) => r.corps)).toEqual([{ jeton: JETON }, { jeton: JETON }]);
+  });
+
+  it('US-197 CA-6 : un lien expiré ou utilisé donne LIEN_INVALIDE ; le reste, une erreur inattendue', async () => {
+    const { c } = nouveau({
+      'POST /acces/confirmation': { statut: 400, corps: { ok: false, erreur: 'LIEN_INVALIDE' } },
+      'POST /acces/confirmation/apercu': { statut: 500, corps: {} },
+    });
+    expect(await c.confirmerDemandeAcces(JETON)).toEqual({ ok: false, erreur: 'LIEN_INVALIDE' });
+    expect(await c.apercuDemandeAcces(JETON)).toEqual({ ok: false, erreur: 'ERREUR_INATTENDUE' });
   });
 });
 

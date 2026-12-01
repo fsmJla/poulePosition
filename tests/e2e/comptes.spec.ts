@@ -72,8 +72,8 @@ test('US-007 CA-2 : le mot de passe temporaire s’affiche une seule fois, avec 
   expect(JSON.stringify(envoye)).not.toContain(valeur);
   await expect(ligne(page, 'Claire Durand')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Copier' }).click();
-  await expect(page.getByRole('button', { name: 'Copié' })).toBeVisible();
+  await page.getByRole('button', { name: 'Copier', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Copié', exact: true })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(valeur);
 
   await page.getByRole('button', { name: 'J’ai transmis le mot de passe' }).click();

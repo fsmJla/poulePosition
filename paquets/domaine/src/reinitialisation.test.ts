@@ -4,7 +4,9 @@ import {
   expirationLien,
   lienExpire,
   noterDemande,
+  DUREE_LIEN_ACCEPTATION,
   DUREE_LIEN_REINITIALISATION,
+  expirationLienAcceptation,
   MAX_DEMANDES_REINITIALISATION,
   FENETRE_DEMANDES_REINITIALISATION,
 } from './reinitialisation';
@@ -47,5 +49,14 @@ describe('limite des demandes (US-019 CA-5)', () => {
     const maintenant = T0 + 60 * MINUTE + 30_000;
     expect(noterDemande(anciennes, maintenant)).toEqual([T0 + MINUTE, maintenant]);
     expect(anciennes).toEqual([T0, T0 + MINUTE]);
+  });
+});
+
+describe('lien d’acceptation d’une demande d’accès (US-199)', () => {
+  it('US-199 CA-2 : vaut 7 jours', () => {
+    expect(DUREE_LIEN_ACCEPTATION).toBe(7 * 24 * 60 * MINUTE);
+    expect(expirationLienAcceptation(1_000)).toBe(1_000 + DUREE_LIEN_ACCEPTATION);
+    expect(lienExpire(expirationLienAcceptation(0), 7 * 24 * 60 * MINUTE - 1)).toBe(false);
+    expect(lienExpire(expirationLienAcceptation(0), 7 * 24 * 60 * MINUTE)).toBe(true);
   });
 });

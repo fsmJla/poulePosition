@@ -59,6 +59,8 @@
   import NouvelleEpreuve from './pages/NouvelleEpreuve.svelte';
   import Profil from './pages/Profil.svelte';
   import Reinitialisation from './pages/Reinitialisation.svelte';
+  import DemandeAcces from './pages/DemandeAcces.svelte';
+  import ConfirmationAcces from './pages/ConfirmationAcces.svelte';
   import Organisateur from './pages/Organisateur.svelte';
   import EcransCompetition from './pages/EcransCompetition.svelte';
 
@@ -227,9 +229,17 @@
     const etape = etapeAMemoriser(route, chemin);
     if (!etape) {
       if (
-        !['accueil', 'direct', 'saisie', 'ecran', 'connexion', 'motDePasseOublie', 'reinitialisation'].includes(
-          route.page,
-        )
+        ![
+          'accueil',
+          'direct',
+          'saisie',
+          'ecran',
+          'connexion',
+          'motDePasseOublie',
+          'reinitialisation',
+          'demandeAcces',
+          'confirmationAcces',
+        ].includes(route.page)
       )
         oublierEcran(stockageLocal);
       return;
@@ -383,6 +393,12 @@
   {:else if route.page === 'reinitialisation'}
     <BarreOutils connexion={{ connecte: session !== null, naviguer }} />
     <Reinitialisation {client} {surConnexion} {naviguer} />
+  {:else if route.page === 'demandeAcces'}
+    <BarreOutils connexion={{ connecte: session !== null, naviguer }} />
+    <DemandeAcces {client} {naviguer} />
+  {:else if route.page === 'confirmationAcces'}
+    <BarreOutils connexion={{ connecte: session !== null, naviguer }} />
+    <ConfirmationAcces {client} />
   {:else if session}
     <!-- Pages réservées : entête commun (US-014) ; action principale tiffany (US-054, app.css). -->
     <div class="pages-connectees">

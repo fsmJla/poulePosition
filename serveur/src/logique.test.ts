@@ -3,6 +3,7 @@ import { essaisVides, noterEchec, saisieBloquee, DUREE_SESSION } from '@poule-po
 import { decoderBase64Url, encoderBase64Url, TAILLE_SEL } from '@poule-position/protocole';
 import {
   analyserChemin,
+  lienApplication,
   autorisationAdministrateur,
   deciderConnexion,
   enTetesCors,
@@ -496,6 +497,39 @@ describe('version du mot de passe dans la session (US-010)', () => {
     const signature = await crypto.subtle.sign('HMAC', cle, new TextEncoder().encode(morceaux.join('.')));
     const jeton = `${morceaux.join('.')}.${encoderBase64Url(new Uint8Array(signature))}`;
     expect((await verifierSession(jeton, SECRET, Date.UTC(2026, 9, 25)))?.v).toBe(0);
+  });
+});
+
+describe('demandes d’accès (US-196 à US-199)', () => {
+  it('US-196 : reconnaît /acces/invitation', () => {
+    expect(analyserChemin('/acces/invitation')).toEqual({ route: 'invitation' });
+    expect(analyserChemin('/acces/invitation/x')).toBeNull();
+  });
+
+  it('US-197 : reconnaît la demande, la confirmation et son aperçu', () => {
+    expect(analyserChemin('/acces/demande')).toEqual({ route: 'demande-acces' });
+    expect(analyserChemin('/acces/confirmation')).toEqual({ route: 'confirmation-acces' });
+    expect(analyserChemin('/acces/confirmation/apercu')).toEqual({ route: 'apercu-acces' });
+  });
+
+  it('US-199 : reconnaît la liste, l’acceptation et le refus d’une demande', () => {
+    expect(analyserChemin('/acces/demandes')).toEqual({ route: 'demandes-attente' });
+    expect(analyserChemin('/acces/demandes/0b7c-41aa')).toEqual({ route: 'demande-attente', id: '0b7c-41aa' });
+    expect(analyserChemin('/acces/demandes/0b7c-41aa/acceptation')).toEqual({
+      route: 'acceptation-demande',
+      id: '0b7c-41aa',
+    });
+    expect(analyserChemin('/acces/demandes/a b')).toBeNull();
+    expect(analyserChemin('/acces/demandes/x/autre')).toBeNull();
+  });
+
+  it('US-197 : le lien ouvre l’application d’origine si elle est autorisée, sinon la production', () => {
+    const motifs = 'http://localhost:5280';
+    expect(lienApplication('http://localhost:5280', motifs, 'https://prod.fr/', '/acces/confirmation#j')).toBe(
+      'http://localhost:5280/acces/confirmation#j',
+    );
+    expect(lienApplication('https://pirate.fr', motifs, 'https://prod.fr/', '/x')).toBe('https://prod.fr/x');
+    expect(lienApplication(null, motifs, 'https://prod.fr', '/x')).toBe('https://prod.fr/x');
   });
 });
 

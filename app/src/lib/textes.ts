@@ -27,8 +27,10 @@ import type { ErreurManifestations } from './manifestations';
 import type { ErreurLot } from './suppression';
 import type {
   ErreurChangementMotDePasse,
+  ErreurConfirmationAcces,
   ErreurComptes,
   ErreurConnexion,
+  ErreurDemandeAcces,
   ErreurDemandeLien,
   ErreurNouveauMotDePasseParLien,
   ErreurProfil,
@@ -1164,6 +1166,48 @@ export const textes = {
       ERREUR_INATTENDUE: 'Erreur inattendue du serveur : réessayez',
     } satisfies Record<ErreurProfil, string>,
   },
+  /** US-197 : pages publiques de la demande d'accès (planche 64, panneaux B, C et D). */
+  acces: {
+    demande: {
+      titre: 'Demander un accès',
+      explication:
+        'Indiquez votre nom et votre e-mail. Vous recevrez un lien pour confirmer votre adresse, puis un administrateur du club validera votre accès.',
+      nom: 'Nom',
+      email: 'E-mail',
+      valider: 'Recevoir le lien de confirmation',
+      enCours: 'Envoi…',
+      titreEnvoye: 'Vérifiez votre boîte mail',
+      envoye:
+        'Si cette adresse peut demander un accès, un lien de confirmation vient d’y être envoyé. Il est valable 1 heure. Pensez à regarder dans les indésirables.',
+      dejaUnCompte: 'Déjà un compte ?',
+      seConnecter: 'Se connecter',
+      horsLigne: 'Nécessite une connexion internet',
+      erreurs: {
+        INVITATION_INVALIDE:
+          'Ce lien d’invitation n’est plus valable : demandez-en un nouveau à un administrateur du club.',
+        TROP_D_ESSAIS: 'Trop d’essais depuis cet appareil : réessayez plus tard.',
+        HORS_LIGNE: 'Nécessite une connexion internet',
+        SERVEUR_NON_CONFIGURE: 'Serveur non configuré',
+        ERREUR_INATTENDUE: 'Erreur inattendue du serveur : réessayez',
+      } satisfies Record<ErreurDemandeAcces, string>,
+    },
+    confirmation: {
+      titre: 'Confirmer ma demande',
+      valider: 'Confirmer mon adresse e-mail',
+      enCours: 'Confirmation…',
+      titreConfirmee: 'Demande transmise',
+      confirmee:
+        'Votre adresse est confirmée. Un administrateur du club va examiner votre demande : vous recevrez un e-mail pour choisir votre mot de passe dès qu’elle sera acceptée.',
+      horsLigne: 'Nécessite une connexion internet',
+      erreurs: {
+        LIEN_INVALIDE: 'Ce lien n’est plus valable : refaites une demande avec le lien d’invitation.',
+        TROP_D_ESSAIS: 'Trop d’essais depuis cet appareil : réessayez plus tard.',
+        HORS_LIGNE: 'Nécessite une connexion internet',
+        SERVEUR_NON_CONFIGURE: 'Serveur non configuré',
+        ERREUR_INATTENDUE: 'Erreur inattendue du serveur : réessayez',
+      } satisfies Record<ErreurConfirmationAcces, string>,
+    },
+  },
   comptes: {
     titre: 'Comptes',
     entree: 'Comptes',
@@ -1198,6 +1242,35 @@ export const textes = {
       copie: 'Copié',
       fermer: 'J’ai transmis le mot de passe',
     },
+    /** US-199 : demandes d'accès en attente (planche 64). */
+    demandes: {
+      titre: 'Demandes d’accès',
+      nombre: (n: number) => `${n} demande${n > 1 ? 's' : ''} en attente`,
+      explication:
+        'Ces personnes ont confirmé leur e-mail. Elles n’ont accès à rien tant que vous ne leur donnez pas de rôle.',
+      demandeeLe: 'Demandée le',
+      accepter: 'Accepter',
+      refuser: (nom: string) => `Refuser la demande de ${nom}`,
+      infobulleRefuser: 'Refuser la demande',
+      confirmerRefus: 'Confirmer le refus',
+      roleDe: (nom: string) => `Rôle de ${nom}`,
+      acceptee: (nom: string) =>
+        `${nom} a désormais un compte : un e-mail lui permet de choisir son mot de passe (lien valable 7 jours).`,
+    },
+    /** US-196 : lien d'invitation du club (planche 64). */
+    invitation: {
+      titre: 'Ou partagez le lien d’invitation',
+      explication:
+        'Toute personne qui a ce lien peut demander un accès ; vous validez ensuite chaque demande. Régénérez-le s’il a circulé trop loin.',
+      lien: 'Lien d’invitation',
+      copier: 'Copier le lien',
+      copie: 'Lien copié',
+      autresActions: 'Autres actions pour le lien d’invitation',
+      regenerer: 'Régénérer le lien',
+      desactiver: 'Désactiver le lien',
+      aucun: 'Aucun lien d’invitation actif.',
+      creer: 'Créer un lien d’invitation',
+    },
     modifier: (nom: string) => `Modifier ${nom}`,
     reinitialiser: (nom: string) => `Réinitialiser le mot de passe de ${nom}`,
     confirmerReinitialisation: 'Confirmer la réinitialisation',
@@ -1222,6 +1295,7 @@ export const textes = {
       EMAIL_DEJA_UTILISE: 'Un compte utilise déjà cet e-mail',
       DERNIER_ADMINISTRATEUR: 'Il doit rester au moins un administrateur actif',
       COMPTE_INCONNU: 'Ce compte n’existe plus : rechargez la page',
+      DEMANDE_TRAITEE: 'Cette demande a déjà été traitée',
       SESSION_INVALIDE: 'Session expirée : reconnectez-vous',
       HORS_LIGNE: 'Nécessite une connexion internet',
       SERVEUR_NON_CONFIGURE: 'Serveur non configuré',

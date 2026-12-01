@@ -13,6 +13,7 @@ import {
   REGLE_COMPTE,
   demandeAutorisee,
   expirationLien,
+  expirationLienAcceptation,
   lienExpire,
   noterDemande,
   estCouleurAvatar,
@@ -232,6 +233,22 @@ export class Club extends DurableObject<Env> {
       )`);
     // US-133 (ADR-0029) : écrans géants, réglages d'affichage (pas une donnée d'escrime), une ligne par écran.
     ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS ecrans (id TEXT PRIMARY KEY, contenu TEXT NOT NULL)`);
+    // US-196 : lien d'invitation du club, une ligne au plus ; jeton NULL quand il est désactivé. Le jeton est gardé en
+    // clair, comme celui d'un écran (US-133), pour être réaffiché à l'administrateur.
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS invitation (id INTEGER PRIMARY KEY CHECK (id = 1), jeton TEXT)');
+    // US-197 : une demande d'accès par e-mail. Avant confirmation : empreinte du jeton du lien (NULL une fois utilisé),
+    // expiration et dates des demandes de l'heure (limite de 3), purgée à l'expiration (ADR-0014). Une fois confirmée
+    // (`confirmee_le`), elle attend la décision d'un administrateur (US-199).
+    ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS demandes_acces (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        nom TEXT NOT NULL,
+        empreinte TEXT,
+        expire_le INTEGER NOT NULL,
+        confirmee_le INTEGER,
+        demandes TEXT NOT NULL
+      )`);
   }
 
   /** US-030 : description des fichiers joints du club. */
@@ -266,6 +283,154 @@ export class Club extends DurableObject<Env> {
   /** US-030 : contenu d'un fichier par son nom (lecture publique), ou null s'il n'est plus gardé. */
   async lireFichier(nom: string): Promise<{ type: TypeFichier; octets: ArrayBuffer } | null> {
     return this.fichiers.lire(nom);
+  }
+
+  /** US-196 CA-1 / CA-4 : jeton du lien d'invitation, tiré à la première lecture ; null s'il est désactivé. */
+  async lireInvitation(jetonNeuf: string): Promise<string | null> {
+    const [ligne] = this.ctx.storage.sql.exec<{ jeton: string | null }>('SELECT jeton FROM invitation').toArray();
+    if (ligne) return ligne.jeton;
+    return this.ecrireInvitation(jetonNeuf);
+  }
+
+  /** US-196 CA-3 / CA-4 : remplace le jeton (régénération), ou le retire (null : désactivation). */
+  async ecrireInvitation(jeton: string | null): Promise<string | null> {
+    this.ctx.storage.sql.exec(
+      'INSERT INTO invitation (id, jeton) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET jeton = excluded.jeton',
+      jeton,
+    );
+    return jeton;
+  }
+
+  /**
+   * US-197 CA-3 / CA-4 / CA-7 : enregistre une demande d'accès pour cet e-mail, avec l'empreinte du jeton du lien de
+   * confirmation (le lien précédent est annulé). Renvoie l'e-mail à envoyer : 'confirmation', 'deja-compte' (un compte
+   * actif existe), ou null s'il ne faut rien envoyer (demande déjà confirmée, compte désactivé, plus de 3 demandes dans
+   * l'heure).
+   */
+  async preparerDemandeAcces(
+    email: string,
+    nom: string,
+    empreinte: string,
+  ): Promise<'confirmation' | 'deja-compte' | null> {
+    const maintenant = Date.now();
+    const [ligne] = this.ctx.storage.sql
+      .exec<{ demandes: string; confirmeeLe: number | null }>(
+        'SELECT demandes, confirmee_le AS confirmeeLe FROM demandes_acces WHERE email = ?',
+        email,
+      )
+      .toArray();
+    if (ligne && ligne.confirmeeLe !== null) return null;
+    const demandes = ligne ? (JSON.parse(ligne.demandes) as number[]) : [];
+    if (!demandeAutorisee(demandes, maintenant)) return null;
+    const compte = this.lireCompte('email', email);
+    const expireLe = expirationLien(maintenant);
+    this.ctx.storage.sql.exec(
+      `INSERT INTO demandes_acces (id, email, nom, empreinte, expire_le, demandes) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(email) DO UPDATE SET nom = excluded.nom, empreinte = excluded.empreinte,
+       expire_le = excluded.expire_le, demandes = excluded.demandes`,
+      crypto.randomUUID(),
+      email,
+      nom,
+      // Un compte existe : la ligne ne sert qu'à compter les demandes, aucun lien de confirmation ne vaut.
+      compte ? null : empreinte,
+      expireLe,
+      JSON.stringify(noterDemande(demandes, maintenant)),
+    );
+    await this.programmerPurge(expireLe);
+    if (compte) return compte.actif ? 'deja-compte' : null;
+    return 'confirmation';
+  }
+
+  /** Demande à confirmer pour cette empreinte : lien inconnu, utilisé, remplacé ou expiré donnent null. */
+  private demandeAConfirmer(empreinte: string): { id: string; nom: string; email: string } | null {
+    const [ligne] = this.ctx.storage.sql
+      .exec<{ id: string; nom: string; email: string; expireLe: number }>(
+        `SELECT id, nom, email, expire_le AS expireLe FROM demandes_acces
+         WHERE empreinte = ? AND confirmee_le IS NULL`,
+        empreinte,
+      )
+      .toArray();
+    if (!ligne || lienExpire(ligne.expireLe, Date.now())) return null;
+    return { id: ligne.id, nom: ligne.nom, email: ligne.email };
+  }
+
+  /** US-197 CA-5 : nom et e-mail de la demande d'un lien de confirmation valable, sans le consommer. */
+  async apercuDemandeAcces(empreinte: string): Promise<{ nom: string; email: string } | null> {
+    const demande = this.demandeAConfirmer(empreinte);
+    return demande ? { nom: demande.nom, email: demande.email } : null;
+  }
+
+  /** US-197 CA-5 / CA-6 : confirme la demande d'un lien valable, qui ne sert plus ; null sinon. */
+  async confirmerDemandeAcces(empreinte: string): Promise<{ nom: string; email: string } | null> {
+    const demande = this.demandeAConfirmer(empreinte);
+    if (!demande) return null;
+    this.ctx.storage.sql.exec(
+      'UPDATE demandes_acces SET empreinte = NULL, confirmee_le = ? WHERE id = ?',
+      Date.now(),
+      demande.id,
+    );
+    return { nom: demande.nom, email: demande.email };
+  }
+
+  /** US-199 CA-1 : demandes confirmées, en attente d'un administrateur, de la plus récente à la plus ancienne. */
+  async listerDemandesAcces(): Promise<{ id: string; nom: string; email: string; demandeeLe: number }[]> {
+    return this.ctx.storage.sql
+      .exec<{ id: string; nom: string; email: string; demandeeLe: number }>(
+        `SELECT id, nom, email, confirmee_le AS demandeeLe FROM demandes_acces
+         WHERE confirmee_le IS NOT NULL ORDER BY confirmee_le DESC`,
+      )
+      .toArray();
+  }
+
+  private demandeEnAttente(id: string): { nom: string; email: string } | null {
+    const [ligne] = this.ctx.storage.sql
+      .exec<{ nom: string; email: string }>(
+        'SELECT nom, email FROM demandes_acces WHERE id = ? AND confirmee_le IS NOT NULL',
+        id,
+      )
+      .toArray();
+    return ligne ?? null;
+  }
+
+  /**
+   * US-199 CA-2 / CA-4 : crée le compte de la demande avec ce rôle, actif et au mot de passe temporaire (un
+   * vérificateur que rien ne peut produire), et le lien « Choisir mon mot de passe » de 7 jours (table d'US-019).
+   * Refus : demande déjà traitée, ou compte créé entre-temps avec le même e-mail (la demande reste alors en attente).
+   */
+  async accepterDemandeAcces(
+    id: string,
+    role: Role,
+    secrets: { sel: string; verificateur: string; empreinte: string },
+  ): Promise<{ ok: true; compte: CompteStocke } | { ok: false; erreur: 'DEMANDE_TRAITEE' | 'EMAIL_DEJA_UTILISE' }> {
+    const demande = this.demandeEnAttente(id);
+    if (!demande) return { ok: false, erreur: 'DEMANDE_TRAITEE' };
+    if (this.lireCompte('email', demande.email)) return { ok: false, erreur: 'EMAIL_DEJA_UTILISE' };
+    const compteId = this.inserer({ ...demande, sel: secrets.sel, verificateur: secrets.verificateur }, role, true);
+    const expireLe = expirationLienAcceptation(Date.now());
+    this.ctx.storage.sql.exec(
+      `INSERT INTO demandes_reinitialisation (compte_id, empreinte, expire_le, demandes) VALUES (?, ?, ?, '[]')
+       ON CONFLICT(compte_id) DO UPDATE SET empreinte = excluded.empreinte, expire_le = excluded.expire_le`,
+      compteId,
+      secrets.empreinte,
+      expireLe,
+    );
+    this.ctx.storage.sql.exec('DELETE FROM demandes_acces WHERE id = ?', id);
+    await this.programmerPurge(expireLe);
+    return { ok: true, compte: this.lireCompte('id', compteId) as CompteStocke };
+  }
+
+  /** US-199 CA-3 / CA-4 : supprime la demande ; renvoie son nom et son e-mail, ou null si elle est déjà traitée. */
+  async refuserDemandeAcces(id: string): Promise<{ nom: string; email: string } | null> {
+    const demande = this.demandeEnAttente(id);
+    if (!demande) return null;
+    this.ctx.storage.sql.exec('DELETE FROM demandes_acces WHERE id = ?', id);
+    return demande;
+  }
+
+  /** US-197 CA-2 : vrai si ce jeton est celui du lien d'invitation actif. */
+  async invitationValide(jeton: string): Promise<boolean> {
+    const [ligne] = this.ctx.storage.sql.exec<{ jeton: string | null }>('SELECT jeton FROM invitation').toArray();
+    return ligne?.jeton != null && ligne.jeton === jeton;
   }
 
   /** US-004 CA-1 / CA-4 : vrai si les connexions à cet e-mail sont refusées. */
@@ -365,10 +530,12 @@ export class Club extends DurableObject<Env> {
     const maintenant = Date.now();
     this.ctx.storage.sql.exec('DELETE FROM essais_comptes WHERE expire_le <= ?', maintenant);
     this.ctx.storage.sql.exec('DELETE FROM demandes_reinitialisation WHERE expire_le <= ?', maintenant);
+    this.ctx.storage.sql.exec('DELETE FROM demandes_acces WHERE confirmee_le IS NULL AND expire_le <= ?', maintenant);
     const [suivant] = this.ctx.storage.sql
       .exec<{ prochain: number | null }>(
         `SELECT MIN(expire_le) AS prochain FROM (
-           SELECT expire_le FROM essais_comptes UNION ALL SELECT expire_le FROM demandes_reinitialisation)`,
+           SELECT expire_le FROM essais_comptes UNION ALL SELECT expire_le FROM demandes_reinitialisation
+           UNION ALL SELECT expire_le FROM demandes_acces WHERE confirmee_le IS NULL)`,
       )
       .toArray();
     if (suivant?.prochain) await this.ctx.storage.setAlarm(suivant.prochain);

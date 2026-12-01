@@ -125,6 +125,14 @@ describe('page « Mon profil » (US-016)', () => {
   });
 });
 
+describe('demande d’accès (US-197)', () => {
+  it('US-197 CA-1 et CA-5 : les deux pages sont publiques, et restent ouvertes à un compte connecté', () => {
+    expect(resoudreRoute('/acces', false)).toEqual({ page: 'demandeAcces' });
+    expect(resoudreRoute('/acces/confirmation', false)).toEqual({ page: 'confirmationAcces' });
+    expect(resoudreRoute('/acces', true)).toEqual({ page: 'demandeAcces' });
+  });
+});
+
 describe('mot de passe oublié (US-019)', () => {
   it('US-019 CA-1 et CA-4 : les deux pages sont publiques, et restent ouvertes à un compte connecté', () => {
     expect(resoudreRoute('/mot-de-passe-oublie', false)).toEqual({ page: 'motDePasseOublie' });

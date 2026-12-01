@@ -1,0 +1,201 @@
+<style>
+  body { margin: 0; background: #e9e5de; font-family: var(--police-texte); color: var(--texte); }
+  .planche { display: grid; grid-template-columns: 1180px 420px; gap: 32px; padding: 32px; width: max-content; }
+  .etiquette { font: 600 13px/1.3 var(--police-texte); letter-spacing: .08em; text-transform: uppercase; color: #55615f; margin: 0 0 10px; }
+  .cadre { background: var(--fond); border: 1px solid var(--bordure); border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px -20px #2f4b4a; }
+  .colonne { display: grid; gap: 28px; align-content: start; }
+  /* Entête */
+  .entete { display: flex; align-items: center; gap: 18px; padding: 12px 24px; background: var(--marque); color: var(--sur-marque); }
+  .entete .marque { font: 700 19px var(--police-titre); }
+  .entete .recherche { flex: 1; max-width: 360px; margin-left: 12px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--sur-marque) 14%, transparent); font-size: 14px; opacity: .85; }
+  .entete .bouton-entete { margin-left: auto; display: flex; gap: 18px; font-size: 14px; }
+  .entete .avatar { width: 30px; height: 30px; border-radius: 999px; background: var(--palette-tiffany); color: var(--sur-tiffany); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .page { padding: 18px 32px 32px; display: grid; gap: 20px; }
+  .fil { display: inline-flex; border: 1px solid var(--bordure); border-radius: var(--rayon, 10px); background: var(--surface); font-size: 14px; width: fit-content; overflow: hidden; }
+  .fil span { padding: 6px 12px; color: var(--texte-discret); }
+  .fil span + span { border-left: 1px solid var(--bordure); }
+  .fil .courant { background: var(--accent-teinte); color: var(--texte); font-weight: 600; }
+  h1 { font: 700 28px var(--police-titre); margin: 0; }
+  h2 { font: 700 18px var(--police-titre); margin: 0; display: flex; align-items: center; gap: 10px; }
+  .carte { background: var(--surface); border: 1px solid var(--bordure); border-radius: 14px; padding: 18px 20px; display: grid; gap: 14px; }
+  .carte.attente { border-color: var(--accent-teinte-bordure); box-shadow: inset 4px 0 0 var(--accent-fond); }
+  .compteur { background: var(--accent-fond); color: var(--sur-accent); border-radius: 999px; font-size: 13px; padding: 2px 9px; }
+  .discret { color: var(--texte-discret); font-size: 14px; margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--texte-discret); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--bordure); }
+  td { padding: 10px; border-bottom: 1px solid var(--bordure); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  select, .champ-texte { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--bordure-champ); border-radius: 8px; background: var(--surface); color: var(--texte); }
+  .actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+  button { font: 600 14px var(--police-texte); border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid transparent; }
+  .principal { background: var(--accent-fond); color: var(--sur-accent); }
+  .secondaire { background: var(--surface); color: var(--accent); border-color: var(--bordure-champ); }
+  .lien { background: none; color: var(--accent); padding: 8px 6px; }
+  .icone { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--bordure-champ); color: var(--texte); font-size: 18px; line-height: 1; }
+  .invitation { display: flex; gap: 10px; align-items: center; }
+  .invitation .champ-texte { flex: 1; font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--texte-discret); background: var(--surface-2); }
+  .menu { position: relative; }
+  .menu ul { position: absolute; right: 0; top: 40px; margin: 0; padding: 6px; list-style: none; background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; box-shadow: 0 12px 28px -14px #2f4b4a; width: 230px; font-size: 14px; z-index: 2; }
+  .menu li { padding: 8px 10px; border-radius: 6px; }
+  .menu li:first-child { background: var(--accent-teinte); }
+  .etat { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 999px; background: var(--etat-ok-fond); color: var(--sur-etat-ok-fond); }
+  .estompe { opacity: .55; }
+  /* Pages publiques (mobile) */
+  .mobile { width: 420px; }
+  .mobile .haut { background: var(--marque); color: var(--sur-marque); padding: 14px 20px; font: 700 17px var(--police-titre); }
+  .mobile .corps { padding: 28px 22px 34px; display: grid; gap: 16px; }
+  .mobile h1 { font-size: 23px; }
+  .champ { display: grid; gap: 6px; font-size: 14px; }
+  .champ label { font-weight: 600; }
+  .champ .champ-texte { padding: 10px 12px; font-size: 15px; }
+  .large { width: 100%; padding: 11px 14px; font-size: 15px; }
+  .pictogramme { width: 56px; height: 56px; border-radius: 999px; background: var(--accent-teinte); color: var(--accent); display: grid; place-items: center; font-size: 26px; }
+  /* E-mail */
+  .mail { width: 420px; background: var(--surface); }
+  .mail .bandeau { background: var(--marque); color: var(--sur-marque); padding: 16px 22px; font: 700 18px var(--police-titre); }
+  .mail .contenu { padding: 20px 22px 24px; display: grid; gap: 12px; font-size: 14px; line-height: 1.5; }
+  .mail .contenu p { margin: 0; }
+  .mail .objet { font-size: 13px; color: var(--texte-discret); padding: 10px 22px; border-bottom: 1px solid var(--bordure); background: var(--surface-2); }
+  .mail .bouton-mail { justify-self: start; background: var(--palette-sarcelle); color: #fff; padding: 10px 16px; border-radius: 8px; font-weight: 600; }
+  .reel th { text-transform: uppercase; font-size: 12px; letter-spacing: .06em; }
+  .reel td { font-size: 15px; }
+  .reel .champ-texte { background: var(--fond); min-height: 20px; }
+  .reel .icone { width: 50px; height: 42px; border-color: var(--accent); color: var(--accent); font-size: 17px; }
+  .reel .icone.danger { border-color: var(--etat-erreur); color: var(--etat-erreur); }
+  .reel .principal { padding: 11px 18px; }
+  .inactif { opacity: .5; }
+  .ligne-creation { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: end; }
+  .ligne-creation .champ-texte { padding: 11px 12px; display: block; }
+  .ligne-creation .select::after { content: ' ▾'; float: right; }
+  .invitation-bloc { border-top: 1px solid var(--bordure); padding-top: 14px; display: grid; gap: 8px; }
+  .sous-titre-carte { margin: 0; font-weight: 700; font-size: 15px; }
+</style>
+
+<div class="planche">
+  <div class="colonne">
+    <div>
+      <p class="etiquette">A · Comptes (administrateur) — demandes en attente et lien d'invitation</p>
+      <div class="cadre">
+        <div class="entete">
+          <span class="marque">Poule Position</span>
+          <span class="recherche">Rechercher une compétition…</span>
+          <span class="bouton-entete"><span>＋ Créer</span><span>Comptes</span><span>? Aide</span></span>
+          <span class="avatar">JL</span>
+        </div>
+        <div class="page reel">
+          <div class="fil"><span>⌂</span><span class="courant">Comptes</span></div>
+          <h1>Comptes</h1>
+
+          <section class="carte attente">
+            <h2>Demandes d'accès <span class="compteur">2</span></h2>
+            <p class="discret">Ces personnes ont confirmé leur e-mail. Elles n'ont accès à rien tant que vous ne leur donnez pas de rôle.</p>
+            <table>
+              <thead><tr><th>Nom</th><th>E-mail</th><th>Demandée le</th><th>Rôle</th><th></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>Camille Martin</td><td>camille.martin@gmail.com</td><td>01/12/2026 18:42</td>
+                  <td><select><option>Organisateur</option></select></td>
+                  <td><div class="actions"><button class="principal">Accepter</button><button class="icone danger" title="Refuser la demande">✕</button></div></td>
+                </tr>
+                <tr>
+                  <td>Hugo Bernard</td><td>hugo.b@outlook.fr</td><td>30/11/2026 21:05</td>
+                  <td><select><option>Organisateur</option></select></td>
+                  <td><div class="actions"><button class="principal">Accepter</button><button class="icone danger" title="Refuser la demande">✕</button></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="carte">
+            <h2>Nouveau compte</h2>
+            <div class="ligne-creation">
+              <div class="champ"><label>E-mail</label><span class="champ-texte"></span></div>
+              <div class="champ"><label>Nom</label><span class="champ-texte"></span></div>
+              <div class="champ"><label>Rôle</label><span class="champ-texte select">Organisateur</span></div>
+              <button class="principal inactif">Créer le compte</button>
+            </div>
+            <div class="invitation-bloc">
+              <p class="sous-titre-carte">Ou partagez le lien d'invitation</p>
+              <p class="discret">Toute personne qui a ce lien peut demander un accès ; vous validez ensuite chaque demande ci-dessus. Régénérez-le s'il a circulé trop loin.</p>
+              <div class="invitation">
+                <span class="champ-texte">https://poule-position.vercel.app/acces#k7Qm2vX9…pT4w</span>
+                <button class="secondaire">⧉ Copier le lien</button>
+                <div class="menu">
+                  <button class="icone" aria-label="Autres actions">⋯</button>
+                  <ul><li>↻ Régénérer le lien</li><li>⊘ Désactiver le lien</li></ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="carte">
+            <table>
+              <thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>État</th><th>Dernière<br>connexion</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>Compte E2E</td><td>e2e-organisateur@poule-position.test</td><td>Organisateur</td><td>Actif</td><td>13/11/2026 23:24</td><td><div class="actions"><button class="icone">✎</button><button class="icone">↻</button><button class="icone">⏸</button><button class="icone danger">✕</button></div></td></tr>
+                <tr><td>Julien L</td><td>…</td><td>Administrateur</td><td>Actif</td><td>01/12/2026 19:59</td><td><div class="actions"><button class="icone">✎</button><button class="icone">↻</button><button class="icone">⏸</button><button class="icone danger">✕</button></div></td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <p class="etiquette">E · E-mail aux administrateurs</p>
+      <div class="cadre mail" style="width: 560px">
+        <div class="objet">De : no-reply@pessac-escrime.fr · Objet : Nouvelle demande d'accès : Camille Martin</div>
+        <div class="bandeau">Poule Position</div>
+        <div class="contenu">
+          <p><strong>Camille Martin</strong> (camille.martin@gmail.com) demande un accès à Poule Position. Son e-mail est vérifié.</p>
+          <p>Tant que vous ne lui donnez pas de rôle, cette personne n'a accès à rien.</p>
+          <span class="bouton-mail">Traiter la demande</span>
+          <p class="discret">Le lien ouvre la page « Comptes ». Vous recevez cet e-mail parce que vous êtes administrateur.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="colonne">
+    <div>
+      <p class="etiquette">B · Lien d'invitation ouvert (smartphone ou PC)</p>
+      <div class="cadre mobile">
+        <div class="haut">Poule Position</div>
+        <div class="corps">
+          <h1>Demander un accès</h1>
+          <p class="discret">Indiquez votre nom et votre e-mail. Vous recevrez un lien pour confirmer votre adresse, puis un administrateur du club validera votre accès.</p>
+          <div class="champ"><label>Nom</label><span class="champ-texte">Camille Martin</span></div>
+          <div class="champ"><label>E-mail</label><span class="champ-texte">camille.martin@gmail.com</span></div>
+          <button class="principal large">Recevoir le lien de confirmation</button>
+          <p class="discret">Déjà un compte ? <span style="color: var(--accent)">Se connecter</span></p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <p class="etiquette">C · Après l'envoi</p>
+      <div class="cadre mobile">
+        <div class="corps">
+          <div class="pictogramme">✉</div>
+          <h1>Vérifiez votre boîte mail</h1>
+          <p class="discret">Si cette adresse peut demander un accès, un lien de confirmation vient d'y être envoyé. Il est valable 1 heure. Pensez à regarder dans les indésirables.</p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <p class="etiquette">D · Lien de confirmation ouvert, puis demande transmise</p>
+      <div class="cadre mobile">
+        <div class="corps">
+          <h1>Confirmer ma demande</h1>
+          <p class="discret">Camille Martin · camille.martin@gmail.com</p>
+          <button class="principal large">Confirmer mon adresse e-mail</button>
+          <hr style="border: 0; border-top: 1px dashed var(--bordure); width: 100%; margin: 6px 0">
+          <div class="pictogramme">✓</div>
+          <h1>Demande transmise</h1>
+          <p class="discret">Votre adresse est confirmée. Un administrateur du club va examiner votre demande : vous recevrez un e-mail pour choisir votre mot de passe dès qu'elle sera acceptée.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

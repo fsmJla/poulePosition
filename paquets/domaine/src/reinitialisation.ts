@@ -29,3 +29,10 @@ export function demandeAutorisee(demandes: readonly number[], maintenant: number
 export function noterDemande(demandes: readonly number[], maintenant: number): number[] {
   return [...recentes(demandes, maintenant), maintenant];
 }
+
+/** US-199 CA-2 : le lien « Choisir mon mot de passe » envoyé à l'acceptation d'une demande d'accès vaut 7 jours. */
+export const DUREE_LIEN_ACCEPTATION = 7 * 24 * 60 * 60_000;
+
+export function expirationLienAcceptation(maintenant: number): number {
+  return maintenant + DUREE_LIEN_ACCEPTATION;
+}
