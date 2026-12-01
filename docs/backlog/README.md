@@ -214,7 +214,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-182](US-182-affichage-impressions.md) | Poules par piste sans déborder sur le pied de page ; un seul cadre de focus sur les champs de recherche (bug, P1) | E7 | Terminée | US-124 |
 | [US-183](US-183-code-couleur-epreuves.md) | Code couleur des épreuves : couleur par épreuve sur toutes les impressions (en-tête option B) et dans l'onglet (P2) | E7 | Terminée | US-120, US-032 |
 | [US-184](US-184-impression-lisere-page-vide.md) | Impression : liseré dans la zone imprimable, plus de page vide en plus (bug, P1) | E7 | Terminée | US-183 |
-| [US-185](US-185-places-tirees-dans-le-journal.md) | Tenir les places tirées (tableaux de classement) dans le journal (technique) | E6 | Prête | US-108, US-114, US-158 |
+| [US-185](US-185-places-tirees-dans-le-journal.md) | Tenir les places tirées (tableaux de classement) dans le journal (technique) | E6 | En revue | US-108, US-114, US-158 |
 | [US-186](US-186-regler-places-tirees-formule.md) | Régler les places tirées sur la page Formule, présentée en cartes | E6 | Prête | US-185 |
 | [US-187](US-187-changer-formule-en-cours.md) | Changer les places tirées ou la consolante en cours d'épreuve, en voyant l'effet | E6 | Prête | US-186, (US-190) |
 | [US-188](US-188-tirer-les-places-au-tableau.md) | Voir, appeler et saisir les matchs de classement dans l'étape Tableau | E6 | Prête | US-185, US-110 à US-115 |
