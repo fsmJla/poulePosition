@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F11 (exigences §3)
 - **Priorité :** P1
 - **Type :** bug
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-183
 - **Branche / PR :** `us/US-184-impression-lisere-page-vide`
 
@@ -49,3 +49,4 @@ Inchangé.
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée et corrigée sur retour d'essai de US-183. |
+| 2026-12-01 | Recette OK sur dev par l'utilisateur (liseré visible, une seule page) : Terminée. |
