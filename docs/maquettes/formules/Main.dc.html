@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Formule : réglage avant l'épreuve</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&amp;family=Figtree:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#066f6c}a:hover{color:#044e4c}
+</style>
+</helmet>
+<div style="width: 1360px; min-height: 1720px; background: #f7f4ef; color: #1c2b2a; font-family: 'Figtree', 'Segoe UI', system-ui, sans-serif; font-size: 16px; line-height: 1.5">
+
+<header style="display: flex; align-items: center; gap: 16px; padding: 8px 24px; background: #2f4b4a; color: #f7f4ef">
+<a href="Main.dc.html" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 21px; color: #f7f4ef; text-decoration: none">Poule Position</a>
+<label style="flex: 1 1 220px; max-width: 440px; margin-left: 24px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 10px; background: #f7f4ef; color: #55615f">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+<input type="search" aria-label="Rechercher" placeholder="Rechercher une épreuve, une compétition…" style="flex: 1; min-width: 0; border: none; outline: none; background: transparent; font: inherit; font-size: 15px">
+</label>
+<div style="display: flex; align-items: center; gap: 4px; margin-left: auto">
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 18px 0 14px; border: none; border-radius: 10px; background: #0abab5; color: #0f1716; font: inherit; font-weight: 600">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Créer</button>
+<button type="button" aria-label="Menu de compte" style="width: 40px; height: 40px; margin-left: 8px; border: 2px solid #f7f4ef; border-radius: 999px; background: #066f6c; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600">JL</button>
+</div>
+</header>
+
+<div style="max-width: 1240px; margin: 0 auto; padding: 20px 24px 64px; display: flex; flex-direction: column; gap: 20px">
+
+<nav aria-label="Fil d'Ariane" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #55615f; font-size: 15px">
+<a href="Main.dc.html">Accueil</a><span aria-hidden="true">›</span>
+<a href="Main.dc.html">Challenge de Noël</a><span aria-hidden="true">›</span>
+<a href="Main.dc.html">Challenge jeunes</a><span aria-hidden="true">›</span>
+<span aria-current="page" style="color: #1c2b2a">M13 Dames</span>
+</nav>
+
+<div style="display: flex; align-items: flex-start; gap: 24px">
+
+<nav aria-label="Étapes de l'épreuve" style="flex: 0 0 216px; display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid #e2dbd0; border-radius: 14px; background: #ffffff">
+<sc-for list="{{ etapes }}" as="s" hint-placeholder-count="7">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: {{ s.couleur }}; text-decoration: none">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="{{ s.icone }}"></path></svg>
+<span style="flex: 1">{{ s.nom }}</span>
+<span style="color: #55615f; font-size: 13px">{{ s.compte }}</span>
+</a>
+</sc-for>
+<div style="height: 1px; margin: 8px 4px; background: #e2dbd0"></div>
+<a href="Main.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #e3f1f0; color: #066f6c; font-weight: 600; text-decoration: none">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v6a4 4 0 0 0 4 4h6a4 4 0 0 1 4 4v4M3 5l2-2 2 2M17 19l2 2 2-2"></path></svg>
+<span>Formule</span></a>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #1c2b2a; text-decoration: none">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M16 4v4M10 10v4M18 16v4"></path></svg>
+<span>Paramètres</span></a>
+</nav>
+
+<main style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 32px; line-height: 1.15">Formule</h1>
+<span style="display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; background: #efe9e0; font-size: 14px; font-weight: 600">En préparation</span>
+</div>
+<div style="color: #55615f">Poules en 5 touches · tableau en 15 touches · places tirées jusqu'à la 8e · consolante</div>
+</div>
+<button type="button" aria-label="Autres actions : historique de la formule" title="Autres actions" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #7d8886; border-radius: 10px; background: #ffffff; color: #1c2b2a">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+</button>
+</div>
+
+<section aria-labelledby="t-schema" style="display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border: 1px solid #e2dbd0; border-radius: 14px; background: #ffffff">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 id="t-schema" style="margin: 0; font-size: 17px; font-weight: 600">Déroulé prévu</h2>
+<span style="color: #55615f; font-size: 14px">D'après 24 présentes : poules de 6, tableau de 32</span>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<sc-for list="{{ schema }}" as="e" hint-placeholder-count="5">
+<li style="display: flex; align-items: center; gap: 8px">
+<span style="display: inline-flex; flex-direction: column; padding: 8px 14px; border-radius: 10px; border: 1px solid {{ e.bordure }}; background: {{ e.fond }}">
+<strong style="font-weight: 600; font-size: 15px">{{ e.nom }}</strong>
+<span style="color: #55615f; font-size: 13px">{{ e.detail }}</span>
+</span>
+<sc-if value="{{ e.fleche }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="color: #55615f">→</span></sc-if>
+</li>
+</sc-for>
+</ol>
+<div style="color: #55615f; font-size: 14px">95 matchs au total : 60 en poules, 23 au tableau, 5 de classement, 7 de consolante</div>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<section aria-labelledby="t-poules" style="display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border: 1px solid #e2dbd0; border-radius: 14px; background: #ffffff">
+<h2 id="t-poules" style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"></path></svg>Poules</h2>
+<label style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><span>Touches</span>
+<input type="number" value="5" style="width: 80px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #7d8886; border-radius: 10px; font: inherit"></label>
+<label style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><span>Durée d'un match</span>
+<span style="display: flex; align-items: center; gap: 6px"><input type="number" value="3" style="width: 80px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #7d8886; border-radius: 10px; font: inherit"> min</span></label>
+</section>
+
+<section aria-labelledby="t-tableau" style="display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border: 1px solid #e2dbd0; border-radius: 14px; background: #ffffff">
+<h2 id="t-tableau" style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 5h6v14H3M9 12h6M15 8v8M15 12h6"></path></svg>Tableau</h2>
+<label style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><span>Touches</span>
+<select style="width: 80px; height: 44px; padding: 0 8px; border: 1px solid #7d8886; border-radius: 10px; background: #ffffff; font: inherit"><option>15</option><option>10</option></select></label>
+<label style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><span>Périodes</span>
+<span style="display: flex; align-items: center; gap: 6px"><select style="height: 44px; padding: 0 8px; border: 1px solid #7d8886; border-radius: 10px; background: #ffffff; font: inherit"><option>Selon les touches (3)</option></select> × <input type="number" value="3" style="width: 64px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #7d8886; border-radius: 10px; font: inherit"> min</span></label>
+<label style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><span>Repos entre les périodes</span>
+<span style="display: flex; align-items: center; gap: 6px"><input type="number" value="1" style="width: 64px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #7d8886; border-radius: 10px; font: inherit"> min</span></label>
+</section>
+</div>
+
+<section aria-labelledby="t-places" style="display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 2px solid #b9dcda; border-radius: 14px; background: #ffffff">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 id="t-places" style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 5h6v14H3M9 12h6M15 8v8M15 12h6"></path></svg>Places et consolante</h2>
+<span style="color: #55615f; font-size: 14px">Pour faire tirer davantage. Se change aussi en cours d'épreuve, selon l'humeur des tireuses et l'heure.</span>
+</div>
+
+<fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 8px">
+<legend style="margin-bottom: 8px; font-weight: 600">Places tirées</legend>
+<sc-for list="{{ places }}" as="p" hint-placeholder-count="5">
+<label style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; border: 1px solid {{ p.bordure }}; border-radius: 10px; background: {{ p.fond }}">
+<input type="radio" name="places" checked="{{ p.choisi }}" style="width: 20px; height: 20px; accent-color: #066f6c">
+<span style="flex: 1; display: flex; flex-direction: column">
+<span style="font-weight: 600">{{ p.nom }}</span>
+<span style="color: #55615f; font-size: 14px">{{ p.detail }}</span>
+</span>
+<span style="color: #55615f; font-size: 14px; white-space: nowrap">{{ p.matchs }}</span>
+</label>
+</sc-for>
+<span style="color: #55615f; font-size: 14px">Les perdantes de chaque tour continuent pour départager leurs places. Au-delà de la dernière place tirée, les places suivent le rang après poules.</span>
+</fieldset>
+
+<div style="height: 1px; background: #e2dbd0"></div>
+
+<label style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid #b9dcda; border-radius: 10px; background: #f1f8f7">
+<input type="checkbox" checked style="width: 20px; height: 20px; margin-top: 2px; accent-color: #066f6c">
+<span style="flex: 1; display: flex; flex-direction: column">
+<span style="font-weight: 600">Consolante pour les éliminées du 1er tour du tableau</span>
+<span style="color: #55615f; font-size: 14px">Un tableau à part, avec sa gagnante et son classement. Il ne change pas le classement final de l'épreuve.</span>
+<span style="color: #55615f; font-size: 14px">Prévu : 8 éliminées du tableau de 32 · tableau de 8</span>
+</span>
+<span style="color: #55615f; font-size: 14px; white-space: nowrap">+7 matchs</span>
+</label>
+
+<label style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<span style="display: flex; flex-direction: column"><span>Touches des matchs de classement et de la consolante</span><span style="color: #55615f; font-size: 14px">Par défaut, celles du tableau. Moins de touches pour gagner du temps.</span></span>
+<select style="width: 80px; height: 44px; padding: 0 8px; border: 1px solid #7d8886; border-radius: 10px; background: #ffffff; font: inherit"><option>10</option><option>5</option><option>15</option></select></label>
+</section>
+
+<section aria-labelledby="t-histo" style="display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; border: 1px solid #e2dbd0; border-radius: 14px; background: #ffffff">
+<h2 id="t-histo" style="margin: 0; font-size: 17px; font-weight: 600">Historique de la formule</h2>
+<ol style="margin: 0; padding-left: 20px; color: #55615f; font-size: 15px">
+<li>28/11 à 18 h 02 · organisateur@club.fr · Places tirées jusqu'à la 8e · Consolante activée · Classement et consolante en 10 touches</li>
+</ol>
+</section>
+
+<div style="display: flex; justify-content: flex-end; gap: 12px; padding-top: 4px">
+<button type="button" style="height: 44px; padding: 0 18px; border: 1px solid #7d8886; border-radius: 10px; background: #ffffff; color: #1c2b2a; font: inherit; font-weight: 600">Annuler les changements</button>
+<button type="button" style="height: 44px; padding: 0 20px; border: none; border-radius: 10px; background: #0abab5; color: #0f1716; font: inherit; font-weight: 600">Enregistrer la formule</button>
+</div>
+
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":1720}}'>
+class Component extends DCLogic {
+renderVals() {
+const etape = (nom, icone, compte) => ({ nom, icone, compte, couleur: '#1c2b2a' });
+const place = (nom, detail, matchs, choisi) => ({ nom, detail, matchs, choisi, fond: choisi ? '#f1f8f7' : '#ffffff', bordure: choisi ? '#066f6c' : '#e2dbd0' });
+const bloc = (nom, detail, fleche, neuf) => ({ nom, detail, fleche, fond: neuf ? '#f1f8f7' : '#f7f4ef', bordure: neuf ? '#b9dcda' : '#e2dbd0' });
+return {
+etapes: [
+etape('Résumé', 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', ''),
+etape('Inscriptions', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M18 8v6M15 11h6', '24'),
+etape('Émargement', 'M9 4h6v3H9zM9 5.5H6V21h12V5.5h-3M9 14l2 2 4-4', '24/24'),
+etape('Poules', 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18', ''),
+etape('Classement', 'M4 20V12h5v8M9 20V6h6v14M15 20v-5h5v5', ''),
+etape('Tableau', 'M3 5h6v14H3M9 12h6M15 8v8M15 12h6', ''),
+etape('Impressions', 'M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z', '')
+],
+schema: [
+bloc('Poules', '4 poules de 6 · 5 touches', true, false),
+bloc('Tableau de 32', '24 qualifiées · 15 touches', true, false),
+bloc('Places 1 à 8', '3e place et places 5 à 8 · 10 touches', true, true),
+bloc('Consolante', 'éliminées du 1er tour · 10 touches', false, true)
+],
+places: [
+place('Aucune', 'Deux 3es ex æquo, puis le rang après poules', '+0 match', false),
+place('Jusqu’à la 4e', 'Match pour la 3e place', '+1 match', false),
+place('Jusqu’à la 8e', '3e place, puis les perdantes des quarts tirent les places 5 à 8', '+5 matchs', true),
+place('Jusqu’à la 16e', 'Et les perdantes du tableau de 16 tirent les places 9 à 16', '+17 matchs', false),
+place('Toutes les places', 'Jusqu’à la 24e : chacune a une place tirée, sans ex æquo', '+29 matchs', false)
+]
+};
+}
+}
+</script>
+</body>
+</html>

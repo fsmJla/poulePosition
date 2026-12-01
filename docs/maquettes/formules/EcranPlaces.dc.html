@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Écran géant : places et consolante</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&amp;family=Figtree:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#066f6c}a:hover{color:#044e4c}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: #f7f4ef; color: #1c2b2a; font-family: 'Figtree', 'Segoe UI', sans-serif; font-size: 16px">
+
+<header style="display: flex; align-items: center; gap: 32px; padding: 16px 48px; border-bottom: 1px solid #e2dbd0">
+<div style="width: 58px; height: 58px; margin-right: -16px; border-radius: 999px; border: 2px dashed #7d8886; display: flex; align-items: center; justify-content: center; color: #55615f; font-size: 13px">Logo</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="color: #55615f; font-size: 24px">Challenge de Noël · Gymnase Bellegrave</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 44px; line-height: 1.1">Sabre M13 Dames</span>
+</div>
+<span style="margin-left: auto; padding: 6px 13px; border-radius: 999px; background: #e3f1f0; color: #044e4c; font-size: 26px; font-weight: 700">Places et consolante</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 52px">14:12</span>
+</header>
+
+<main style="flex: 1; min-height: 0; padding: 24px 48px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px">
+
+<sc-for list="{{ panneaux }}" as="pan" hint-placeholder-count="2">
+<section style="display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 20px; border: 2px solid #e2dbd0; border-radius: 14px">
+<div style="display: flex; align-items: baseline; gap: 12px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px">{{ pan.titre }}</h2>
+<span style="color: #55615f; font-size: 22px">{{ pan.detail }}</span>
+</div>
+<div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px">
+<sc-for list="{{ pan.colonnes }}" as="col" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; min-height: 0">
+<h3 style="align-self: center; margin: 0 0 8px; padding: 3px 14px; border-radius: 999px; background: {{ col.fondTitre }}; color: {{ col.couleurTitre }}; font-size: 21px; font-weight: 800; white-space: nowrap">{{ col.titre }}</h3>
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 12px; font-size: 21px">
+<sc-for list="{{ col.matchs }}" as="m" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; overflow: hidden; border: 1px solid {{ m.bord }}; border-left: 6px solid {{ m.bordGauche }}; border-radius: 8px; background: #ffffff; box-shadow: 0 8px 24px rgb(0 0 0 / 0.12)">
+<sc-if value="{{ m.etiquette }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 2px 10px; background: {{ m.fondEtiquette }}; color: {{ m.couleurEtiquette }}; font-size: 15px; font-weight: 700">{{ m.etiquette }}</div>
+</sc-if>
+<sc-for list="{{ m.places }}" as="p" hint-placeholder-count="2">
+<div style="display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 10px; border-top: {{ p.trait }}; background: {{ p.fond }}; line-height: 1.3">
+<span style="color: #55615f; font-size: 15px; font-weight: 700">{{ p.rang }}</span>
+<span style="overflow: hidden; color: {{ p.couleur }}; font-weight: {{ p.graisse }}; font-style: {{ p.style }}; text-overflow: ellipsis; white-space: nowrap">{{ p.nom }}</span>
+<span style="min-width: 30px; padding: 0 4px; border-radius: 5px; background: {{ p.fondScore }}; color: {{ p.couleurScore }}; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums">{{ p.score }}</span>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-for>
+
+</main>
+
+<footer style="display: flex; align-items: center; gap: 16px; padding: 14px 37px; border-top: 1px solid #e2dbd0; color: #55615f; font-size: 24px">
+<div style="flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; border-radius: 8px; background: #ffffff">
+<span style="flex: none; padding: 6px 14px; background: #066f6c; color: #ffffff; font-weight: 700">Sabre M13 Dames</span>
+<span style="padding: 0 16px; color: #1c2b2a; white-space: nowrap">Consolante · ROUSSEL I. 10 – 7 FAURE L.</span>
+<span style="padding: 0 16px; color: #1c2b2a; white-space: nowrap">Consolante · GIRARD N. 10 – 4 BLANC E.</span>
+<span style="padding: 0 16px; color: #1c2b2a; white-space: nowrap">Quarts · MARTIN L. 15 – 9 PETIT L.</span>
+</div>
+<span style="flex: none">Mis à jour à 14:12</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+const pl = (rang, nom, score, etat) => {
+const gagnant = etat === 'gagnant';
+const inconnu = etat === 'inconnu';
+return { rang, nom, score,
+fond: gagnant ? '#e3f1f0' : '#ffffff',
+couleur: inconnu ? '#55615f' : '#1c2b2a',
+graisse: gagnant ? 800 : (inconnu ? 400 : 600),
+style: 'normal',
+fondScore: gagnant ? '#066f6c' : 'transparent',
+couleurScore: gagnant ? '#ffffff' : '#1c2b2a',
+trait: 'none' };
+};
+const match = (a, b, etat) => {
+const b2 = Object.assign({}, b, { trait: '1px solid #e2dbd0' });
+const appele = etat === 'enPiste' || etat === 'aTirer';
+return {
+places: [a, b2],
+bord: appele ? '#a86b12' : '#b9dcda',
+bordGauche: appele ? '#a86b12' : '#066f6c',
+etiquette: '',
+fondEtiquette: '#fbf3e2', couleurEtiquette: '#8a560c'
+};
+};
+const fix = (m) => Object.assign(m, { bord: '#a86b12', bordGauche: '#a86b12' });
+const col = (titre, matchs, finale) => ({ titre, matchs, fondTitre: finale ? '#fbf3e2' : '#e3f1f0', couleurTitre: finale ? '#8a560c' : '#066f6c' });
+const inc = (nom) => pl('', nom, '', 'inconnu');
+return {
+panneaux: [
+{ titre: 'Places 5 à 8', detail: 'perdantes des quarts · 10 touches', colonnes: [
+col('Demi-finales', [
+match(pl('8', 'PETIT Louise', '', ''), pl('13', 'LEFEBVRE Mia', '', ''), 'enPiste'),
+match(inc('Perdante du quart 3'), inc('Perdante du quart 4'), '')
+], false),
+col('5e place', [match(inc('Gagnante demie 1'), inc('Gagnante demie 2'), '')], true),
+col('7e place', [match(inc('Perdante demie 1'), inc('Perdante demie 2'), '')], false)
+]},
+{ titre: 'Consolante', detail: 'éliminées du tableau de 32 · 10 touches', colonnes: [
+col('1er tour', [
+match(pl('17', 'GIRARD Nina', '10', 'gagnant'), pl('24', 'BLANC Eva', '4', ''), ''),
+match(pl('20', 'FAURE Léna', '7', ''), pl('21', 'ROUSSEL Ines', '10', 'gagnant'), ''),
+fix(match(pl('19', 'MERCIER Clara', '', ''), pl('22', 'BOYER Lou', '', ''), ''), 'À tirer · piste 5'),
+fix(match(pl('18', 'CHEVALIER Sarah', '', ''), pl('23', 'GAUTIER Romane', '', ''), ''), 'En piste 6')
+], false),
+col('Demi-finales', [
+match(pl('17', 'GIRARD Nina', '', ''), pl('21', 'ROUSSEL Ines', '', ''), ''),
+match(inc('–'), inc('–'), '')
+], false),
+col('Finale', [match(inc('–'), inc('–'), '')], true)
+]}
+]
+};
+}
+}
+</script>
+</body>
+</html>

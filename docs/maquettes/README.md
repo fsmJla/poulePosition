@@ -11,6 +11,7 @@ des écrans. Les couleurs et les polices restent celles de la charte « Calme r�
 | **Saisie des scores** | Afficheur et pavé à la demande : tableau et poules sur le PC, poule et tableau sur smartphone (US-117, US-118) | 2026-11-20 | https://claude.ai/artifact/8u3AY5FxxKCkULtwobhd8b | [`deroule/`](deroule/) (sources `Saisie*.dc.html`) |
 | **Impressions** | Étape « Impressions » et les huit documents imprimés de l'épreuve (Epic 7, US-120 à US-128) | 2026-11-20 | https://claude.ai/artifact/G2APfbhZzKQFy4PCi2NQ3P | [`impressions/`](impressions/) |
 | **Affichage en direct** | Écran géant (appel, poules, classement, tableau, podium), onglet « Écrans » de la manifestation, réglage d'un écran, spectateur sur smartphone (Epic 9, US-133 à US-138) | 2026-11-21 | https://claude.ai/artifact/XQV7W2qNRrbRHhuKQ8sEA7 | [`direct/`](direct/) |
+| **Formules de challenge** | Formule en cartes (places tirées, consolante, changement en cours), onglets des tableaux, smartphone, vue « Places et consolante » de l'écran géant (US-185 à US-192) | 2026-12-01 | https://claude.ai/artifact/XYchsHH9qbYxnieGFZbu9U | [`formules/`](formules/) |
 
 Les canevas sont privés (compte de l'utilisateur). Les dossiers `ihm/` et `deroule/` en gardent deux copies :
 
@@ -454,6 +455,23 @@ l'utilisateur) ; sans logo, chaque écran reste celui d'avant.
 | 54 | Impressions | Logo à gauche de l'en-tête du gabarit commun, 14 mm de haut (US-174) |
 | 55 | Pages publiques | Logo devant le nom de la manifestation sur l'accueil public, et dans l'en-tête du suivi en direct (US-175) |
 | 56 | Écran géant | Logo en haut à gauche, devant le nom de l'épreuve, sur toutes les vues (US-176) |
+
+## Maquette « Formules de challenge » (validée le 2026-12-01)
+
+Places tirées (tableaux de classement) et consolante, réglables avant et pendant l'épreuve (US-185 à US-192).
+Canevas : https://claude.ai/artifact/XYchsHH9qbYxnieGFZbu9U ; sources et captures dans [`formules/`](formules/). La planche
+61 suit l'écran géant livré (arbre d'US-143), pas la planche 34, qui n'est plus à jour.
+
+| N° | Planche | Capture | Source | Taille | Ce qu'elle fixe |
+|---|---|---|---|---|---|
+| 57 | Formule : réglage avant l'épreuve | [`formules/57-formule.png`](formules/57-formule.png) | `formules/Main.dc.html` | 1360 × 1720 | Page Formule en cartes : « Déroulé prévu » (blocs et total des matchs), Poules, Tableau, « Places et consolante » (places tirées avec le nombre de matchs de chaque option, case « Consolante », touches de classement), historique, « Enregistrer la formule » (US-186, US-190) |
+| 58 | Formule : changement en cours d'épreuve | [`formules/58-formule-en-cours.png`](formules/58-formule-en-cours.png) | `formules/FormuleEnCours.dc.html` | 1360 × 1500 | Bandeau d'état, étiquette « formule actuelle », écarts en matchs, carte « Confirmer le changement de formule » (matchs ajoutés, à tirer tout de suite, « Matchs restants : 6 → 17 », pistes libres) (US-187) |
+| 59 | Tableau : places 5 à 8 et consolante | [`formules/59-tableau-places.png`](formules/59-tableau-places.png) | `formules/TableauPlaces.dc.html` | 1360 × 1120 | Onglets « Tableau principal · Places 5 à 8 · Consolante » avec avancement, au-dessus des pilules des tours ; carte de saisie et arbre du tableau choisi (US-188, US-190) |
+| 60 | Smartphone : places et consolante | [`formules/60-smartphone-formule.png`](formules/60-smartphone-formule.png) | `formules/MobileFormule.dc.html` | 390 × 1500 | Une colonne, « Poules et tableau » repliée, barre « +11 matchs » et « Enregistrer la formule » au-dessus des onglets (US-186) |
+| 61 | Écran géant : places et consolante | [`formules/61-ecran-places.png`](formules/61-ecran-places.png) | `formules/EcranPlaces.dc.html` | 1920 × 1080 | Vue à part : un cadre par tableau (places, consolante), arbre de l'écran livré, bandeau des derniers scores préfixés du tableau (US-191) |
+
+Les captures sont faites à partir des sources par un rendu local (gabarits remplis, Playwright), à la taille de la
+planche.
 
 ## Règle pour les nouvelles US
 

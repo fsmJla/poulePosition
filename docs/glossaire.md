@@ -29,7 +29,12 @@ l'ajoute ici avant de l'utiliser.
 | Type d'épreuve | Individuelle, équipes de 2 (relais à 20 touches) ou équipes de 3 (relais à 45 touches). | `typeEpreuve` : `individuelle`, `equipes2`, `equipes3` |
 | Horaires | Heure d'appel (pointage des tireurs), de scratch (clôture des inscriptions sur place) et de début des poules. | `appel`, `scratch`, `debutPoules` |
 | Statut d'une épreuve | En préparation → En cours → Terminée ; Archivée (réversible). | `statut` : `preparation`, `enCours`, `terminee`, `archivee` |
-| Match pour la 3e place | Match facultatif entre les perdants des demi-finales ; sans lui, deux 3es ex æquo. | `matchTroisieme` |
+| Match pour la 3e place | Match facultatif entre les perdants des demi-finales ; sans lui, deux 3es ex æquo. Depuis US-185, c'est la valeur « jusqu'à la 4e » des places tirées. | `matchTroisieme` |
+| Places tirées | Réglage de la formule : jusqu'à quelle place les tireurs se départagent par des matchs (aucune, jusqu'à la 4e, la 8e, la 16e…, ou toutes) ; au-delà, le rang après poules (US-185). | `placesTirees` |
+| Tableau de classement | Tableau où les perdants d'un même tour tirent leurs places (« Places 5 à 8 ») ; ses perdants tirent à leur tour les places du bas (US-185). | `tableauClassement` |
+| Match de classement | Match d'un tableau de classement, ou match pour la 3e place ; il se tire avec les touches de classement. | `matchClassement` |
+| Touches de classement | Touches des matchs de classement et de la consolante ; par défaut, celles du tableau (US-185). | `touchesClassement` |
+| Consolante | Tableau à part pour les éliminés du premier tour du tableau principal, avec sa gagnante et son classement ; elle ne change pas le classement final (US-189). | `consolante` |
 | Formule | Enchaînement des tours (ex. un tour de poules puis un tableau à élimination directe). | `formule` |
 | Tour | Étape de la formule : tour de poules ou tableau. | `tour` |
 | Poule | Groupe de tireurs qui se rencontrent tous (en général 5 à 7), sur une piste. | `poule` |
@@ -54,7 +59,7 @@ l'ajoute ici avant de l'utiliser.
 | Placement de la FIE | Ordre des places du tableau : au premier tour, le rang r rencontre le rang T + 1 − r, et les meilleurs rangs ne se rencontrent qu'aux derniers tours (US-108). | `placementFIE` |
 | Appel (d'un match) | Attribution d'une piste à un match du tableau, avec l'heure ; « En piste N » quand la piste est libre, « À tirer · piste N » quand elle est encore occupée (US-112). | `MatchTableauAppele` |
 | Victoire par priorité | Victoire désignée à égalité de touches au tireur qui a la priorité à la fin de la minute supplémentaire (US-108). | `parPriorite` |
-| Classement final | Classement de l'épreuve après le tableau : 1er, 2e, 3es (ex aequo sans match pour la 3e place), puis les éliminés de chaque tour par rang après poules (US-115). | `classementFinal` |
+| Classement final | Classement de l'épreuve après le tableau : 1er, 2e, 3es (ex aequo sans match pour la 3e place), puis les éliminés de chaque tour par rang après poules (US-115) ; places distinctes jusqu'à la dernière place tirée (US-185). | `classementFinal` |
 | Piste | Aire de combat numérotée, où se tient une poule ou un match. | `piste` |
 | Arbitre | Personne qui dirige les matchs d'une piste et note les scores. | `arbitre` |
 | Feuille de poule | Grille imprimée des matchs et résultats d'une poule. | `feuillePoule` |
