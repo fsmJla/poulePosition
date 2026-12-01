@@ -3,10 +3,13 @@
   // score (saisi depuis la feuille papier) est rejetée — le PC fait foi. Le bandeau les compte et ouvre leur liste :
   // le match, le score proposé, le score retenu, l'auteur.
   import { matchsDePoule, type EtatPoules, type LigneSaisie } from '@poule-position/domaine';
+  import { ecarteesNonVues, lireEcarteesVues, marquerEcarteesVues } from '../lib/ecartees-vues';
   import { textes } from '../lib/textes';
   import Icone from './Icone.svelte';
 
   interface Proprietes {
+    /** US-194 : « Fermer » est retenu pour cette épreuve. */
+    epreuveId: string;
     lignes: LigneSaisie[];
     etat: EtatPoules;
     touches: number;
@@ -14,14 +17,20 @@
     nomsVersIds: Map<string, string>;
   }
 
-  let { lignes, etat, touches, nomsVersIds }: Proprietes = $props();
+  let { epreuveId, lignes, etat, touches, nomsVersIds }: Proprietes = $props();
 
   const t = textes.saisie.recues;
 
   const ecartees = $derived(lignes.filter((l) => l.resultat === 'refusee' && l.motif === 'MATCH_DEJA_SAISI'));
-  let vues = $state(0);
+  // US-194 : la date de la plus récente saisie écartée déjà vue, gardée sur ce PC ; une nouvelle fait revenir le bandeau.
+  let vuJusqua = $derived(lireEcarteesVues(epreuveId));
   let ouvert = $state(false);
-  const visible = $derived(ecartees.length > vues);
+  const visible = $derived(
+    ecarteesNonVues(
+      ecartees.map((l) => l.date),
+      vuJusqua,
+    ),
+  );
 
   const retenu = (l: LigneSaisie) => {
     const poule = etat.poules.find(({ numero }) => numero === l.poule);
@@ -51,7 +60,8 @@
         type="button"
         class="lien"
         onclick={() => {
-          vues = ecartees.length;
+          vuJusqua = Math.max(vuJusqua, ...ecartees.map((l) => l.date));
+          marquerEcarteesVues(epreuveId, vuJusqua);
           ouvert = false;
         }}>{t.fermer}</button
       >

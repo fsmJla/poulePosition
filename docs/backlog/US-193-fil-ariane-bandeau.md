@@ -4,7 +4,7 @@
 - **Fonctionnalité :** IHM de l'organisateur (exigences §3)
 - **Priorité :** P3
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-054
 - **Branche / PR :** `us/US-193-fil-ariane-bandeau`
 
@@ -65,3 +65,4 @@ Sans objet : le fil se construit sur l'appareil (US-054), le style ne change rie
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée, à partir de la proposition E choisie par l'utilisateur ; implémentée ; en revue |
+| 2026-12-01 | Validée par l'utilisateur ; mergée dans `dev` ; terminée |
