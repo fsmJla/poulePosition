@@ -559,14 +559,16 @@
     "impression-tableau",
     "impression-poules",
     "impression-presence",
-    "equipes"
+    "equipes",
+    "impression-places"
   ],
   "app/src/pages/Imprimer.svelte": [
     "impressions",
     "impression-presence",
     "impression-poules",
     "impression-tableau",
-    "equipes"
+    "equipes",
+    "impression-places"
   ],
   "app/src/composants/FeuilleImprimee.svelte": [
     "impressions",
@@ -582,16 +584,21 @@
     "impression-presence",
     "impression-tableau",
     "impression-poules",
-    "equipes"
+    "equipes",
+    "impression-places"
   ],
   "app/src/composants/impressions/ImpressionPresence.svelte": ["impression-presence", "equipes"],
   "app/src/composants/impressions/ImpressionPoulesVierges.svelte": ["impression-poules"],
   "app/src/composants/impressions/ImpressionPoulesResultats.svelte": ["impression-poules"],
   "app/src/composants/impressions/ImpressionPoulesPistes.svelte": ["impression-poules"],
   "app/src/composants/impressions/ImpressionClassementPoules.svelte": ["impression-poules"],
-  "app/src/composants/impressions/ImpressionFeuillesMatch.svelte": ["impression-tableau"],
-  "app/src/composants/impressions/ImpressionTableau.svelte": ["impression-tableau"],
-  "app/src/composants/impressions/ImpressionClassementFinal.svelte": ["impression-tableau", "equipes"],
+  "app/src/composants/impressions/ImpressionFeuillesMatch.svelte": ["impression-tableau", "impression-places"],
+  "app/src/composants/impressions/ImpressionTableau.svelte": ["impression-tableau", "impression-places"],
+  "app/src/composants/impressions/ImpressionClassementFinal.svelte": [
+    "impression-tableau",
+    "equipes",
+    "impression-places"
+  ],
   "app/src/lib/reprise.ts": ["reprise-plantage"],
   "app/src/lib/retour-en-ligne.ts": ["retour-en-ligne"],
   "app/src/lib/sauvegarde-auto.ts": ["sauvegarde-automatique"],
@@ -640,5 +647,6 @@
   "tests/e2e/formule-places.spec.ts": ["formule-places"],
   "tests/e2e/tableau-places.spec.ts": ["tableau-places"],
   "tests/e2e/consolante.spec.ts": ["consolante"],
-  "tests/e2e/formule-en-cours.spec.ts": ["formule-en-cours"]
+  "tests/e2e/formule-en-cours.spec.ts": ["formule-en-cours"],
+  "tests/e2e/impression-places.spec.ts": ["impression-places"]
 }

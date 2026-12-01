@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F11 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-188, US-190, US-126, US-127, US-128
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-192-imprimer-places-et-consolante`
 
 ## Récit
 
@@ -48,6 +48,12 @@ Comme les autres impressions : générées sur le PC, sans internet.
 ## Hypothèses
 
 - Pas de nouvelle planche : les gabarits existants suffisent.
+- Prises pendant l'implémentation :
+  - pour un tableau de classement ou la consolante, les feuilles de match impriment tous ses matchs à tirer (pas de
+    choix du tour) ; le choix se fait par une pastille « Places 5 à 8 » ou « Consolante » à côté des tours ;
+  - le tableau à afficher se choisit par une seconde rangée de pastilles « Tableau à imprimer », présente seulement
+    s'il y a plusieurs tableaux ;
+  - le classement de la consolante reprend le gabarit du classement final (planche 30), sans podium à part.
 
 ## Questions bloquantes
 
@@ -62,3 +68,4 @@ Comme les autres impressions : générées sur le PC, sans internet.
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée |
+| 2026-12-01 | Implémentée (feuilles de match, tableau à afficher, classement de la consolante, places tirées au classement final) ; en revue |

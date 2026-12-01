@@ -6,6 +6,10 @@
   import { onMount, tick } from 'svelte';
   import {
     DOCUMENTS_IMPRIMES,
+    classementConsolante,
+    optionsTableau,
+    structureDeLaSource,
+    structureDuTableau,
     contexteTableau,
     equipesDe,
     lienQr,
@@ -18,7 +22,6 @@
     rencontresDesPoules,
     rencontresDuTableau,
     tailleEquipe,
-    structureTableau,
     toursAImprimer,
     poulesDe,
     raisonIndisponible,
@@ -132,6 +135,7 @@
           poules: poulesDe(epreuve),
           tableau: tableauDe(epreuve),
           matchTroisieme: epreuve.formule.matchTroisieme,
+          options: optionsTableau(epreuve.formule),
         }
       : null,
   );
@@ -171,8 +175,11 @@
     (source?.poules.poules ?? []).filter((p) => options?.poule === undefined || p.numero === options.poule),
   );
   /** US-126, US-127 : le tableau, et le tour choisi (par défaut, le premier qui a un match à tirer). */
-  const structure = $derived(source ? structureTableau(source.tableau, source.matchTroisieme) : null);
-  const tour = $derived(options?.tour ?? (structure ? (toursAImprimer(structure)[0] ?? 0) : 0));
+  const structure = $derived(source ? structureDeLaSource(source) : null);
+  /** US-192 : le tableau choisi (principal, places, consolante) ; pour ses feuilles de match, tous ses matchs à tirer. */
+  const vue = $derived(structure ? structureDuTableau(structure, options?.tableau) : null);
+  const autreTableau = $derived(options?.tableau !== undefined && options.tableau !== 'principal');
+  const tour = $derived(autreTableau ? 0 : (options?.tour ?? (structure ? (toursAImprimer(structure)[0] ?? 0) : 0)));
   const raison = $derived(document && source ? raisonIndisponible(document, source) : null);
   const pret = $derived(document !== null && documentLivre(document) && source !== null && raison === null);
   /** En-tête des feuilles : compétition, épreuve, date (US-183 : l'arme est dans les pastilles). */
@@ -260,19 +267,46 @@
             {imprimeLe}
           />
         {:else if document === 'feuillesMatch' && structure}
-          <ImpressionFeuillesMatch {structure} {tour} tireurs={parId} {contexte} {imprimeLe} />
+          <ImpressionFeuillesMatch
+            structure={vue ?? structure}
+            {tour}
+            titreTableau={autreTableau ? t.tableaux(options!.tableau!) : undefined}
+            tireurs={parId}
+            {contexte}
+            {imprimeLe}
+          />
         {:else if document === 'tableau' && structure}
-          <ImpressionTableau {structure} format={options?.format ?? 'a4'} tireurs={parId} {contexte} {imprimeLe} />
+          <ImpressionTableau
+            structure={vue ?? structure}
+            format={options?.format ?? 'a4'}
+            titreTableau={autreTableau ? t.tableaux(options!.tableau!) : undefined}
+            tireurs={parId}
+            {contexte}
+            {imprimeLe}
+          />
         {:else if document === 'classementFinal' && structure && epreuve}
           <ImpressionClassementFinal
             poules={source.poules}
             tableau={source.tableau}
             {structure}
             touchesPoules={epreuve.formule.touchesPoules}
-            matchTroisieme={source.matchTroisieme}
+            options={source.options ?? source.matchTroisieme}
             tireurs={parId}
             direct={qualifiesDirects(epreuve)}
             {membres}
+            {contexte}
+            {imprimeLe}
+          />
+        {:else if document === 'classementConsolante' && structure && epreuve}
+          <!-- US-192 CA-3 : le classement de la consolante, au gabarit du classement final. -->
+          <ImpressionClassementFinal
+            poules={source.poules}
+            tableau={source.tableau}
+            structure={structureDuTableau(structure, 'consolante')}
+            touchesPoules={epreuve.formule.touchesPoules}
+            options={source.options ?? source.matchTroisieme}
+            consolante={classementConsolante(structure)}
+            tireurs={parId}
             {contexte}
             {imprimeLe}
           />

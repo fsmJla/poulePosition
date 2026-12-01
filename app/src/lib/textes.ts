@@ -2784,6 +2784,11 @@ export const textes = {
       },
       tableau: { nom: 'Tableau', detail: 'À afficher : l’arbre, de son premier tour à la finale, scores compris' },
       classementFinal: { nom: 'Classement final', detail: 'Le podium et le classement de l’épreuve' },
+      // US-192 : le classement de la consolante.
+      classementConsolante: {
+        nom: 'Classement de la consolante',
+        detail: 'Son vainqueur et ses places ; il ne compte pas au classement final',
+      },
       rencontresPoules: {
         nom: 'Feuilles de rencontre',
         detail: 'Pour les arbitres : une par rencontre à tirer des poules, avec l’ordre des relais',
@@ -2799,6 +2804,7 @@ export const textes = {
       POULES_NON_LANCEES: 'Après le lancement des poules',
       TABLEAU_NON_CREE: 'Après la création du tableau',
       AUCUN_MATCH_A_TIRER: 'Aucun match à tirer',
+      PAS_DE_CONSOLANTE: 'Pas de consolante',
     } satisfies Record<RaisonIndisponible, string>,
     aVenir: 'À venir',
     imprimer: 'Imprimer',
@@ -2807,6 +2813,14 @@ export const textes = {
     choixPoules: 'Poules à imprimer',
     choixTour: 'Tour à imprimer',
     choixFormat: 'Format du papier',
+    /** US-192 : le tableau à imprimer (principal, places, consolante). */
+    choixTableau: 'Tableau à imprimer',
+    tableaux: (cle: string) =>
+      cle === 'principal'
+        ? 'Tableau principal'
+        : cle === 'consolante'
+          ? 'Consolante'
+          : `Places ${cle.slice(1)} à ${2 * Number(cle.slice(1)) - 2}`,
     formats: { a4: 'A4 paysage', a3: 'A3 paysage' },
     // Page d'impression et gabarit commun (US-120 CA-3).
     retour: 'Retour aux impressions',
@@ -2840,6 +2854,10 @@ export const textes = {
       titre: 'Classement final',
       podium: 'Podium',
       place: (place: number) => (place === 1 ? '1re' : `${place}e`),
+      /** US-192 CA-3 : les places tirées, au-delà de la 4e. */
+      placesTirees: (places: number | 'toutes') =>
+        places === 'toutes' ? 'Toutes les places tirées' : `Places 1 à ${places} tirées`,
+      titreConsolante: 'Classement de la consolante',
     },
     // US-127 : tableau à afficher (planche 29).
     tableau: {

@@ -4,9 +4,12 @@
   // document pas encore livré, « À venir ». Tout se lit dans le journal local : la page marche hors ligne.
   import { onMount } from 'svelte';
   import {
+    optionsTableau,
+    structureDeLaSource,
+    tableauxAImprimer,
+    tableauxImprimes,
     poulesDe,
     raisonIndisponible,
-    structureTableau,
     toursAImprimer,
     tableauDe,
     tireursDe,
@@ -41,6 +44,9 @@
   /** Les choix de chaque ligne : poule (0 : toutes), tour, format. */
   let poule = $state<Record<string, number>>({});
   let tour = $state<number | null>(null);
+  /** US-192 : le tableau de classement ou la consolante choisi pour les feuilles de match, et le tableau à afficher. */
+  let tableauFeuilles = $state<string | null>(null);
+  let tableauAffiche = $state('principal');
   let format = $state<'a4' | 'a3'>('a4');
 
   onMount(() => {
@@ -58,11 +64,15 @@
           poules: poulesDe(epreuve),
           tableau: tableauDe(epreuve),
           matchTroisieme: epreuve.formule.matchTroisieme,
+          options: optionsTableau(epreuve.formule),
         }
       : null,
   );
   const numerosPoules = $derived(source ? source.poules.poules.map(({ numero }) => numero) : []);
-  const structure = $derived(source ? structureTableau(source.tableau, source.matchTroisieme) : null);
+  const structure = $derived(source ? structureDeLaSource(source) : null);
+  /** US-192 CA-1 et CA-2 : les tableaux de classement et la consolante, à imprimer. */
+  const autresFeuilles = $derived(structure ? tableauxAImprimer(structure) : []);
+  const tableaux = $derived(structure ? tableauxImprimes(structure) : ['principal']);
   /** Les tours du tableau qui ont un match à tirer (feuilles de match). */
   const tours = $derived(structure ? toursAImprimer(structure) : []);
   const tourChoisi = $derived(tour !== null && tours.includes(tour) ? tour : (tours[0] ?? null));
@@ -81,8 +91,13 @@
       cheminImprimer(epreuveId, {
         document: ligne.document,
         ...(ligne.choix === 'poules' && choixPoule > 0 ? { poule: choixPoule } : {}),
-        ...(ligne.choix === 'tours' && tourChoisi !== null ? { tour: tourChoisi } : {}),
+        ...(ligne.choix === 'tours' && tableauFeuilles !== null && autresFeuilles.includes(tableauFeuilles)
+          ? { tableau: tableauFeuilles }
+          : ligne.choix === 'tours' && tourChoisi !== null
+            ? { tour: tourChoisi }
+            : {}),
         ...(ligne.choix === 'format' ? { format } : {}),
+        ...(ligne.choix === 'format' && tableauAffiche !== 'principal' ? { tableau: tableauAffiche } : {}),
       }),
     );
   }
@@ -124,7 +139,18 @@
                 {:else if r === null && ligne.choix === 'tours'}
                   <div role="group" aria-label={t.choixTour} class="pastilles">
                     {#each tours as taille (taille)}
-                      {@render pastille(textes.tableau.nomDuTour(taille), tourChoisi === taille, () => (tour = taille))}
+                      {@render pastille(
+                        textes.tableau.nomDuTour(taille),
+                        tableauFeuilles === null && tourChoisi === taille,
+                        () => {
+                          tour = taille;
+                          tableauFeuilles = null;
+                        },
+                      )}
+                    {/each}
+                    <!-- US-192 CA-1 : les tableaux de classement et la consolante qui ont un match à tirer. -->
+                    {#each autresFeuilles as cle (cle)}
+                      {@render pastille(t.tableaux(cle), tableauFeuilles === cle, () => (tableauFeuilles = cle))}
                     {/each}
                   </div>
                 {:else if r === null && ligne.choix === 'format'}
@@ -132,6 +158,14 @@
                     {@render pastille(t.formats.a4, format === 'a4', () => (format = 'a4'))}
                     {@render pastille(t.formats.a3, format === 'a3', () => (format = 'a3'))}
                   </div>
+                  {#if tableaux.length > 1}
+                    <!-- US-192 CA-2 : le tableau à afficher. -->
+                    <div role="group" aria-label={t.choixTableau} class="pastilles">
+                      {#each tableaux as cle (cle)}
+                        {@render pastille(t.tableaux(cle), tableauAffiche === cle, () => (tableauAffiche = cle))}
+                      {/each}
+                    </div>
+                  {/if}
                 {/if}
               </div>
               <button

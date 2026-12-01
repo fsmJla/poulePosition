@@ -35,12 +35,14 @@ test('US-120 CA-1, CA-2 et CA-4 : les documents par groupe, les indisponibles gr
   for (const groupe of ['Avant les poules', 'Poules', 'Tableau']) {
     await expect(page.getByRole('region', { name: groupe, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole('button', { name: /^Imprimer : / })).toHaveCount(9);
+  // US-192 : dix documents, avec le classement de la consolante (grisé tant qu'il n'y en a pas).
+  await expect(page.getByRole('button', { name: /^Imprimer : / })).toHaveCount(10);
 
   // CA-2 : sans tableau, ses documents sont grisés avec la raison (tous les documents de l'Epic 7 sont livrés).
   await expect(ligne(page, 'Feuilles de match')).toContainText('Après la création du tableau');
   await expect(page.getByRole('button', { name: 'Imprimer : Feuilles de match' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Imprimer : Classement final' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Imprimer : Classement de la consolante' })).toBeDisabled();
   await expect(page.getByText('À venir')).toHaveCount(0);
 
   // CA-4 : les QR codes ouvrent la page d'impression d'US-096.

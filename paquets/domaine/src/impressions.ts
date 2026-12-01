@@ -2,7 +2,14 @@
 // l'épreuve, et ce que chaque document imprime. Tout se calcule à partir de la projection locale : hors ligne compris.
 import { matchsDePoule, type EtatPoules } from './poules';
 import type { EtatTableau } from './tableau';
-import { structureTableau, tousLesMatchs, type MatchTableau, type StructureTableau } from './tableau';
+import {
+  groupesDeClassement,
+  structureTableau,
+  tousLesMatchs,
+  type MatchTableau,
+  type OptionsTableau,
+  type StructureTableau,
+} from './tableau';
 import type { Tireur } from './tireurs';
 
 /** Les documents imprimables d'une épreuve, dans l'ordre de l'étape « Impressions » (planche 22). */
@@ -16,6 +23,8 @@ export const DOCUMENTS_IMPRIMES = [
   'feuillesMatch',
   'tableau',
   'classementFinal',
+  // US-192 : le classement de la consolante.
+  'classementConsolante',
   // US-153 : feuilles de rencontre par équipes, des poules et du tableau.
   'rencontresPoules',
   'rencontresTableau',
@@ -24,7 +33,12 @@ export type DocumentImprime = (typeof DOCUMENTS_IMPRIMES)[number];
 
 /** Pourquoi un document ne peut pas encore s'imprimer. */
 export type RaisonIndisponible =
-  'AUCUN_INSCRIT' | 'POULES_NON_COMPOSEES' | 'POULES_NON_LANCEES' | 'TABLEAU_NON_CREE' | 'AUCUN_MATCH_A_TIRER';
+  | 'AUCUN_INSCRIT'
+  | 'POULES_NON_COMPOSEES'
+  | 'POULES_NON_LANCEES'
+  | 'TABLEAU_NON_CREE'
+  | 'AUCUN_MATCH_A_TIRER'
+  | 'PAS_DE_CONSOLANTE';
 
 /** Ce que les impressions lisent d'une épreuve. */
 export interface SourceImpression {
@@ -32,7 +46,13 @@ export interface SourceImpression {
   poules: EtatPoules;
   tableau: EtatTableau;
   matchTroisieme: boolean;
+  /** US-192 : places tirées et consolante de la formule ; absent : d'après `matchTroisieme`. */
+  options?: OptionsTableau;
 }
+
+/** US-192 : la structure du tableau d'une source, avec ses tableaux de classement et sa consolante. */
+export const structureDeLaSource = (source: SourceImpression): StructureTableau | null =>
+  structureTableau(source.tableau, source.options ?? source.matchTroisieme);
 
 /** US-120 CA-2 : la raison pour laquelle un document ne peut pas s'imprimer, ou null s'il le peut. */
 export function raisonIndisponible(document: DocumentImprime, source: SourceImpression): RaisonIndisponible | null {
@@ -51,9 +71,14 @@ export function raisonIndisponible(document: DocumentImprime, source: SourceImpr
     case 'tableau':
     case 'classementFinal':
       return source.tableau.qualifies ? null : 'TABLEAU_NON_CREE';
+    case 'classementConsolante': {
+      const structure = structureDeLaSource(source);
+      if (!structure) return 'TABLEAU_NON_CREE';
+      return structure.consolante ? null : 'PAS_DE_CONSOLANTE';
+    }
     case 'feuillesMatch':
     case 'rencontresTableau': {
-      const structure = structureTableau(source.tableau, source.matchTroisieme);
+      const structure = structureDeLaSource(source);
       if (!structure) return 'TABLEAU_NON_CREE';
       return tousLesMatchs(structure).some((m) => m.etat === 'aTirer') ? null : 'AUCUN_MATCH_A_TIRER';
     }
@@ -163,6 +188,8 @@ export function lignesPresence(tireurs: readonly Tireur[]): (Tireur & { numero: 
  */
 export function matchsAImprimer(structure: StructureTableau, tour: number): MatchTableau[] {
   const pret = (m: MatchTableau) => m.etat === 'aTirer' && m.haut.tireurId !== null && m.bas.tireurId !== null;
+  // US-192 CA-1 : tour 0, tous les matchs à tirer du tableau (tableau de classement, consolante).
+  if (tour === 0) return structure.tours.flatMap((t) => t.matchs).filter(pret);
   const matchs = structure.tours.find((t) => t.taille === tour)?.matchs ?? [];
   const troisieme = tour === 2 && structure.troisieme ? [structure.troisieme] : [];
   return [...matchs, ...troisieme].filter(pret);
@@ -172,6 +199,34 @@ export function matchsAImprimer(structure: StructureTableau, tour: number): Matc
 export function toursAImprimer(structure: StructureTableau): number[] {
   return structure.tours.map((t) => t.taille).filter((tour) => matchsAImprimer(structure, tour).length > 0);
 }
+
+/** US-192 : les tableaux qu'on peut imprimer : le principal, chaque tableau de classement (« p5 »), la consolante. */
+export function tableauxImprimes(structure: StructureTableau): string[] {
+  return [
+    'principal',
+    ...groupesDeClassement(structure).map((g) => `p${g.premiere}`),
+    ...(structure.consolante ? ['consolante'] : []),
+  ];
+}
+
+/**
+ * US-192 CA-1 et CA-2 : un tableau de la structure, comme une structure à part : le principal (3e place comprise), un
+ * tableau de classement (« p5 » : places 5 à 8) ou la consolante. Une clé inconnue donne le principal.
+ */
+export function structureDuTableau(structure: StructureTableau, cle = 'principal'): StructureTableau {
+  if (cle === 'consolante' && structure.consolante) {
+    return { taille: structure.consolante[0]!.taille, tours: structure.consolante, troisieme: null };
+  }
+  const groupe = groupesDeClassement(structure).find((g) => `p${g.premiere}` === cle);
+  if (groupe) return { taille: groupe.derniere - groupe.premiere + 1, tours: groupe.tours, troisieme: null };
+  return { taille: structure.taille, tours: structure.tours, troisieme: structure.troisieme };
+}
+
+/** US-192 CA-1 : les tableaux de classement et la consolante qui ont un match à tirer (feuilles de match). */
+export const tableauxAImprimer = (structure: StructureTableau): string[] =>
+  tableauxImprimes(structure).filter(
+    (cle) => cle !== 'principal' && matchsAImprimer(structureDuTableau(structure, cle), 0).length > 0,
+  );
 
 /** US-127 : une page du tableau imprimé : des colonnes de tours, et le match pour la 3e place sous la finale. */
 export interface PageTableau {

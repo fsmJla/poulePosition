@@ -17,12 +17,14 @@
   interface Proprietes {
     structure: StructureTableau;
     format: 'a4' | 'a3';
+    /** US-192 CA-2 : le titre d'un tableau de classement ou de la consolante. */
+    titreTableau?: string;
     tireurs: ReadonlyMap<string, Tireur>;
     contexte: string;
     imprimeLe: Date;
   }
 
-  let { structure, format, tireurs, contexte, imprimeLe }: Proprietes = $props();
+  let { structure, format, titreTableau, tireurs, contexte, imprimeLe }: Proprietes = $props();
 
   const t = textes.impressions.tableau;
   const tt = textes.tableau;
@@ -31,7 +33,13 @@
     const tireur = place.tireurId ? tireurs.get(place.tireurId) : undefined;
     return tireur ? `${tireur.nom.toUpperCase()} ${tireur.prenom}` : t.aRemplir;
   };
+  /** US-192 : une colonne d'un tableau de classement se nomme par ses places. */
+  const nomColonne = (colonne: { taille: number; matchs: MatchTableau[] }) => {
+    const premiere = colonne.matchs[0]?.premiere ?? 1;
+    return premiere > 3 ? tt.piluleClassement(premiere, colonne.taille) : tt.nomDuTour(colonne.taille);
+  };
   const titre = (page: (typeof pages)[number]) => {
+    if (titreTableau) return titreTableau;
     const premier = page.colonnes[0]!.taille;
     const dernier = page.colonnes.at(-1)!.taille;
     return premier === dernier ? t.titreTour(tt.nomDuTour(premier)) : t.titre(tt.nomDuTour(premier));
@@ -69,9 +77,9 @@
     pied={t.legende}
   >
     <div class="colonnes" style:--colonnes={page.colonnes.length}>
-      {#each page.colonnes as colonne (colonne.taille)}
-        <section class="colonne" aria-label={tt.nomDuTour(colonne.taille)}>
-          <h2>{tt.nomDuTour(colonne.taille)}</h2>
+      {#each page.colonnes as colonne (`${colonne.matchs[0]?.premiere ?? 1}-${colonne.taille}`)}
+        <section class="colonne" aria-label={nomColonne(colonne)}>
+          <h2>{nomColonne(colonne)}</h2>
           <div class="matchs" class:etale={page.colonnes.length === 1}>
             {#each colonne.matchs as match (match.id)}{@render boite(match)}{/each}
             {#if colonne.taille === 2 && page.troisieme}
