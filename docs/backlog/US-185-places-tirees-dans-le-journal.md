@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F2, F10 (exigences §3)
 - **Priorité :** P1
 - **Type :** technique
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-108, US-114, US-158
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-185-places-tirees-dans-le-journal`
 
 ## Récit
 
@@ -114,6 +114,13 @@ au retour du réseau, comme les autres (US-022).
   un tour entier. « S'arrêter à la 12e » n'est pas proposé.
 - Au-delà de la dernière place tirée, les places suivent le rang après poules (la règle actuelle, US-108 CA-10).
 - Les épreuves par équipes gardent pour l'instant le seul match pour la 3e place (US-149).
+- Prises pendant l'implémentation :
+  - un perdant par abandon, forfait ou exclusion entre quand même dans le tableau de classement suivant (comme
+    aujourd'hui pour la 3e place) : l'organisateur règle ce match par un retrait ; un exclu n'est jamais classé ;
+  - pour un tableau de 8, « jusqu'à la 8e » et « toutes » sont la même valeur : seule « toutes » est proposée
+    (`placesTireesUtiles`) ;
+  - en attendant US-191, la vue de saisie et la vue en direct ne publient que le tableau principal et la 3e place
+    (`diffuse`) ; le classement final publié tient déjà compte des places tirées.
 
 ## Questions bloquantes
 
@@ -132,3 +139,4 @@ au retour du réseau, comme les autres (US-022).
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée |
+| 2026-12-01 | Implémentée (moteur des tableaux de classement, `placesTirees`, `touchesClassement`) ; en revue |

@@ -1,6 +1,7 @@
 // Règles d'une épreuve (US-025) : champs, validation de la création, rattachement à une compétition (US-045), formule
 // par défaut (US-028). Les messages lisibles sont fournis par l'application à partir des codes.
 import { validerNom } from './comptes';
+import { placesTireesValides, type OptionsTableau, type PlacesTirees } from './tableau';
 import { memesTemps, tempsValides, type TempsFormule } from './temps';
 
 export const ARMES = ['sabre', 'epee', 'fleuret', 'sabreLaser'] as const;
@@ -89,6 +90,41 @@ export interface Formule {
   deroule?: Deroule;
   /** US-161 : temps de match ; absent d'une formule d'avant cette US (lire avec `tempsDe` : temps par défaut). */
   temps?: TempsFormule;
+  /**
+   * US-185 : places tirées ; absent d'une formule d'avant cette US (lire avec `placesTireesDe` : 4 avec le match pour la
+   * 3e place, sinon 2). `matchTroisieme` reste tenu à jour (vrai dès 4 places tirées).
+   */
+  placesTirees?: PlacesTirees;
+  /** US-185 CA-3 : touches des matchs de classement ; absent ou null : celles du tableau. */
+  touchesClassement?: number | null;
+}
+
+/** US-185 CA-2 : les places tirées en vigueur, y compris pour une formule d'avant US-185. */
+export const placesTireesDe = (formule: Pick<Formule, 'placesTirees' | 'matchTroisieme'>): PlacesTirees =>
+  formule.placesTirees ?? (formule.matchTroisieme ? 4 : 2);
+
+/** US-185 : ce que la formule demande au tableau (places tirées). */
+export const optionsTableau = (formule: Pick<Formule, 'placesTirees' | 'matchTroisieme'>): OptionsTableau => ({
+  placesTirees: placesTireesDe(formule),
+});
+
+/** US-185 CA-3 : touches de classement permises (null : celles du tableau). */
+export const TOUCHES_CLASSEMENT = [5, 10, 15] as const;
+
+/**
+ * US-185 CA-2 : la formule après un changement : `placesTirees` et `matchTroisieme` restent d'accord, qu'un événement
+ * porte l'un (nouveau) ou l'autre (ancien journal).
+ */
+export function formuleApres(formule: Formule, changes: ModificationFormule): Formule {
+  const suite: Formule = { ...formule, ...changes };
+  if (changes.placesTirees !== undefined) return { ...suite, matchTroisieme: changes.placesTirees !== 2 };
+  // Une formule qui ne porte pas encore de places tirées les déduit de `matchTroisieme` : rien à ajouter.
+  if (changes.matchTroisieme !== undefined && formule.placesTirees !== undefined) {
+    const actuelles = formule.placesTirees;
+    if (!changes.matchTroisieme) return { ...suite, placesTirees: 2 };
+    return { ...suite, placesTirees: actuelles === 2 ? 4 : actuelles };
+  }
+  return suite;
 }
 
 /** US-149 CA-1 : poules puis tableau, ou tableau direct (par équipes seulement). */
@@ -254,11 +290,16 @@ export type ErreurFormule =
   | 'TOUCHES_TABLEAU_INVALIDES'
   | 'MATCH_TROISIEME_INVALIDE'
   | 'DEROULE_INVALIDE'
-  | 'TEMPS_INVALIDES';
+  | 'TEMPS_INVALIDES'
+  | 'PLACES_TIREES_INVALIDES'
+  | 'TOUCHES_CLASSEMENT_INVALIDES';
 
 /** US-028 : les seuls réglages changés ; les touches de relais suivent le type de l’épreuve (CA-3). */
 export type ModificationFormule = Partial<
-  Pick<Formule, 'touchesPoules' | 'touchesTableau' | 'matchTroisieme' | 'deroule' | 'temps'>
+  Pick<
+    Formule,
+    'touchesPoules' | 'touchesTableau' | 'matchTroisieme' | 'deroule' | 'temps' | 'placesTirees' | 'touchesClassement'
+  >
 >;
 
 /** CA-2 : ce qui diffère entre la formule courante et la saisie ; {} si rien. */
@@ -269,6 +310,14 @@ export function modificationFormule(courante: Formule, saisie: Formule): Modific
   if (saisie.matchTroisieme !== courante.matchTroisieme) changes.matchTroisieme = saisie.matchTroisieme;
   if (saisie.deroule !== undefined && saisie.deroule !== courante.deroule) changes.deroule = saisie.deroule;
   if (saisie.temps !== undefined && !memesTemps(saisie.temps, courante.temps)) changes.temps = saisie.temps;
+  // US-185 : les places tirées se comparent à celles en vigueur (une ancienne formule n'en porte pas).
+  if (saisie.placesTirees !== undefined && saisie.placesTirees !== placesTireesDe(courante)) {
+    changes.placesTirees = saisie.placesTirees;
+    delete changes.matchTroisieme;
+  }
+  if (saisie.touchesClassement !== undefined && saisie.touchesClassement !== (courante.touchesClassement ?? null)) {
+    changes.touchesClassement = saisie.touchesClassement;
+  }
   return changes;
 }
 
@@ -277,7 +326,7 @@ export function validerFormule(
   changes: ModificationFormule,
   typeEpreuve: TypeEpreuve = 'individuelle',
 ): ErreurFormule | null {
-  const { touchesPoules, touchesTableau, matchTroisieme, deroule, temps } = changes;
+  const { touchesPoules, touchesTableau, matchTroisieme, deroule, temps, placesTirees, touchesClassement } = changes;
   if (touchesPoules !== undefined && !touchesPoulesPermises(typeEpreuve).includes(touchesPoules)) {
     return 'TOUCHES_POULES_INVALIDES';
   }
@@ -289,6 +338,19 @@ export function validerFormule(
   }
   if (matchTroisieme !== undefined && typeof matchTroisieme !== 'boolean') return 'MATCH_TROISIEME_INVALIDE';
   if (temps !== undefined && !tempsValides(temps)) return 'TEMPS_INVALIDES';
+  // US-185 CA-1 : par équipes, seul le match pour la 3e place pour l'instant.
+  if (placesTirees !== undefined) {
+    const permise =
+      placesTireesValides(placesTirees) && (typeEpreuve === 'individuelle' || placesTirees === 2 || placesTirees === 4);
+    if (!permise) return 'PLACES_TIREES_INVALIDES';
+  }
+  if (
+    touchesClassement !== undefined &&
+    touchesClassement !== null &&
+    !(TOUCHES_CLASSEMENT as readonly unknown[]).includes(touchesClassement)
+  ) {
+    return 'TOUCHES_CLASSEMENT_INVALIDES';
+  }
   return null;
 }
 

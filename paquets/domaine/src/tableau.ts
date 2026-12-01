@@ -18,6 +18,42 @@ export const PISTE_MAX = 99;
 /** Identifiant du match pour la 3e place (US-114). */
 export const MATCH_TROISIEME = '3e';
 
+/**
+ * US-185 : jusqu'à quelle place les tireurs se départagent par des matchs. 2 : aucune (3es ex æquo) ; 4 : match pour la
+ * 3e place ; 8, 16… : tableaux de classement ; 'toutes' : jusqu'à la dernière place du tableau.
+ */
+export type PlacesTirees = number | 'toutes';
+
+/** US-185 CA-1 : les valeurs permises (puissances de 2 de 2 à la taille maximale, ou toutes). */
+export function placesTireesValides(valeur: unknown): valeur is PlacesTirees {
+  if (valeur === 'toutes') return true;
+  if (!Number.isInteger(valeur)) return false;
+  const n = valeur as number;
+  return n >= 2 && n <= TAILLE_MAX_TABLEAU && (n & (n - 1)) === 0;
+}
+
+/** US-185 : ce que la formule demande au tableau en plus de l'élimination directe. */
+export interface OptionsTableau {
+  placesTirees: PlacesTirees;
+}
+
+/** US-185 CA-2 : un ancien booléen « match pour la 3e place » vaut 4 places tirées (sinon 2). */
+export const optionsDe = (options: boolean | OptionsTableau): OptionsTableau =>
+  typeof options === 'boolean' ? { placesTirees: options ? 4 : 2 } : options;
+
+/** US-185 : la dernière place tirée pour un tableau de taille `taille`. */
+export const dernierePlaceTiree = (placesTirees: PlacesTirees, taille: number): number =>
+  placesTirees === 'toutes' ? taille : Math.min(placesTirees, taille);
+
+/** US-186 CA-3 : les valeurs utiles pour un tableau de taille `taille` (« toutes » quand elle dépasse la 4e). */
+export function placesTireesUtiles(taille: number): PlacesTirees[] {
+  const valeurs: PlacesTirees[] = [2];
+  for (let v = 4; v < taille; v *= 2) valeurs.push(v);
+  if (taille === 4) valeurs.push(4);
+  else if (taille >= 8) valeurs.push('toutes');
+  return valeurs;
+}
+
 /** Score d'un match du tableau, tel qu'il a été saisi ou réglé par un retrait. */
 export interface ResultatTableau {
   match: string;
@@ -105,6 +141,7 @@ export type ErreurTableau =
   | 'MOTIF_INVALIDE'
   | 'RETRAIT_ABSENT'
   | 'TROISIEME_PLACE_REGLEE'
+  | 'PLACES_DEJA_TIREES'
   | 'MATCHS_A_REGLER'
   | 'EPREUVE_TERMINEE';
 
@@ -192,6 +229,8 @@ export interface PlaceTableau {
   rang: number | null;
   /** Match dont le tireur sortira (vainqueur, ou perdant pour la 3e place) ; null au premier tour. */
   provenance: string | null;
+  /** US-185 : place sans tireur, pour toujours (exempt du tableau, ou perdant d'un match exempt) ; l'adversaire passe. */
+  vide?: true;
 }
 
 /** US-158 CA-6 : 'nonTire', match resté sans score d'une épreuve terminée avant la fin, départagé par le rang. */
@@ -205,6 +244,11 @@ export interface MatchTableau {
   /** Taille du tour (16 pour le tableau de 16, 2 pour la finale) ; 0 pour la 3e place. */
   tour: number;
   numero: number;
+  /**
+   * US-185 : meilleure place que le match départage : 1 au tableau principal, 3 pour la 3e place, 5 pour les places 5 à
+   * 8… Absent d'un match construit hors de `structureTableau` (vaut 1).
+   */
+  premiere?: number;
   haut: PlaceTableau;
   bas: PlaceTableau;
   etat: EtatMatch;
@@ -228,6 +272,8 @@ export interface MatchTableau {
 export interface TourTableau {
   taille: number;
   matchs: MatchTableau[];
+  /** US-185 : meilleure place que le tour départage (1 au tableau principal) ; absent : 1. */
+  premiere?: number;
 }
 
 export interface StructureTableau {
@@ -235,62 +281,110 @@ export interface StructureTableau {
   tours: TourTableau[];
   /** US-114 : le match pour la 3e place, si la formule le prévoit et le tableau a des demi-finales. */
   troisieme: MatchTableau | null;
+  /**
+   * US-185 : tours des tableaux de classement (places 5 à 8, 9 à 16…), dans l'ordre où ils se construisent. Le match
+   * pour la 3e place n'y est pas (`troisieme`). Absent d'une structure construite hors de `structureTableau`.
+   */
+  classements?: TourTableau[];
+}
+
+/** US-185 : identifiant d'un match : « 16-3 » au tableau principal, « 3e », « p5-4-1 » pour les places 5 à 8. */
+export function idMatchDe(premiere: number, taille: number, numero: number): string {
+  if (premiere === 1) return idMatch(taille, numero);
+  if (premiere === 3 && taille === 2) return MATCH_TROISIEME;
+  return `p${premiere}-${taille}-${numero}`;
 }
 
 /**
- * Le tableau complet, tour par tour, avec l'état de chaque match. `matchTroisieme` vient de la formule (US-028).
- * Retourne null sans tableau.
+ * Le tableau complet, tour par tour, avec l'état de chaque match. Les options viennent de la formule (US-028, US-185) ;
+ * un booléen est l'ancien « match pour la 3e place ». Retourne null sans tableau.
+ *
+ * US-185 : chaque tour est le premier tour d'un tableau qui départage les places `premiere` à `premiere + taille − 1`.
+ * Ses vainqueurs continuent dans le tour suivant (mêmes premières places), ses perdants dans le tableau des places
+ * d'en dessous, s'il est tiré (`premiere + taille / 2` au plus égale à la dernière place tirée). Les perdants de deux
+ * matchs voisins se rencontrent ; une place vide rend son adversaire exempt.
  */
-export function structureTableau(etat: EtatTableau, matchTroisieme: boolean): StructureTableau | null {
+export function structureTableau(etat: EtatTableau, options: boolean | OptionsTableau): StructureTableau | null {
   const { qualifies } = etat;
   if (!qualifies) return null;
   const taille = tailleTableau(qualifies.length);
+  const derniere = dernierePlaceTiree(optionsDe(options).placesTirees, taille);
   const rangDe = (id: string | null) => (id === null ? null : qualifies.indexOf(id) + 1);
-  const place = (tireurId: string | null, provenance: string | null): PlaceTableau => ({
+  const place = (tireurId: string | null, provenance: string | null, vide = false): PlaceTableau => ({
     tireurId,
     rang: rangDe(tireurId),
     provenance,
+    ...(vide ? { vide: true as const } : {}),
   });
   const resultat = (id: string, a: string | null, b: string | null) =>
     etat.resultats.find((r) => r.match === id && a !== null && b !== null && memePaire(r, a, b)) ?? null;
   const departager = etat.finAnticipee === true;
 
   const tours: TourTableau[] = [];
-  const placement = placementFIE(taille);
-  let places: PlaceTableau[] = placement.map((rang) =>
-    place(rang <= qualifies.length ? qualifies[rang - 1]! : null, null),
+  const classements: TourTableau[] = [];
+  let troisieme: MatchTableau | null = null;
+  const premierTour = placementFIE(taille).map((rang) =>
+    rang <= qualifies.length ? place(qualifies[rang - 1]!, null) : place(null, null, true),
   );
-  for (let tour = taille; tour >= 2; tour /= 2) {
+  const file: { premiere: number; taille: number; places: PlaceTableau[] }[] = [
+    { premiere: 1, taille, places: premierTour },
+  ];
+  while (file.length > 0) {
+    const { premiere, taille: tour, places } = file.shift()!;
+    const troisiemePlace = premiere === 3 && tour === 2;
+    // US-158 CA-7 : une demi-finale exempte (trois qualifiés) n'a pas de perdant, donc pas de match pour la 3e place.
+    if (troisiemePlace && places.some((p) => p.vide)) continue;
     const matchs: MatchTableau[] = [];
     for (let numero = 1; numero <= tour / 2; numero += 1) {
       const [p1, p2] = [places[2 * numero - 2]!, places[2 * numero - 1]!];
       // Au premier tour, le meilleur rang est en haut ; ensuite, le vainqueur du match du haut.
-      const [haut, bas] = tour === taille && (p1.rang ?? Infinity) > (p2.rang ?? Infinity) ? [p2, p1] : [p1, p2];
-      const exempt = tour === taille && (haut.tireurId === null || bas.tireurId === null);
-      matchs.push(construireMatch(idMatch(tour, numero), tour, numero, haut, bas, exempt, resultat, departager));
+      const debut = premiere === 1 && tour === taille;
+      const [haut, bas] = debut && (p1.rang ?? Infinity) > (p2.rang ?? Infinity) ? [p2, p1] : [p1, p2];
+      const exempt = Boolean(haut.vide || bas.vide);
+      const id = idMatchDe(premiere, tour, numero);
+      const match = construireMatch(id, troisiemePlace ? 0 : tour, numero, haut, bas, exempt, resultat, departager);
+      matchs.push({ ...match, premiere });
     }
-    tours.push({ taille: tour, matchs });
-    places = matchs.map((m) => place(m.vainqueur, m.id));
+    if (troisiemePlace) troisieme = matchs[0]!;
+    else (premiere === 1 ? tours : classements).push({ taille: tour, matchs, premiere });
+    if (tour === 2) continue;
+    file.push({
+      premiere,
+      taille: tour / 2,
+      places: matchs.map((m) => place(m.vainqueur, m.id, Boolean(m.haut.vide && m.bas.vide))),
+    });
+    if (premiere + tour / 2 <= derniere) {
+      file.push({
+        premiere: premiere + tour / 2,
+        taille: tour / 2,
+        places: matchs.map((m) => place(m.perdant, m.id, m.etat === 'exempt')),
+      });
+    }
   }
-  let troisieme: MatchTableau | null = null;
-  const demies = taille >= 4 ? tours.find((t) => t.taille === 4)!.matchs : [];
-  // US-158 CA-7 : une demi-finale exempte (trois qualifiés) n'a pas de perdant, donc pas de match pour la 3e place.
-  if (matchTroisieme && demies.length === 2 && demies.every((d) => d.etat !== 'exempt')) {
-    const [d1, d2] = [demies[0]!, demies[1]!];
-    troisieme = construireMatch(
-      MATCH_TROISIEME,
-      0,
-      1,
-      place(d1.perdant, d1.id),
-      place(d2.perdant, d2.id),
-      false,
-      resultat,
-      departager,
-    );
-  }
-  const structure = { taille, tours, troisieme };
+  const structure = { taille, tours, troisieme, classements };
   appliquerAppels(structure, etat.appels);
   return structure;
+}
+
+/** US-188 : un tableau de classement tel qu'il s'affiche : ses places et ses tours, du plus grand au plus petit. */
+export interface GroupeClassement {
+  premiere: number;
+  derniere: number;
+  tours: TourTableau[];
+}
+
+/** US-185 et US-188 : les tours de classement regroupés par tableau (places 5 à 8, 9 à 16…), dans l'ordre des places. */
+export function groupesDeClassement(structure: StructureTableau): GroupeClassement[] {
+  const groupes: GroupeClassement[] = [];
+  for (let n = 4; n < structure.taille; n *= 2) {
+    const premiere = n + 1;
+    const derniere = 2 * n;
+    const toursDuGroupe = (structure.classements ?? [])
+      .filter((t) => t.premiere! >= premiere && t.premiere! <= derniere)
+      .sort((a, b) => b.taille - a.taille || a.premiere! - b.premiere!);
+    if (toursDuGroupe.length > 0) groupes.push({ premiere, derniere, tours: toursDuGroupe });
+  }
+  return groupes;
 }
 
 function construireMatch(
@@ -366,11 +460,15 @@ export function placesAffichees(match: Pick<MatchTableau, 'haut' | 'bas' | 'touc
   };
 }
 
-/** Tous les matchs du tableau, tour par tour, puis la 3e place. */
+/** Tous les matchs du tableau, tour par tour, puis la 3e place, puis les tableaux de classement (US-185). */
 export function tousLesMatchs(structure: StructureTableau): MatchTableau[] {
   const matchs = structure.tours.flatMap((t) => t.matchs);
-  return structure.troisieme ? [...matchs, structure.troisieme] : matchs;
+  const classements = (structure.classements ?? []).flatMap((t) => t.matchs);
+  return [...matchs, ...(structure.troisieme ? [structure.troisieme] : []), ...classements];
 }
+
+/** US-185 : le match est-il un match de classement (3e place comprise), tiré avec les touches de classement ? */
+export const estMatchDeClassement = (match: Pick<MatchTableau, 'premiere'>) => (match.premiere ?? 1) > 1;
 
 /** US-112 CA-3 : pistes et files ; le premier match non réglé de la file d'une piste est « en piste ». */
 function appliquerAppels(structure: StructureTableau, appels: readonly AppelMatch[]) {
@@ -465,7 +563,23 @@ export interface ContexteTableau {
   terminee: boolean;
   /** US-151 : en tableau direct (par équipes), les qualifiés rangés ; null quand le tableau suit les poules. */
   direct?: Qualifie[] | null;
+  /** US-185 : places tirées de la formule ; absent : d'après `matchTroisieme`. */
+  placesTirees?: PlacesTirees;
+  /** US-185 CA-3 : touches des matchs de classement ; absent ou null : celles du tableau. */
+  touchesClassement?: number | null;
 }
+
+/** US-185 : les options du tableau que la formule du contexte demande. */
+export const optionsDuContexte = (contexte: ContexteTableau): OptionsTableau => ({
+  placesTirees: contexte.placesTirees ?? (contexte.matchTroisieme ? 4 : 2),
+});
+
+/** US-185 CA-3 : les touches d'un match : celles de classement pour un match de classement, sinon celles du tableau. */
+export const touchesDuMatch = (
+  contexte: Pick<ContexteTableau, 'touchesTableau' | 'touchesClassement'>,
+  match: Pick<MatchTableau, 'premiere'>,
+): number =>
+  estMatchDeClassement(match) ? (contexte.touchesClassement ?? contexte.touchesTableau) : contexte.touchesTableau;
 
 /** US-151 : les qualifiés du tableau : le rang des équipes en tableau direct, sinon le classement des poules. */
 const qualifiesDuContexte = (contexte: ContexteTableau): Qualifie[] =>
@@ -505,7 +619,7 @@ export function verifierCreationTableau(
  */
 export function situationDuTableau(contexte: ContexteTableau): 'aCreer' | 'aTerminer' | null {
   if (contexte.terminee || !pretPourLeTableau(contexte)) return null;
-  const structure = structureTableau(contexte.tableau, contexte.matchTroisieme);
+  const structure = structureTableau(contexte.tableau, optionsDuContexte(contexte));
   if (structure) return tableauTermine(structure) ? 'aTerminer' : null;
   // US-151 : en tableau direct, rien à proposer tant qu'il n'y a pas deux équipes complètes.
   if (contexte.direct) return contexte.direct.length >= 2 ? 'aCreer' : null;
@@ -518,7 +632,7 @@ export const verifierPoulesFigees = (tableau: EtatTableau): ErreurTableau | null
 
 function preambule(contexte: ContexteTableau): { structure: StructureTableau } | ErreurTableau {
   if (contexte.terminee) return 'EPREUVE_TERMINEE';
-  const structure = structureTableau(contexte.tableau, contexte.matchTroisieme);
+  const structure = structureTableau(contexte.tableau, optionsDuContexte(contexte));
   return structure ? { structure } : 'TABLEAU_ABSENT';
 }
 
@@ -556,7 +670,7 @@ export function verifierScoreTableau(contexte: ContexteTableau, donnees: Donnees
   }
   if (parPriorite !== undefined && parPriorite !== tireurA && parPriorite !== tireurB) return 'SCORE_INVALIDE';
   const priorite = parPriorite === undefined ? null : parPriorite === tireurA ? 'A' : 'B';
-  return controleScoreTableau(touchesA, touchesB, contexte.touchesTableau, priorite).ok ? null : 'SCORE_INVALIDE';
+  return controleScoreTableau(touchesA, touchesB, touchesDuMatch(contexte, m), priorite).ok ? null : 'SCORE_INVALIDE';
 }
 
 /** CA-8 : retirer un tireur d'un match du tableau. */
@@ -588,13 +702,86 @@ export function verifierDesactivationTroisieme(tableau: EtatTableau): ErreurTabl
   return tableau.resultats.some((r) => r.match === MATCH_TROISIEME) ? 'TROISIEME_PLACE_REGLEE' : null;
 }
 
+/** US-185 : les matchs à tirer (hors exempts) d'une structure, par identifiant. */
+const matchsJouables = (structure: StructureTableau | null) =>
+  new Map((structure ? tousLesMatchs(structure) : []).filter((m) => m.etat !== 'exempt').map((m) => [m.id, m]));
+
+/**
+ * US-185 CA-8 : réduire les places tirées (ou retirer la 3e place) n'est possible que si aucun des matchs qui
+ * disparaissent n'est réglé. Seule la 3e place en cause : l'ancien refus d'US-108 CA-9.
+ */
+export function verifierChangementPlaces(
+  tableau: EtatTableau,
+  avant: boolean | OptionsTableau,
+  apres: boolean | OptionsTableau,
+): ErreurTableau | null {
+  const nouveaux = matchsJouables(structureTableau(tableau, apres));
+  const perdus = [...matchsJouables(structureTableau(tableau, avant)).values()].filter(
+    (m) => !nouveaux.has(m.id) && m.etat === 'regle',
+  );
+  if (perdus.length === 0) return null;
+  return perdus.every((m) => m.id === MATCH_TROISIEME) ? 'TROISIEME_PLACE_REGLEE' : 'PLACES_DEJA_TIREES';
+}
+
+/** US-185 CA-8 : la plus petite valeur de places tirées encore permise, vu les matchs de classement déjà réglés. */
+export function placesTireesMinimales(tableau: EtatTableau, actuelles: OptionsTableau): PlacesTirees {
+  const taille = tableau.qualifies ? tailleTableau(tableau.qualifies.length) : 2;
+  return placesTireesUtiles(taille).find((p) => !verifierChangementPlaces(tableau, actuelles, { placesTirees: p }))!;
+}
+
+/** US-185 CA-10 et US-187 : l'effet d'un changement d'options sur les matchs du tableau. */
+export interface EffetChangement {
+  /** Matchs à tirer qui apparaissent, et ceux d'entre eux dont les deux tireurs sont déjà connus. */
+  ajoutes: number;
+  aTirerTout: number;
+  /** Matchs qui disparaissent. */
+  retires: number;
+  /** Matchs pas encore décidés, avant et après le changement. */
+  restantsAvant: number;
+  restantsApres: number;
+}
+
+const restants = (matchs: Map<string, MatchTableau>) => [...matchs.values()].filter((m) => !matchDecide(m)).length;
+
+/** US-185 CA-10 : ce que change le passage des options `avant` aux options `apres`. */
+export function effetChangement(
+  tableau: EtatTableau,
+  avant: boolean | OptionsTableau,
+  apres: boolean | OptionsTableau,
+): EffetChangement {
+  const a = matchsJouables(structureTableau(tableau, avant));
+  const b = matchsJouables(structureTableau(tableau, apres));
+  const ajoutes = [...b.values()].filter((m) => !a.has(m.id));
+  return {
+    ajoutes: ajoutes.length,
+    aTirerTout: ajoutes.filter((m) => m.etat === 'aTirer').length,
+    retires: [...a.keys()].filter((id) => !b.has(id)).length,
+    restantsAvant: restants(a),
+    restantsApres: restants(b),
+  };
+}
+
+/** US-185 CA-10 : un tableau fictif de `nombre` qualifiés, pour compter les matchs avant la création du tableau. */
+export const tableauPrevu = (nombre: number): EtatTableau => ({
+  qualifies: Array.from({ length: nombre }, (_, i) => `prevu-${i + 1}`),
+  resultats: [],
+  appels: [],
+});
+
+/** US-186 CA-2 : nombre de matchs à tirer d'une structure (tableau principal, 3e place, classements). */
+export function nombreDeMatchs(structure: StructureTableau): { tableau: number; classement: number } {
+  const jouables = tousLesMatchs(structure).filter((m) => m.etat !== 'exempt');
+  const classement = jouables.filter(estMatchDeClassement).length;
+  return { tableau: jouables.length - classement, classement };
+}
+
 /** CA-11 : terminer l'épreuve, une fois tous les matchs réglés (ou les poules terminées avec un seul qualifié). */
 export function verifierFinEpreuve(
   contexte: ContexteTableau,
   { anticipe }: DonneesEpreuveTerminee = {},
 ): ErreurTableau | null {
   if (contexte.terminee) return 'EPREUVE_TERMINEE';
-  const structure = structureTableau(contexte.tableau, contexte.matchTroisieme);
+  const structure = structureTableau(contexte.tableau, optionsDuContexte(contexte));
   // US-158 CA-5 : par anticipation, dès que le tableau existe.
   if (anticipe === true) return structure ? null : 'TABLEAU_ABSENT';
   if (structure) return tableauTermine(structure) ? null : 'MATCHS_A_REGLER';
@@ -629,10 +816,10 @@ export function resultatsApresScore(
 export function resultatsApresRetrait(
   etat: EtatTableau,
   { match, tireurId, motif }: DonneesRetraitTableau,
-  matchTroisieme: boolean,
+  options: boolean | OptionsTableau,
   date: number,
 ): ResultatTableau[] {
-  const m = matchDuTableau(structureTableau(etat, matchTroisieme)!, match)!;
+  const m = matchDuTableau(structureTableau(etat, options)!, match)!;
   const adversaire = m.haut.tireurId === tireurId ? m.bas.tireurId! : m.haut.tireurId!;
   const resultat: ResultatTableau = {
     match,
@@ -685,18 +872,23 @@ export interface LigneClassementFinal {
   etat: 'classe' | 'elimine' | 'enLice' | 'exclusion' | 'nonQualifie';
   /** Motif du retrait pendant le tableau (abandon, forfait) ou des poules. */
   retrait: MotifRetrait | null;
+  /** US-185 : le match de classement qui a donné sa place (premiere place et taille du tour), s'il y en a un. */
+  tourDeClassement?: { premiere: number; taille: number };
 }
 
 /**
  * CA-10 : classement final. 1er, 2e, puis 3e et 4e (match pour la 3e place) ou deux 3es ; les autres éliminés d'un même
  * tour prennent les places suivantes dans l'ordre de leur rang après poules, une fois le tour terminé. Un exclu n'est
  * pas classé ; les tireurs retirés des poules sont en fin, « non qualifiés ».
+ *
+ * US-185 CA-6 : avec des places tirées, chaque match d'un tour de deux (finale d'un tableau de classement) donne deux
+ * places ; les perdants d'un tour dont le tableau des places d'en dessous n'est pas tiré prennent ces places par rang.
  */
 export function classementFinal(
   poules: EtatPoules,
   tableau: EtatTableau,
   touchesPoules: number,
-  matchTroisieme: boolean,
+  options: boolean | OptionsTableau,
   /** US-151 : en tableau direct, les équipes rangées (sans tableau encore créé). */
   direct: readonly Qualifie[] | null = null,
 ): LigneClassementFinal[] {
@@ -712,7 +904,7 @@ export function classementFinal(
       etat: 'nonQualifie',
       retrait: l.retrait,
     }));
-  const structure = structureTableau(tableau, matchTroisieme);
+  const structure = structureTableau(tableau, options);
   if (!structure) {
     // Sans tableau : le seul qualifié, s'il y en a un et que les poules sont terminées, est 1er.
     const qualifies = direct ?? qualifiesDesPoules(poules, touchesPoules);
@@ -744,64 +936,65 @@ export function classementFinal(
   });
   for (const id of qualifies) places.set(id, ligne(id, null, null));
 
-  const finale = structure.tours[structure.tours.length - 1]!.matchs[0]!;
-  // Les tours, du premier à la finale : les perdants d'un tour terminé prennent leurs places.
-  for (const tour of structure.tours) {
+  const tours: TourTableau[] = [
+    ...structure.tours,
+    ...(structure.troisieme ? [{ taille: 2, matchs: [structure.troisieme], premiere: 3 }] : []),
+    ...(structure.classements ?? []),
+  ];
+  const existe = new Set(tours.map((t) => `${t.premiere ?? 1}/${t.taille}`));
+  const exclusion = (m: MatchTableau, id: string) => m.retrait?.tireurId === id && m.retrait.motif === 'exclusion';
+  const classer = (l: LigneClassementFinal, place: number, tour: TourTableau) => {
+    if (l.etat === 'exclusion') return;
+    l.place = place;
+    l.etat = 'classe';
+    if ((tour.premiere ?? 1) > 1) l.tourDeClassement = { premiere: tour.premiere!, taille: tour.taille };
+  };
+  for (const tour of tours) {
+    const premiere = tour.premiere ?? 1;
+    const principal = premiere === 1;
     const termine = tour.matchs.every((m) => matchDecide(m) || m.etat === 'exempt');
-    const perdants = tour.matchs.filter(matchDecide).map((m) => ({ id: m.perdant!, retrait: m.retrait }));
-    for (const { id, retrait } of perdants) {
-      const l = places.get(id)!;
-      l.elimineAu = tour.taille;
-      l.retrait = retrait?.tireurId === id ? retrait.motif : null;
-      l.etat = l.retrait === 'exclusion' ? 'exclusion' : 'elimine';
+    const decides = tour.matchs.filter(matchDecide);
+    for (const m of decides) {
+      const l = places.get(m.perdant!)!;
+      // Au tableau principal, le tour d'élimination et le motif ; partout, une exclusion écarte du classement.
+      if (principal) {
+        l.elimineAu = tour.taille;
+        l.retrait = m.retrait?.tireurId === m.perdant ? m.retrait.motif : null;
+        l.etat = 'elimine';
+      }
+      if (exclusion(m, m.perdant!)) {
+        l.etat = 'exclusion';
+        l.retrait = 'exclusion';
+      }
     }
-    if (!termine) continue;
-    const aClasser = perdants
-      .map((p) => places.get(p.id)!)
-      .filter((l) => l.etat !== 'exclusion')
-      .sort((a, b) => a.rang! - b.rang!);
-    // Demi-finales : 3es ex aequo, ou 3e et 4e par le match pour la 3e place.
-    if (tour.taille === 4) {
-      const troisieme = structure.troisieme;
-      if (!troisieme) {
-        for (const l of aClasser) {
-          l.place = 3;
-          l.exaequo = aClasser.length > 1;
-          l.etat = 'classe';
-        }
-      } else if (matchDecide(troisieme)) {
-        const vainqueur = places.get(troisieme.vainqueur!)!;
-        const perdant = places.get(troisieme.perdant!)!;
-        const motif = troisieme.retrait;
-        if (motif?.tireurId === perdant.tireurId && motif.motif === 'exclusion') {
-          perdant.etat = 'exclusion';
-          perdant.retrait = 'exclusion';
-        }
-        vainqueur.place = 3;
-        vainqueur.etat = 'classe';
-        if (perdant.etat !== 'exclusion') {
-          perdant.place = 4;
-          perdant.etat = 'classe';
-        }
+    // Un tour de deux (finale d'un tableau) : le vainqueur prend la première place, le perdant la suivante.
+    if (tour.taille === 2) {
+      const [m] = tour.matchs;
+      if (m && matchDecide(m)) {
+        const vainqueur = places.get(m.vainqueur!)!;
+        if (principal) vainqueur.elimineAu = 1;
+        classer(vainqueur, premiere, tour);
+        classer(places.get(m.perdant!)!, premiere + 1, tour);
+      } else if (m?.etat === 'exempt' && m.vainqueur) {
+        classer(places.get(m.vainqueur)!, premiere, tour);
       }
       continue;
     }
-    const premiere = tour.taille / 2 + 1;
-    aClasser.forEach((l, i) => {
-      l.place = premiere + i;
-      l.etat = 'classe';
-    });
-  }
-  if (matchDecide(finale)) {
-    const vainqueur = places.get(finale.vainqueur!)!;
-    vainqueur.place = 1;
-    vainqueur.elimineAu = 1;
-    vainqueur.etat = 'classe';
-    const second = places.get(finale.perdant!)!;
-    if (second.etat !== 'exclusion') {
-      second.place = 2;
-      second.etat = 'classe';
+    // Les perdants continuent dans le tableau des places d'en dessous, s'il est tiré.
+    if (existe.has(`${premiere + tour.taille / 2}/${tour.taille / 2}`) || !termine) continue;
+    const aClasser = decides
+      .map((m) => places.get(m.perdant!)!)
+      .filter((l) => l.etat !== 'exclusion')
+      .sort((a, b) => a.rang! - b.rang!);
+    // Demi-finales sans match pour la 3e place : 3es ex aequo.
+    if (principal && tour.taille === 4) {
+      for (const l of aClasser) {
+        classer(l, 3, tour);
+        l.exaequo = aClasser.length > 1;
+      }
+      continue;
     }
+    aClasser.forEach((l, i) => classer(l, premiere + tour.taille / 2 + i, tour));
   }
   for (const l of places.values()) (l.etat === 'exclusion' ? exclus : classes).push(l);
   // Un tireur sans place se range à la meilleure place qu'il peut encore obtenir : en lice, devant ; éliminé dans un

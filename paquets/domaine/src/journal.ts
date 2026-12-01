@@ -3,12 +3,15 @@
 import {
   champsModifiables,
   derouleDe,
+  formuleApres,
   formuleParDefaut,
   modification,
   modificationFormule,
   modificationParametres,
   CHAMPS_PARAMETRES,
   normaliserEpreuve,
+  optionsTableau,
+  placesTireesDe,
   validerEpreuve,
   parametresParDefaut,
   validerFormule,
@@ -76,7 +79,7 @@ import {
   verifierAnnulationRetraitTableau,
   verifierAppel,
   verifierCreationTableau,
-  verifierDesactivationTroisieme,
+  verifierChangementPlaces,
   verifierFinEpreuve,
   verifierPoulesFigees,
   verifierRetraitTableau,
@@ -240,6 +243,9 @@ export const contexteTableau = (epreuve: Epreuve): ContexteTableau => ({
   // US-151 : par équipes, les rencontres du tableau se tirent au relais complet.
   touchesTableau: epreuve.formule.touchesRelais ?? epreuve.formule.touchesTableau,
   matchTroisieme: epreuve.formule.matchTroisieme,
+  // US-185 : places tirées et touches des matchs de classement.
+  placesTirees: placesTireesDe(epreuve.formule),
+  touchesClassement: epreuve.formule.touchesClassement ?? null,
   terminee: epreuve.statut === 'terminee',
   direct: qualifiesDirects(epreuve),
 });
@@ -524,7 +530,15 @@ function verifierTableau(epreuve: Epreuve | null, proposition: PropositionTablea
   }
 }
 
-const CHAMPS_FORMULE: readonly string[] = ['touchesPoules', 'touchesTableau', 'matchTroisieme', 'deroule', 'temps'];
+const CHAMPS_FORMULE: readonly string[] = [
+  'touchesPoules',
+  'touchesTableau',
+  'matchTroisieme',
+  'deroule',
+  'temps',
+  'placesTirees',
+  'touchesClassement',
+];
 
 /** US-028 : la formule se règle jusqu'à la fin de l’épreuve ; les touches de relais ne se modifient pas. */
 function verifierFormule(epreuve: Epreuve | null, changes: ModificationFormule): ErreurEvenement | null {
@@ -539,11 +553,13 @@ function verifierFormule(epreuve: Epreuve | null, changes: ModificationFormule):
   if (parEquipes(epreuve) && lance && (changes.deroule !== undefined || changes.touchesPoules !== undefined)) {
     return 'FORMULE_FIGEE';
   }
-  // US-108 CA-9 : le match pour la 3e place ne se retire plus une fois tiré.
-  if (changes.matchTroisieme === false) {
-    const reglee = verifierDesactivationTroisieme(tableauDe(epreuve));
-    if (reglee) return reglee;
-  }
+  // US-108 CA-9 et US-185 CA-8 : les matchs de classement déjà tirés ne disparaissent pas.
+  const refus = verifierChangementPlaces(
+    tableauDe(epreuve),
+    optionsTableau(epreuve.formule),
+    optionsTableau(formuleApres(epreuve.formule, changes)),
+  );
+  if (refus) return refus;
   const change = modificationFormule(epreuve.formule, { ...epreuve.formule, ...changes });
   return Object.keys(change).length === 0 ? 'AUCUNE_MODIFICATION' : null;
 }
@@ -642,7 +658,7 @@ export function appliquer(projection: Projection, evenement: Evenement): Project
   if (evenement.type === 'FormuleModifiee') {
     const { epreuve } = projection;
     if (!epreuve) return projection;
-    const formule = { ...epreuve.formule, ...evenement.donnees };
+    const formule = formuleApres(epreuve.formule, evenement.donnees);
     return { ...projection, epreuve: { ...epreuve, formule }, dernierSeq: evenement.seq };
   }
   if (evenement.type === 'EpreuveModifiee') {
@@ -807,7 +823,7 @@ function tableauApres(
         tableau: { ...etat, resultats: resultatsApresScore(etat.resultats, evenement.donnees, date) },
       };
     case 'TireurRetireDuTableau': {
-      const resultats = resultatsApresRetrait(etat, evenement.donnees, epreuve.formule.matchTroisieme, date);
+      const resultats = resultatsApresRetrait(etat, evenement.donnees, optionsTableau(epreuve.formule), date);
       return { ...epreuve, tableau: { ...etat, resultats } };
     }
     case 'RetraitDuTableauAnnule': {

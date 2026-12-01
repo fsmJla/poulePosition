@@ -19,6 +19,8 @@ import {
 } from './journal';
 import { avancementPoules, classementDesPoules, matchsDePoule, resultatsPoule, type MotifRetrait } from './poules';
 import { classementFinal, structureTableau, tousLesMatchs } from './tableau';
+import { optionsTableau } from './epreuve';
+import { diffuse } from './vue-saisie';
 import { matchTableauVue, type ClassementVue, type MatchVue, type TableauVue } from './vue-saisie';
 
 /** L'étape de l'épreuve, qui décide des pages d'un écran (US-134 CA-2) et de l'onglet ouvert (US-137 CA-1). */
@@ -236,12 +238,13 @@ export function vueDirect(
     : [];
   const poulesFinies = poules.length > 0 && poules.every(({ regles, total }) => regles >= total);
 
-  const structure = structureTableau(tableauDe(epreuve), epreuve.formule.matchTroisieme);
+  const structure = structureTableau(tableauDe(epreuve), optionsTableau(epreuve.formule));
   const tableau: TableauVue | null = structure
     ? {
         touches: contexteTableau(epreuve).touchesTableau,
         taille: structure.taille,
-        matchs: tousLesMatchs(structure).map(matchTableauVue),
+        // US-185 : les tableaux de classement (places 5 et suivantes) sont diffusés par US-191.
+        matchs: tousLesMatchs(structure).filter(diffuse).map(matchTableauVue),
       }
     : null;
 
@@ -291,7 +294,7 @@ export function vueDirect(
           etat,
           tableauDe(epreuve),
           touches,
-          epreuve.formule.matchTroisieme,
+          optionsTableau(epreuve.formule),
           qualifiesDirects(epreuve),
         ).map(({ tireurId, place, exaequo, etat: etatFinal }) => ({ tireurId, place, exaequo, etat: etatFinal }))
       : null,
