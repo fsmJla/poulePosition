@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F11 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-122
 - **Branche / PR :** `us/US-177-feuille-poule-signature`
 
@@ -36,3 +36,4 @@ Inchangé : la feuille s'imprime depuis le journal local.
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Créée et implémentée à la demande de l'utilisateur ; test E2E `US-122 CA-1…` (impression-poules.spec). |
+| 2026-12-01 | Recette OK ; mergée dans `dev` ; terminée |

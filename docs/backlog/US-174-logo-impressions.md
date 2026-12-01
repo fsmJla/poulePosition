@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F11 (exigences §3)
 - **Priorité :** P3
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-173, US-120
 - **Branche / PR :** `us/US-174-logo-impressions`
 
@@ -56,3 +56,4 @@ L'adresse du logo est fournie par la page d'impression (contexte Svelte) à `Feu
 |---|---|
 | 2026-11-29 | Créée ; maquette validée. |
 | 2026-11-29 | Implémentée (`fournirLogoImpression` / `logoImpression`, logo décodé avant l'ouverture de la fenêtre d'impression, gabarit `FeuilleImprimee`) ; en revue. |
+| 2026-12-01 | Recette OK ; mergée dans `dev` ; terminée |

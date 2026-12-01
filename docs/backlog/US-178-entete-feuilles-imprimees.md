@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F11 (exigences §3)
 - **Priorité :** P1
 - **Type :** correction
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-120, US-129
 - **Branche / PR :** `us/US-178-entete-feuilles-imprimees`
 
@@ -35,3 +35,4 @@ de l'application. Test : `US-122 CA-1…` (impression-poules.spec), en média «
 | Date | Événement |
 |---|---|
 | 2026-11-29 | Signalée par l'utilisateur (l'aperçu d'impression du navigateur n'avait pas l'en-tête) ; corrigée. |
+| 2026-12-01 | Recette OK ; mergée dans `dev` ; terminée |

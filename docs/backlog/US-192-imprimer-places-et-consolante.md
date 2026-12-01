@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F11 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-188, US-190, US-126, US-127, US-128
 - **Branche / PR :** `us/US-192-imprimer-places-et-consolante`
 
@@ -69,3 +69,4 @@ Comme les autres impressions : générées sur le PC, sans internet.
 |---|---|
 | 2026-12-01 | Créée |
 | 2026-12-01 | Implémentée (feuilles de match, tableau à afficher, classement de la consolante, places tirées au classement final) ; en revue |
+| 2026-12-01 | Recette groupée OK (US-185 à US-192) ; mergée dans `dev` ; terminée |

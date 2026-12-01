@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F2 (exigences §3)
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-185
 - **Branche / PR :** `us/US-186-regler-places-tirees-formule`
 
@@ -121,3 +121,4 @@ en E2E hors ligne.
 |---|---|
 | 2026-12-01 | Créée |
 | 2026-12-01 | Implémentée (page en cartes, déroulé prévu, places tirées, touches de classement, smartphone) ; en revue |
+| 2026-12-01 | Recette groupée OK (US-185 à US-192) ; mergée dans `dev` ; terminée |

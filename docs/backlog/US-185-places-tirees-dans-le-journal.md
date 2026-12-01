@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F2, F10 (exigences §3)
 - **Priorité :** P1
 - **Type :** technique
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-108, US-114, US-158
 - **Branche / PR :** `us/US-185-places-tirees-dans-le-journal`
 
@@ -140,3 +140,4 @@ au retour du réseau, comme les autres (US-022).
 |---|---|
 | 2026-12-01 | Créée |
 | 2026-12-01 | Implémentée (moteur des tableaux de classement, `placesTirees`, `touchesClassement`) ; en revue |
+| 2026-12-01 | Recette groupée OK (US-185 à US-192) ; mergée dans `dev` ; terminée |

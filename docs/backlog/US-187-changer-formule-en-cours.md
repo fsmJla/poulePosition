@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F2, F10 (exigences §3)
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-186 (et US-190 pour les lignes de la consolante)
 - **Branche / PR :** `us/US-187-changer-formule-en-cours`
 
@@ -92,3 +92,4 @@ géant reçoivent les nouveaux matchs au retour du réseau (US-191). Testé en E
 |---|---|
 | 2026-12-01 | Créée |
 | 2026-12-01 | Implémentée (bandeau, formule actuelle, écarts, refus, carte de confirmation) ; en revue |
+| 2026-12-01 | Recette groupée OK (US-185 à US-192) ; mergée dans `dev` ; terminée |

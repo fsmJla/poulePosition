@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F2, F10 (exigences §3)
 - **Priorité :** P1
 - **Type :** technique
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-185
 - **Branche / PR :** `us/US-189-consolante-dans-le-journal`
 
@@ -111,3 +111,4 @@ Tout se passe dans le journal local du pilote : aucune différence hors ligne.
 |---|---|
 | 2026-12-01 | Créée |
 | 2026-12-01 | Implémentée (consolante dans la formule, projection, classement à part, retrait refusé une fois tirée) ; en revue |
+| 2026-12-01 | Recette groupée OK (US-185 à US-192) ; mergée dans `dev` ; terminée |

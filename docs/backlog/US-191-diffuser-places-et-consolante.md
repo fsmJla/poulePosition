@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F8, F13, F14 (exigences §3)
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-188, US-190, US-095, US-106, US-132, US-134, US-137
 - **Branche / PR :** `us/US-191-diffuser-places-et-consolante`
 
@@ -111,3 +111,4 @@ local (US-136) continue ; tout reprend au retour du réseau.
 | 2026-12-01 | Créée |
 | 2026-12-01 | Implémentée (vues publiées avec les matchs de classement et de la consolante, vue « Places et consolante » de l'écran géant, smartphone, spectateur) ; en revue |
 | 2026-12-01 | Écran géant : vue « Places et consolante » à part (planche 61) ; passe Prête |
+| 2026-12-01 | Recette groupée OK (US-185 à US-192) ; mergée dans `dev` ; terminée |

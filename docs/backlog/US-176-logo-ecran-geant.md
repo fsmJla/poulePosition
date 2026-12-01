@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F14 (exigences §3)
 - **Priorité :** P3
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-173, US-132, US-160
 - **Branche / PR :** `us/US-176-logo-ecran-geant`
 
@@ -55,3 +55,4 @@ L'écran local (`?local`) lit la vue publiée par le PC pilote ; le logo est ser
 |---|---|
 | 2026-11-29 | Créée ; maquette validée. |
 | 2026-11-29 | Implémentée (`VueDirect.logo` facultatif, complément du pilote, logo en haut à gauche de l'en-tête de l'écran géant) ; en revue. |
+| 2026-12-01 | Recette OK ; mergée dans `dev` ; terminée |
