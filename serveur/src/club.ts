@@ -232,6 +232,9 @@ export class Club extends DurableObject<Env> {
       )`);
     // US-133 (ADR-0029) : écrans géants, réglages d'affichage (pas une donnée d'escrime), une ligne par écran.
     ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS ecrans (id TEXT PRIMARY KEY, contenu TEXT NOT NULL)`);
+    // US-196 : lien d'invitation du club, une ligne au plus ; jeton NULL quand il est désactivé. Le jeton est gardé en
+    // clair, comme celui d'un écran (US-133), pour être réaffiché à l'administrateur.
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS invitation (id INTEGER PRIMARY KEY CHECK (id = 1), jeton TEXT)');
   }
 
   /** US-030 : description des fichiers joints du club. */
@@ -266,6 +269,28 @@ export class Club extends DurableObject<Env> {
   /** US-030 : contenu d'un fichier par son nom (lecture publique), ou null s'il n'est plus gardé. */
   async lireFichier(nom: string): Promise<{ type: TypeFichier; octets: ArrayBuffer } | null> {
     return this.fichiers.lire(nom);
+  }
+
+  /** US-196 CA-1 / CA-4 : jeton du lien d'invitation, tiré à la première lecture ; null s'il est désactivé. */
+  async lireInvitation(jetonNeuf: string): Promise<string | null> {
+    const [ligne] = this.ctx.storage.sql.exec<{ jeton: string | null }>('SELECT jeton FROM invitation').toArray();
+    if (ligne) return ligne.jeton;
+    return this.ecrireInvitation(jetonNeuf);
+  }
+
+  /** US-196 CA-3 / CA-4 : remplace le jeton (régénération), ou le retire (null : désactivation). */
+  async ecrireInvitation(jeton: string | null): Promise<string | null> {
+    this.ctx.storage.sql.exec(
+      'INSERT INTO invitation (id, jeton) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET jeton = excluded.jeton',
+      jeton,
+    );
+    return jeton;
+  }
+
+  /** US-197 CA-2 : vrai si ce jeton est celui du lien d'invitation actif. */
+  async invitationValide(jeton: string): Promise<boolean> {
+    const [ligne] = this.ctx.storage.sql.exec<{ jeton: string | null }>('SELECT jeton FROM invitation').toArray();
+    return ligne?.jeton != null && ligne.jeton === jeton;
   }
 
   /** US-004 CA-1 / CA-4 : vrai si les connexions à cet e-mail sont refusées. */

@@ -320,6 +320,7 @@ type RouteSession = Extract<
       | 'comptes'
       | 'compte'
       | 'reinitialisation'
+      | 'invitation'
       | 'epreuves'
       | 'epreuve'
       | 'evenements'
@@ -353,6 +354,7 @@ const METHODES_SESSION = {
   comptes: ['GET', 'POST'],
   compte: ['PATCH', 'DELETE'],
   reinitialisation: ['POST'],
+  invitation: ['GET', 'POST', 'DELETE'],
   epreuves: ['GET'],
   epreuve: ['DELETE'],
   evenements: ['GET', 'POST'],
@@ -514,6 +516,16 @@ async function traiterSession(
 
   if (route.route === 'comptes' || route.route === 'compte' || route.route === 'reinitialisation') {
     return gererComptes(route, requete, club, poivre, authentifie.compte);
+  }
+
+  if (route.route === 'invitation') {
+    // US-196 : lien d'invitation du club, réservé aux administrateurs comme les comptes (US-007 CA-6).
+    if (!autorisationAdministrateur(authentifie.compte)) return refuserSession(403, 'ACCES_REFUSE');
+    const jeton =
+      requete.method === 'GET'
+        ? await club.lireInvitation(nouveauJeton())
+        : await club.ecrireInvitation(requete.method === 'POST' ? nouveauJeton() : null);
+    return Response.json({ ok: true, jeton });
   }
 
   if (route.route === 'profil') {

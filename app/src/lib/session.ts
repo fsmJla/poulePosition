@@ -14,6 +14,7 @@ import {
 } from '@poule-position/domaine';
 import {
   analyserReponseCompte,
+  analyserReponseInvitation,
   analyserReponseComptes,
   analyserReponseSel,
   analyserReponseSession,
@@ -517,6 +518,20 @@ export function creerClientSession({
       const motif = motifFin;
       motifFin = null;
       return motif;
+    },
+
+    /**
+     * US-196 : lien d'invitation du club (administrateurs seulement) : le lire (tiré à la première lecture), le
+     * régénérer ou le désactiver. Renvoie le jeton, ou null si le lien est désactivé.
+     */
+    async invitation(
+      action: 'lire' | 'regenerer' | 'desactiver' = 'lire',
+    ): Promise<{ ok: true; jeton: string | null } | { ok: false; erreur: ErreurComptes }> {
+      const methode = ({ lire: 'GET', regenerer: 'POST', desactiver: 'DELETE' } as const)[action];
+      const appel = await appelReserve('/acces/invitation', methode);
+      if (!appel.ok) return appel;
+      const reponse = analyserReponseInvitation(appel.corps);
+      return reponse.ok ? reponse : { ok: false, erreur: erreurComptes(reponse.erreur) };
     },
 
     /** US-007 CA-1 : comptes du club (administrateurs seulement). */

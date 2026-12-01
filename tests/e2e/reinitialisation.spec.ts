@@ -43,7 +43,7 @@ test('US-009 CA-1 : réinitialisation confirmée, mot de passe temporaire affich
   const motDePasse = page.getByTestId('mot-de-passe-temporaire');
   await expect(motDePasse).toHaveText(/^[A-Za-z2-9]{12}$/, { timeout: 20_000 });
   await expect(page.getByRole('heading', { name: 'Mot de passe réinitialisé' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Copier' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copier', exact: true })).toBeVisible();
   expect(Object.keys(envoye).sort()).toEqual(['cle', 'sel']);
   expect(JSON.stringify(envoye)).not.toContain((await motDePasse.textContent()) ?? '');
   await expect(page.getByRole('row').filter({ hasText: 'Bruno Petit' })).toContainText('mot de passe temporaire');

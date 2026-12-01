@@ -36,11 +36,17 @@ export function sessionSimulee(temporaire = false, role: Role = 'organisateur') 
   };
 }
 
+/** US-196 : jeton du lien d'invitation simulé (256 bits en base64url). */
+export const JETON_INVITATION = 'k7Qm2vX9'.repeat(5) + 'pTA';
+
 /** Connexion simulée avec le rôle voulu (revalidation au rechargement comprise). */
 export async function connecterSimule(page: Page, role: Role) {
   await simuler(page, '/session/sel', 200, { ok: true, sel: 'AAAAAAAAAAAAAAAAAAAAAA' });
   await simuler(page, '/session', 200, sessionSimulee(false, role));
   await simuler(page, '/session', 200, sessionSimulee(false, role), 'GET');
+  // US-196 : la page « Comptes » lit le lien d'invitation ; sans cette réponse, le serveur refuserait la session simulée.
+  if (role === 'administrateur')
+    await simuler(page, '/acces/invitation', 200, { ok: true, jeton: JETON_INVITATION }, 'GET');
   await page.goto('/connexion');
   await page.getByLabel('E-mail').fill('simule@poule-position.test');
   await page.getByLabel('Mot de passe', { exact: true }).fill('mot-de-passe-simule');

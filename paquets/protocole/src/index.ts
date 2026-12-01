@@ -17,3 +17,4 @@ export * from './vue-direct';
 export * from './acces-qr';
 export * from './saisies';
 export * from './ecrans';
+export * from './acces';

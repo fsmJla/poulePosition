@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F1 (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-007
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-196-lien-invitation`
 
 ## Récit
 
@@ -85,3 +85,4 @@ affiche « Nécessite une connexion internet » et ses boutons sont grisés.
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée à la demande de l'utilisateur (demande d'accès par lien magique) ; planche 64 validée |
+| 2026-12-01 | Implémentée (route, DO Club, bloc de la page « Comptes ») ; en revue |

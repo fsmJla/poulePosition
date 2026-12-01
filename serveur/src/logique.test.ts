@@ -499,6 +499,13 @@ describe('version du mot de passe dans la session (US-010)', () => {
   });
 });
 
+describe('demandes d’accès (US-196 à US-199)', () => {
+  it('US-196 : reconnaît /acces/invitation', () => {
+    expect(analyserChemin('/acces/invitation')).toEqual({ route: 'invitation' });
+    expect(analyserChemin('/acces/invitation/x')).toBeNull();
+  });
+});
+
 describe('gestion des comptes (US-007)', () => {
   it('reconnaît /comptes et /comptes/<id>', () => {
     expect(analyserChemin('/comptes')).toEqual({ route: 'comptes' });

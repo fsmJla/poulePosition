@@ -445,6 +445,23 @@ lui-même. La réinitialisation lève aussi le blocage du compte après trop d'e
 | `409` | `DERNIER_ADMINISTRATEUR` | Le changement de rôle, la désactivation ou la suppression laisserait le club sans administrateur actif |
 | `503` | `SERVEUR_NON_CONFIGURE` | Secrets absents |
 
+## 9 bis. Demandes d'accès par lien d'invitation (US-196 à US-199)
+
+### Lien d'invitation (US-196)
+
+Routes réservées aux administrateurs, comme au §9 (session, rôle relu en base, mot de passe non temporaire ; sinon
+`401` ou `403 ACCES_REFUSE`).
+
+| Route | Corps | Réponse |
+|---|---|---|
+| `GET /acces/invitation` | — | `200 { "ok": true, "jeton": "…" \| null }` : le jeton du lien, tiré à la première lecture ; `null` s'il est désactivé |
+| `POST /acces/invitation` | — | `200 { "ok": true, "jeton": "…" }` : un nouveau jeton remplace l'ancien (régénération, ou nouveau lien après désactivation) |
+| `DELETE /acces/invitation` | — | `200 { "ok": true, "jeton": null }` : plus aucun lien d'invitation actif |
+
+Le jeton (32 octets aléatoires en base64url, comme au §8 ter) est gardé **en clair** dans le DO `Club`, pour être
+réaffiché à l'administrateur, comme celui d'un écran (§23). L'application en fait le lien
+`<application>/acces#<jeton>` : le jeton est dans le fragment, jamais envoyé à un hébergeur.
+
 ## 10. Journal d'une épreuve (US-021)
 
 Le journal est la source de vérité d'une épreuve (ADR-0001). Il est écrit sur le PC pilote, dans la table

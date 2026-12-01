@@ -41,6 +41,7 @@ export type Route =
   | { route: 'comptes' }
   | { route: 'compte'; id: string }
   | { route: 'reinitialisation'; id: string }
+  | { route: 'invitation' }
   | { route: 'manifestations' }
   | { route: 'manifestation'; id: string }
   | { route: 'archivage-manifestation'; id: string }
@@ -81,6 +82,8 @@ export function analyserChemin(chemin: string): Route | null {
   if (chemin === '/mot-de-passe-oublie/nouveau') return { route: 'nouveau-mot-de-passe' };
   if (chemin === '/compte') return { route: 'profil' };
   if (chemin === '/comptes') return { route: 'comptes' };
+  // US-196 à US-199 : demandes d'accès par lien d'invitation.
+  if (chemin === '/acces/invitation') return { route: 'invitation' };
   const reinitialisation = /^\/comptes\/([A-Za-z0-9-]{1,64})\/mot-de-passe$/.exec(chemin);
   if (reinitialisation?.[1]) return { route: 'reinitialisation', id: reinitialisation[1] };
   const compte = /^\/comptes\/([A-Za-z0-9-]{1,64})$/.exec(chemin);

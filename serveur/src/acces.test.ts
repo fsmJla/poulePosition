@@ -1,0 +1,141 @@
+// Tests d'intégration des demandes d'accès par lien d'invitation (US-196 à US-199) : Worker, DO Club et DO Limiteur
+// dans workerd, et le faux serveur SMTP local (faux-smtp.ts) qui reçoit réellement les e-mails. Aucun e-mail réel ne
+// part. Les tests s'enchaînent dans l'ordre et partagent le club.
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { unstable_startWorker } from 'wrangler';
+import {
+  deriverCle,
+  preparerChangementMotDePasse,
+  preparerCreationCompte,
+  preparerDemandeInstallation,
+  type Session,
+} from '@poule-position/protocole';
+import { demarrerFauxSmtp, type FauxSmtp } from './faux-smtp';
+
+type Worker = Awaited<ReturnType<typeof unstable_startWorker>>;
+
+const CONFIG = fileURLToPath(new URL('../wrangler.toml', import.meta.url).href);
+const SECRET_INSTALLATION = 'secret-installation-de-test';
+const ADMIN = { email: 'admin@club.fr', nom: 'Admin', motDePasse: 'mot-de-passe-admin' };
+const ORIGINE = 'http://localhost:5280';
+
+let worker: Worker;
+let smtp: FauxSmtp;
+let jetonAdmin = '';
+let jetonOrganisateur = '';
+
+function demarrer(port: number): Promise<Worker> {
+  const texte = (value: string) => ({ type: 'plain_text' as const, value });
+  return unstable_startWorker({
+    config: CONFIG,
+    bindings: {
+      CLUB_ID: texte(`test-${crypto.randomUUID()}`),
+      POIVRE: { type: 'secret_text', value: 'poivre-de-test' },
+      SECRET_INSTALLATION: { type: 'secret_text', value: SECRET_INSTALLATION },
+      SECRET_SESSION: { type: 'secret_text', value: 'secret-de-session-de-test' },
+      SMTP_HOTE: texte('127.0.0.1'),
+      SMTP_PORT: texte(String(port)),
+      SMTP_UTILISATEUR: texte('no-reply@pessac-escrime.fr'),
+      SMTP_MOT_DE_PASSE: texte('mot-de-passe-de-la-boite'),
+    },
+    dev: { server: { port: 0 }, inspector: false, persist: false },
+  });
+}
+
+function appeler(chemin: string, corps?: unknown, { jeton = '', methode = 'POST', ip = crypto.randomUUID() } = {}) {
+  return worker.fetch(`http://localhost${chemin}`, {
+    method: methode,
+    headers: {
+      ...(corps !== undefined && { 'Content-Type': 'application/json' }),
+      Origin: ORIGINE,
+      'CF-Connecting-IP': ip,
+      ...(jeton && { Authorization: `Bearer ${jeton}` }),
+    },
+    ...(corps !== undefined && { body: JSON.stringify(corps) }),
+  });
+}
+
+async function session(email: string, motDePasse: string): Promise<Session> {
+  const { sel } = (await (await appeler('/session/sel', { email })).json()) as { sel: string };
+  const reponse = await appeler('/session', { email, cle: await deriverCle(motDePasse, sel) });
+  expect(reponse.status, email).toBe(200);
+  return (await reponse.json()) as Session;
+}
+
+/** Crée un compte au mot de passe définitif ; renvoie sa session. */
+async function creerActif(email: string, role: 'administrateur' | 'organisateur'): Promise<Session> {
+  const { demande, motDePasseTemporaire } = await preparerCreationCompte({ email, nom: email.split('@')[0]!, role });
+  const reponse = await appeler('/comptes', demande, { jeton: jetonAdmin });
+  expect(reponse.status).toBe(201);
+  const temporaire = await session(email, motDePasseTemporaire);
+  const { sel } = (await (await appeler('/session/sel', { email })).json()) as { sel: string };
+  const changement = await preparerChangementMotDePasse(await deriverCle(motDePasseTemporaire, sel), 'definitif-123');
+  const active = await appeler('/compte/mot-de-passe', changement, { jeton: temporaire.jeton });
+  expect(active.status).toBe(200);
+  return (await active.json()) as Session;
+}
+
+async function invitation(methode: 'GET' | 'POST' | 'DELETE', jeton = jetonAdmin) {
+  const reponse = await appeler('/acces/invitation', undefined, { jeton, methode });
+  return { statut: reponse.status, corps: (await reponse.json()) as { ok: boolean; jeton?: string | null } };
+}
+
+beforeAll(async () => {
+  smtp = await demarrerFauxSmtp();
+  worker = await demarrer(smtp.port);
+  const installation = await worker.fetch('http://localhost/installation/administrateur', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SECRET_INSTALLATION}` },
+    body: JSON.stringify(await preparerDemandeInstallation(ADMIN)),
+  });
+  expect(installation.status).toBe(201);
+  jetonAdmin = (await session(ADMIN.email, ADMIN.motDePasse)).jeton;
+  jetonOrganisateur = (await creerActif('orga@club.fr', 'organisateur')).jeton;
+});
+
+afterAll(async () => {
+  await worker?.dispose();
+  await smtp?.fermer();
+});
+
+describe('lien d’invitation (US-196)', () => {
+  it('US-196 CA-1 : le lien est tiré à la première lecture, puis reste le même', async () => {
+    const premier = await invitation('GET');
+    expect(premier.statut).toBe(200);
+    expect(premier.corps.jeton).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect((await invitation('GET')).corps.jeton).toBe(premier.corps.jeton);
+  });
+
+  it('US-196 CA-3 : régénérer remplace le lien', async () => {
+    const avant = (await invitation('GET')).corps.jeton;
+    const regenere = await invitation('POST');
+    expect(regenere.statut).toBe(200);
+    expect(regenere.corps.jeton).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(regenere.corps.jeton).not.toBe(avant);
+    expect((await invitation('GET')).corps.jeton).toBe(regenere.corps.jeton);
+  });
+
+  it('US-196 CA-4 : désactiver retire le lien, qui reste absent jusqu’à un nouveau', async () => {
+    expect((await invitation('DELETE')).corps).toEqual({ ok: true, jeton: null });
+    expect((await invitation('GET')).corps).toEqual({ ok: true, jeton: null });
+    const nouveau = await invitation('POST');
+    expect(nouveau.corps.jeton).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  });
+
+  it('US-196 CA-5 : un organisateur reçoit 403, sans session 401', async () => {
+    for (const methode of ['GET', 'POST', 'DELETE'] as const) {
+      expect((await invitation(methode, jetonOrganisateur)).statut).toBe(403);
+      expect((await invitation(methode, '')).statut).toBe(401);
+    }
+  });
+
+  it('US-196 : CORS de /acces/invitation (méthode DELETE comprise)', async () => {
+    const reponse = await worker.fetch('http://localhost/acces/invitation', {
+      method: 'OPTIONS',
+      headers: { Origin: ORIGINE, 'Access-Control-Request-Method': 'DELETE' },
+    });
+    expect(reponse.status).toBe(204);
+    expect(reponse.headers.get('Access-Control-Allow-Methods')).toContain('DELETE');
+  });
+});

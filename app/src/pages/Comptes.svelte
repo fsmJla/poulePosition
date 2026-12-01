@@ -6,6 +6,7 @@
   import { normaliserEmail, validerNouveauCompte, validerNom, ROLES, type Role } from '@poule-position/domaine';
   import type { CompteResume } from '@poule-position/protocole';
   import FilAriane from '../composants/FilAriane.svelte';
+  import LienInvitation from '../composants/LienInvitation.svelte';
   import { filSousAccueil } from '../lib/fil-ariane';
   import type { ClientSession, ErreurComptes } from '../lib/session';
   import { textes } from '../lib/textes';
@@ -220,6 +221,7 @@
       </button>
     </form>
     {#if erreurCreation}<p class="bandeau" role="alert">{t.erreurs[erreurCreation]}</p>{/if}
+    <LienInvitation {client} {surSessionPerdue} {horsLigne} />
   </section>
 
   {#if temporaire}

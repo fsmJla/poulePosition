@@ -65,7 +65,10 @@ type Route =
   | 'PATCH /comptes/c2'
   | 'POST /comptes/c2/mot-de-passe'
   | 'PATCH /compte'
-  | 'DELETE /comptes/c2';
+  | 'DELETE /comptes/c2'
+  | 'GET /acces/invitation'
+  | 'POST /acces/invitation'
+  | 'DELETE /acces/invitation';
 type Reponse = { statut: number; corps: unknown } | 'reseau' | 'jamais';
 
 /** Faux serveur : une réponse par route, et la liste des requêtes reçues. */
@@ -473,6 +476,30 @@ describe('gestion des comptes (US-007)', () => {
       compte: { ...resume, nom: 'Nouveau' },
     });
     expect(serveur.requetes[0]?.corps).toEqual({ nom: 'Nouveau' });
+  });
+
+  it('US-196 CA-1 / CA-3 / CA-4 : lit, régénère et désactive le lien d’invitation', async () => {
+    const jeton = 'A'.repeat(43);
+    const { serveur, client: c } = await administrateur({
+      'GET /acces/invitation': { statut: 200, corps: { ok: true, jeton } },
+      'POST /acces/invitation': { statut: 200, corps: { ok: true, jeton: 'BBBB'.repeat(10) + 'BBA' } },
+      'DELETE /acces/invitation': { statut: 200, corps: { ok: true, jeton: null } },
+    });
+    expect(await c.invitation()).toEqual({ ok: true, jeton });
+    expect(await c.invitation('regenerer')).toEqual({ ok: true, jeton: 'BBBB'.repeat(10) + 'BBA' });
+    expect(await c.invitation('desactiver')).toEqual({ ok: true, jeton: null });
+    expect(serveur.requetes.map((r) => r.route)).toEqual([
+      'GET /acces/invitation',
+      'POST /acces/invitation',
+      'DELETE /acces/invitation',
+    ]);
+  });
+
+  it('US-196 CA-5 : transmet le refus d’un organisateur', async () => {
+    const { client: c } = await administrateur({
+      'GET /acces/invitation': { statut: 403, corps: { ok: false, erreur: 'ACCES_REFUSE' } },
+    });
+    expect(await c.invitation()).toEqual({ ok: false, erreur: 'ACCES_REFUSE' });
   });
 
   it('US-007 hors ligne : la gestion des comptes exige le réseau, rien n’est envoyé', async () => {

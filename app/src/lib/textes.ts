@@ -1198,6 +1198,20 @@ export const textes = {
       copie: 'Copié',
       fermer: 'J’ai transmis le mot de passe',
     },
+    /** US-196 : lien d'invitation du club (planche 64). */
+    invitation: {
+      titre: 'Ou partagez le lien d’invitation',
+      explication:
+        'Toute personne qui a ce lien peut demander un accès ; vous validez ensuite chaque demande. Régénérez-le s’il a circulé trop loin.',
+      lien: 'Lien d’invitation',
+      copier: 'Copier le lien',
+      copie: 'Lien copié',
+      autresActions: 'Autres actions pour le lien d’invitation',
+      regenerer: 'Régénérer le lien',
+      desactiver: 'Désactiver le lien',
+      aucun: 'Aucun lien d’invitation actif.',
+      creer: 'Créer un lien d’invitation',
+    },
     modifier: (nom: string) => `Modifier ${nom}`,
     reinitialiser: (nom: string) => `Réinitialiser le mot de passe de ${nom}`,
     confirmerReinitialisation: 'Confirmer la réinitialisation',
