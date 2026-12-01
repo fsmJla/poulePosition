@@ -630,3 +630,14 @@ describe('US-189 par le journal', () => {
     expect(s.consolante!.flatMap((t) => t.matchs).every((m) => m.etat === 'nonTire')).toBe(true);
   });
 });
+
+describe('US-190 : lire un match de la consolante', () => {
+  it('identifiant et provenance : un entrant est un perdant du tableau principal', () => {
+    expect(lireIdMatch('c-4-2')).toEqual({ premiere: 1, taille: 4, numero: 2, consolante: true });
+    const s = structureTableau(etat(quarts), { placesTirees: 2, consolante: true })!;
+    const [m1] = s.consolante![0]!.matchs;
+    expect(origineDe(m1!, m1!.haut)).toEqual({ taille: 8, numero: 2, perdant: true });
+    const finale = s.consolante![1]!.matchs[0]!;
+    expect(origineDe(finale, finale.haut)).toEqual({ taille: 4, numero: 1, perdant: false });
+  });
+});

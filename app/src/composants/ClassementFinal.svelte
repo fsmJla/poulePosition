@@ -15,9 +15,11 @@
     membres?: ReadonlyMap<string, string>;
     /** US-158 CA-6 : l'épreuve a été terminée avant la fin du tableau. */
     finAnticipee?: boolean;
+    /** US-190 CA-5 : un autre titre (« Classement de la consolante »). */
+    titre?: string;
   }
 
-  let { lignes, tireurs, regles, total, membres, finAnticipee = false }: Proprietes = $props();
+  let { lignes, tireurs, regles, total, membres, finAnticipee = false, titre }: Proprietes = $props();
 
   const t = textes.tableau;
   const tp = textes.poules;
@@ -27,7 +29,7 @@
 <section class="carte" aria-labelledby="titre-classement-final">
   <header>
     <h3 id="titre-classement-final">
-      {t.classementFinal} · {membres ? textes.equipes.effectif(lignes.length) : t.effectif(lignes.length)}
+      {titre ?? t.classementFinal} · {membres ? textes.equipes.effectif(lignes.length) : t.effectif(lignes.length)}
     </h3>
     <span class="pastille" class:definitif role="status"
       >{definitif ? t.classementDefinitif : t.classementProvisoire(regles, total)}</span

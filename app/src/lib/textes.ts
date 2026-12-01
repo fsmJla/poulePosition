@@ -1602,10 +1602,14 @@ export const textes = {
         tableauDetail: (qualifies: number, touches: number) => `${qualifies} qualifiés · ${touches} touches`,
         places: (derniere: number) => `Places 1 à ${derniere}`,
         placesDetail: (touches: number) => `3e place et suivantes · ${touches} touches`,
-        total: (poules: number | null, tableau: number, classement: number) => {
+        consolante: 'Consolante',
+        consolanteDetail: (touches: number) => `éliminés du 1er tour · ${touches} touches`,
+        total: (poules: number | null, tableau: number, classement: number, consolante = 0) => {
           const parties = [poules ? `${poules} en poules` : null, `${tableau} au tableau`];
           if (classement > 0) parties.push(`${classement} de classement`);
-          return `${(poules ?? 0) + tableau + classement} matchs au total : ${parties.filter(Boolean).join(', ')}`;
+          if (consolante > 0) parties.push(`${consolante} de consolante`);
+          const somme = (poules ?? 0) + tableau + classement + consolante;
+          return `${somme} matchs au total : ${parties.filter(Boolean).join(', ')}`;
         },
         aucun: 'Le déroulé se précise dès qu’il y a des inscrits.',
       },
@@ -1633,6 +1637,14 @@ export const textes = {
         touches: 'Touches des matchs de classement et de la consolante',
         touchesAide: 'Par défaut, celles du tableau. Moins de touches pour gagner du temps.',
         commeTableau: (t: number) => `Comme le tableau (${t})`,
+        /** US-190 : la case « Consolante ». */
+        consolante: 'Consolante pour les éliminés du 1er tour du tableau',
+        consolanteAide:
+          'Un tableau à part, avec son vainqueur et son classement. Il ne change pas le classement final de l’épreuve.',
+        consolantePrevue: (entrants: number, premierTour: number, taille: number) =>
+          `Prévu : ${entrants} éliminés du ${nomDuTour(premierTour).toLowerCase()} · tableau de ${taille}`,
+        consolanteSansObjet: 'Sans objet : les éliminés du 1er tour tirent déjà leurs places',
+        consolanteTropPeu: 'Moins de 2 éliminés au 1er tour : pas de consolante',
         ajoutes: (n: number) => `${n > 0 ? '+' : ''}${n} ${Math.abs(n) > 1 ? 'matchs' : 'match'}`,
       },
       enregistrer: 'Enregistrer la formule',
@@ -1656,6 +1668,7 @@ export const textes = {
             : p === 'toutes'
               ? 'Toutes les places tirées'
               : `Places tirées jusqu’à la ${p}e`,
+        consolante: (active: boolean) => (active ? 'Consolante activée' : 'Consolante retirée'),
         touchesClassement: (t: number | null) =>
           t === null ? 'Classement aux touches du tableau' : `Classement et consolante en ${t} touches`,
         deroule: (deroule: 'tableauDirect' | 'poulesTableau') =>
@@ -1675,6 +1688,8 @@ export const textes = {
         PLACES_TIREES_INVALIDES: 'Choisissez jusqu’à quelle place les tireurs se départagent',
         TOUCHES_CLASSEMENT_INVALIDES: 'Les matchs de classement se tirent en 5, 10 ou 15 touches',
         PLACES_DEJA_TIREES: 'Des matchs de classement qui disparaîtraient sont déjà tirés',
+        CONSOLANTE_INVALIDE: 'La consolante n’est pas encore proposée par équipes',
+        CONSOLANTE_TIREE: 'La consolante a déjà un match tiré : elle ne se retire plus',
       },
     },
     chargement: 'Chargement de l’épreuve…',
@@ -2967,7 +2982,9 @@ export const textes = {
     tours: 'Tours du tableau',
     /** US-111 : carte de saisie du match choisi. */
     /** US-188 : un match de classement (première place au-delà de 3) se nomme par ses places. */
-    titreMatch: (tour: number, numero: number, premiere = 1) => {
+    titreMatch: (tour: number, numero: number, premiere = 1, consolante = false) => {
+      // US-190 : un match de la consolante.
+      if (consolante) return `Consolante · ${tour === 2 ? 'Finale' : `${nomDuTour(tour)} · match ${numero}`}`;
       if (premiere > 3) {
         return tour === 2
           ? `Places ${premiere} et ${premiere + 1}`
@@ -2988,6 +3005,13 @@ export const textes = {
         ? `prend la ${premiere}e place`
         : `continue pour les places ${premiere} à ${premiere + taille / 2 - 1}`,
     toursDuGroupe: (premiere: number, derniere: number) => `Tours des places ${premiere} à ${derniere}`,
+    /** US-190 : l'onglet, les tours, l'arbre et le classement de la consolante. */
+    consolante: 'Consolante',
+    toursConsolante: 'Tours de la consolante',
+    arbreConsolante: (premierTour: number) => `Consolante : éliminés du ${nomDuTour(premierTour).toLowerCase()}`,
+    classementConsolante: 'Classement de la consolante',
+    vainqueurConsolante: (nom: string) => `Vainqueur de la consolante : ${nom}`,
+    remporteConsolante: 'remporte la consolante',
     appele: (piste: number, heure: number) => {
       const date = new Date(heure);
       return `Piste ${piste} · appelé à ${date.getHours()} h ${String(date.getMinutes()).padStart(2, '0')}`;
