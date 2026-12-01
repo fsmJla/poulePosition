@@ -473,6 +473,15 @@ Canevas : https://claude.ai/artifact/XYchsHH9qbYxnieGFZbu9U ; sources et capture
 Les captures sont faites à partir des sources par un rendu local (gabarits remplis, Playwright), à la taille de la
 planche.
 
+## Maquette « Fil d'Ariane » (validée le 2026-12-01)
+
+Cinq propositions comparées dans [`fil-ariane/propositions.html`](fil-ariane/propositions.html) (A : le fil d'US-054) ;
+l'utilisateur a retenu la E, le bandeau segmenté (US-193).
+
+| N° | Planche | Capture | Source | Taille | Ce qu'elle fixe |
+|---|---|---|---|---|---|
+| 62 | Fil d'Ariane : bandeau segmenté | [`fil-ariane/62-fil-ariane.png`](fil-ariane/62-fil-ariane.png) | `fil-ariane/propositions.html` (E) | 1180 × 307 | Bandeau sur fond de carte, un segment par niveau, accueil en maison, parents en texte discret, page courante teintée ; en clair et en sombre (US-193) |
+
 ## Règle pour les nouvelles US
 
 Une US qui crée ou modifie un écran :

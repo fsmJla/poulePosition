@@ -222,6 +222,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-190](US-190-tirer-la-consolante.md) | Ouvrir une consolante et la tirer | E6 | Terminée | US-189, US-186, US-188 |
 | [US-191](US-191-diffuser-places-et-consolante.md) | Diffuser les matchs de classement et la consolante (smartphones, écran géant, spectateur) | E9 | Terminée | US-188, US-190 |
 | [US-192](US-192-imprimer-places-et-consolante.md) | Imprimer les tableaux de classement, la consolante et son classement (P2) | E7 | Terminée | US-188, US-190 |
+| [US-193](US-193-fil-ariane-bandeau.md) | Présenter le fil d'Ariane en bandeau segmenté (P3) | E2 | En revue | US-054 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.
 
