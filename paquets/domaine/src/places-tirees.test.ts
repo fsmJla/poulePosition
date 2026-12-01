@@ -11,7 +11,8 @@ import {
   type Proposition,
 } from './journal';
 import { etatPoulesVide } from './poules';
-import { diffuse } from './vue-saisie';
+import { matchPrincipal, touchesDuMatchVue } from './vue-saisie';
+import { scoresRecents } from './vue-direct';
 import {
   classementFinal,
   dernierePlaceTiree,
@@ -487,12 +488,20 @@ describe('US-185 par le journal', () => {
   });
 });
 
-describe('US-185 : diffusion', () => {
-  it('les vues publiées ne portent que le tableau principal et la 3e place (le reste : US-191)', () => {
-    expect(diffuse({ premiere: 1 })).toBe(true);
-    expect(diffuse({})).toBe(true);
-    expect(diffuse({ premiere: 3 })).toBe(true);
-    expect(diffuse({ premiere: 5 })).toBe(false);
+describe('US-191 : diffusion', () => {
+  it('le tableau principal (3e place comprise) se distingue des tableaux de classement et de la consolante', () => {
+    expect(matchPrincipal({})).toBe(true);
+    expect(matchPrincipal({ premiere: 3 })).toBe(true);
+    expect(matchPrincipal({ premiere: 5 })).toBe(false);
+    expect(matchPrincipal({ consolante: true })).toBe(false);
+  });
+  it('CA-1 : les touches d’un match de la vue', () => {
+    const tableau = { touches: 15, touchesClassement: 10 };
+    expect(touchesDuMatchVue(tableau, { tour: 8 })).toBe(15);
+    expect(touchesDuMatchVue(tableau, { tour: 0 })).toBe(10);
+    expect(touchesDuMatchVue(tableau, { tour: 4, premiere: 5 })).toBe(10);
+    expect(touchesDuMatchVue(tableau, { tour: 4, consolante: true })).toBe(10);
+    expect(touchesDuMatchVue({ touches: 15 }, { tour: 4, consolante: true })).toBe(15);
   });
 });
 
@@ -535,7 +544,7 @@ describe('US-189 : la consolante', () => {
     expect(m1).toMatchObject({ id: 'c-4-1', consolante: true, etat: 'aTirer' });
     expect(consolantePrevue(etat(quarts), avec)).toEqual({ entrants: 4, taille: 4, premierTour: 8 });
     expect(nombreDeMatchs(s)).toEqual({ tableau: 7, classement: 0, consolante: 3 });
-    expect(diffuse(m1!)).toBe(false);
+    expect(matchPrincipal(m1!)).toBe(false);
     expect(touchesDuMatch({ touchesTableau: 15, touchesClassement: 10 }, m1!)).toBe(10);
   });
   it('CA-3 : avant la fin du premier tour, la consolante attend', () => {
@@ -647,5 +656,27 @@ describe('US-190 : lire un match de la consolante', () => {
     expect(origineDe(m1!, m1!.haut)).toEqual({ taille: 8, numero: 2, perdant: true });
     const finale = s.consolante![1]!.matchs[0]!;
     expect(origineDe(finale, finale.haut)).toEqual({ taille: 4, numero: 1, perdant: false });
+  });
+});
+
+describe('US-191 : scores récents d’un match de classement ou de la consolante', () => {
+  it('CA-2 : le score dit son tableau', () => {
+    const score = (match: string): Evenement => ({
+      ...enTete(5),
+      type: 'ScoreTableauSaisi',
+      donnees: { match, tireurA: 'a', tireurB: 'b', touchesA: 10, touchesB: 4 },
+    });
+    const infos = new Map([
+      ['c-2-1', { tour: 2, consolante: true as const }],
+      ['p5-4-1', { tour: 4, premiere: 5 }],
+      ['8-1', { tour: 8 }],
+    ]);
+    const recents = scoresRecents([score('c-2-1'), score('p5-4-1'), score('8-1'), score('x')], infos);
+    expect(recents.map(({ tour, premiere, consolante }) => ({ tour, premiere, consolante }))).toEqual([
+      { tour: null, premiere: undefined, consolante: undefined },
+      { tour: 8, premiere: undefined, consolante: undefined },
+      { tour: 4, premiere: 5, consolante: undefined },
+      { tour: 2, premiere: undefined, consolante: true },
+    ]);
   });
 });

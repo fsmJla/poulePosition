@@ -5,7 +5,8 @@ import { MOTIF_IDENTIFIANT } from './epreuves';
 import { aExactementLesChamps } from './validation';
 
 /** Vues d'un écran, dans l'ordre de leur défilement (US-134 CA-2) ; chacune peut être masquée. */
-export const VUES_ECRAN = ['appel', 'poules', 'classement', 'tableau', 'podium'] as const;
+// US-191 : « places » (tableaux de classement et consolante) suit le tableau.
+export const VUES_ECRAN = ['appel', 'poules', 'classement', 'tableau', 'places', 'podium'] as const;
 export type VueEcran = (typeof VUES_ECRAN)[number];
 
 export const DUREE_PAGE_DEFAUT = 15;

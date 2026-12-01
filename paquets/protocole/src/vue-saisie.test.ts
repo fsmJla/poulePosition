@@ -80,6 +80,14 @@ describe('vue de saisie dans le protocole (US-095)', () => {
     ).toBeNull();
     expect(analyserVueSaisie({ ...vue(), tableau: { ...tableau, matchs: [{ ...match, touches: [1] }] } })).toBeNull();
     expect(analyserVueSaisie({ ...vue(), tableau: { ...tableau, taille: 1 } })).toBeNull();
+    // US-191 : un match de classement (`premiere`) ou de la consolante, et les touches de classement.
+    const places = { ...match, id: 'p5-4-1', premiere: 5 };
+    const consolante = { ...match, id: 'c-4-1', consolante: true };
+    const avecPlaces = { ...tableau, touchesClassement: 10, matchs: [match, places, consolante] };
+    expect(analyserVueSaisie({ ...vue(), tableau: avecPlaces })).toEqual({ ...vue(), tableau: avecPlaces });
+    expect(analyserVueSaisie({ ...vue(), tableau: { ...tableau, matchs: [{ ...match, premiere: 2 }] } })).toBeNull();
+    expect(analyserVueSaisie({ ...vue(), tableau: { ...tableau, matchs: [{ ...match, consolante: 1 }] } })).toBeNull();
+    expect(analyserVueSaisie({ ...vue(), tableau: { ...tableau, touchesClassement: 0 } })).toBeNull();
     expect(analyserVueSaisie({ ...vue(), tableau: { ...tableau, matchs: 'x' } })).toBeNull();
     expect(analyserVueSaisie({ ...vue(), tableau: { ...tableau, matchs: [{ ...match, enPiste: 1 }] } })).toBeNull();
   });

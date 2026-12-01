@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F8, F13, F14 (exigences §3)
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-188, US-190, US-095, US-106, US-132, US-134, US-137
-- **Branche / PR :** —
+- **Branche / PR :** `us/US-191-diffuser-places-et-consolante`
 
 ## Récit
 
@@ -80,7 +80,16 @@ local (US-136) continue ; tout reprend au retour du réseau.
 
 ## Hypothèses
 
-- Le protocole de la vue de saisie et de la vue en direct ajoute un champ `tableau` facultatif à chaque match.
+- Le protocole de la vue de saisie et de la vue en direct ajoute des champs facultatifs à chaque match : `premiere`
+  (match de classement, 4 au moins) et `consolante` (vrai) ; au tableau, `touchesClassement` ; aux scores récents, les
+  mêmes `premiere` et `consolante`. Un pilote d'avant cette US n'en publie pas : le smartphone traite le match comme un
+  match du tableau.
+- Prises pendant l'implémentation :
+  - la vue « Places et consolante » s'appelle `places` dans les réglages d'un écran ; un écran créé avant l'US la
+    montre (seules les vues masquées sont gardées) ;
+  - CA-6 : la logique de la vue (cadres, colonnes, coupe en moitiés, ordre) est couverte par des tests unitaires ; la
+    conformité visuelle à la planche 61 se vérifie à la recette sur la preview (pas d'E2E d'écran géant pour une épreuve
+    importée, faute de compétition au serveur).
 - Écran géant : une vue « Places et consolante » à part (décision de l'utilisateur, 2026-12-01). La gagnante de la
   consolante s'y affiche, pas sur le podium de l'épreuve.
 - La planche 61 suit l'écran géant livré (`app/src/pages/EcranGeant.svelte`, arbre d'US-143), pas la planche 34,
@@ -100,4 +109,5 @@ local (US-136) continue ; tout reprend au retour du réseau.
 | Date | Événement |
 |---|---|
 | 2026-12-01 | Créée |
+| 2026-12-01 | Implémentée (vues publiées avec les matchs de classement et de la consolante, vue « Places et consolante » de l'écran géant, smartphone, spectateur) ; en revue |
 | 2026-12-01 | Écran géant : vue « Places et consolante » à part (planche 61) ; passe Prête |

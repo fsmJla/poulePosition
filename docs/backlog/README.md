@@ -220,7 +220,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-188](US-188-tirer-les-places-au-tableau.md) | Voir, appeler et saisir les matchs de classement dans l'étape Tableau | E6 | En revue | US-185, US-110 à US-115 |
 | [US-189](US-189-consolante-dans-le-journal.md) | Tenir la consolante dans le journal (technique) | E6 | En revue | US-185 |
 | [US-190](US-190-tirer-la-consolante.md) | Ouvrir une consolante et la tirer | E6 | En revue | US-189, US-186, US-188 |
-| [US-191](US-191-diffuser-places-et-consolante.md) | Diffuser les matchs de classement et la consolante (smartphones, écran géant, spectateur) | E9 | Prête | US-188, US-190 |
+| [US-191](US-191-diffuser-places-et-consolante.md) | Diffuser les matchs de classement et la consolante (smartphones, écran géant, spectateur) | E9 | En revue | US-188, US-190 |
 | [US-192](US-192-imprimer-places-et-consolante.md) | Imprimer les tableaux de classement, la consolante et son classement (P2) | E7 | En revue | US-188, US-190 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.

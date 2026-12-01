@@ -4,7 +4,7 @@
   // (`4006`). Onglets : Appel, Poules, Classement, Tableau (grisés tant que leur étape n'est pas venue) et Mes tireurs.
   import { onMount } from 'svelte';
   import { FERMETURES } from '@poule-position/protocole';
-  import type { VueDirect } from '@poule-position/domaine';
+  import { matchPrincipal, type VueDirect } from '@poule-position/domaine';
   import { demarrerConnexion } from '../lib/connexion';
   import { pistesDeLAppel } from '../lib/ecran-geant';
   import { basculerSuivi, chercherDansLaVue, lireSuivis, situationTireur } from '../lib/suivi-tireurs';
@@ -75,7 +75,8 @@
   const trouves = $derived(vue ? chercherDansLaVue(vue, recherche) : []);
   const situations = $derived(vue ? suivis.map((id) => situationTireur(vue!, id)).filter((s) => s !== null) : []);
   const tourCourant = $derived.by(() => {
-    const matchs = vue?.tableau?.matchs ?? [];
+    // US-191 : le tour en cours du tableau principal (les tableaux de classement et la consolante à part).
+    const matchs = (vue?.tableau?.matchs ?? []).filter(matchPrincipal);
     const tours = [...new Set(matchs.filter((m) => m.tour > 0).map((m) => m.tour))].sort((a, b) => b - a);
     const decide = (etat: string) => etat === 'regle' || etat === 'exempt' || etat === 'nonTire';
     return tours.find((tour) => matchs.some((m) => m.tour === tour && !decide(m.etat))) ?? 2;
@@ -221,7 +222,7 @@
       {:else if actif === 'tableau' && vue.tableau}
         <h3>{tg.tour(tourCourant)}</h3>
         <div class="tableau">
-          {#each vue.tableau.matchs.filter((m) => m.tour === tourCourant && m.etat !== 'exempt') as match (match.id)}
+          {#each vue.tableau.matchs.filter((m) => matchPrincipal(m) && m.tour === tourCourant && m.etat !== 'exempt') as match (match.id)}
             <article class="match">
               {#each [match.haut, match.bas] as place, i (i)}
                 <div
@@ -265,7 +266,8 @@
               <div class="annonce">
                 {s.prochain.phase === 'poule'
                   ? t.prochainPoule(s.prochain.adversaire, s.prochain.avant)
-                  : t.prochainTableau(s.prochain.adversaire, s.prochain.piste)}
+                  : t.prochainTableau(s.prochain.adversaire, s.prochain.piste) +
+                    (s.prochain.tableau ? ` · ${tg.tableauDuMatch(s.prochain.tableau)}` : '')}
               </div>
             {:else if s.retrait}
               <div class="annonce">{t.retraits[s.retrait]}</div>

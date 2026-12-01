@@ -20,8 +20,14 @@ import {
 import { avancementPoules, classementDesPoules, matchsDePoule, resultatsPoule, type MotifRetrait } from './poules';
 import { classementFinal, structureTableau, tousLesMatchs } from './tableau';
 import { optionsTableau } from './epreuve';
-import { diffuse } from './vue-saisie';
-import { matchTableauVue, type ClassementVue, type MatchVue, type TableauVue } from './vue-saisie';
+import { touchesClassementVue } from './vue-saisie';
+import {
+  matchTableauVue,
+  type MatchTableauVue,
+  type ClassementVue,
+  type MatchVue,
+  type TableauVue,
+} from './vue-saisie';
 
 /** L'étape de l'épreuve, qui décide des pages d'un écran (US-134 CA-2) et de l'onglet ouvert (US-137 CA-1). */
 export type EtapeDirect = 'inscriptions' | 'poules' | 'classement' | 'tableau' | 'terminee';
@@ -68,6 +74,9 @@ export interface ScoreRecent {
   tireurB: string;
   touchesA: number;
   touchesB: number;
+  /** US-191 : le tableau d'un match de classement (sa meilleure place) ou de la consolante. */
+  premiere?: number;
+  consolante?: true;
 }
 
 /** US-141 : nombre de scores récents publiés ; l'écran ne garde ensuite que ceux de ses N dernières minutes. */
@@ -163,7 +172,7 @@ export function nomAffiche(nom: string, prenom: string, prenomInitiale: boolean)
  */
 export function scoresRecents(
   evenements: readonly Evenement[],
-  toursDesMatchs: ReadonlyMap<string, number> = new Map(),
+  toursDesMatchs: ReadonlyMap<string, number | Pick<MatchTableauVue, 'tour' | 'premiere' | 'consolante'>> = new Map(),
 ): ScoreRecent[] {
   const parMatch = new Map<string, ScoreRecent>();
   for (const evenement of evenements) {
@@ -176,8 +185,17 @@ export function scoresRecents(
       const { match, tireurA, tireurB, touchesA, touchesB } = evenement.donnees;
       const cle = `t${match}`;
       parMatch.delete(cle);
-      const tour = toursDesMatchs.get(match) ?? null;
-      parMatch.set(cle, { date: evenement.date, poule: null, tour, tireurA, tireurB, touchesA, touchesB });
+      const info = toursDesMatchs.get(match);
+      const tour = typeof info === 'object' ? info.tour : (info ?? null);
+      // US-191 : le score d'un match de classement ou de la consolante dit son tableau.
+      const tableau =
+        typeof info === 'object'
+          ? {
+              ...(info.premiere ? { premiere: info.premiere } : {}),
+              ...(info.consolante ? { consolante: info.consolante } : {}),
+            }
+          : {};
+      parMatch.set(cle, { date: evenement.date, poule: null, tour, tireurA, tireurB, touchesA, touchesB, ...tableau });
     }
   }
   return [...parMatch.values()].reverse().slice(0, SCORES_RECENTS_MAX);
@@ -243,8 +261,9 @@ export function vueDirect(
     ? {
         touches: contexteTableau(epreuve).touchesTableau,
         taille: structure.taille,
-        // US-185 : les tableaux de classement (places 5 et suivantes) sont diffusés par US-191.
-        matchs: tousLesMatchs(structure).filter(diffuse).map(matchTableauVue),
+        // US-191 : tous les matchs, tableaux de classement et consolante compris.
+        matchs: tousLesMatchs(structure).map(matchTableauVue),
+        ...touchesClassementVue(epreuve),
       }
     : null;
 
@@ -298,7 +317,7 @@ export function vueDirect(
           qualifiesDirects(epreuve),
         ).map(({ tireurId, place, exaequo, etat: etatFinal }) => ({ tireurId, place, exaequo, etat: etatFinal }))
       : null,
-    scoresRecents: scoresRecents(evenements, new Map((tableau?.matchs ?? []).map(({ id, tour }) => [id, tour]))),
+    scoresRecents: scoresRecents(evenements, new Map((tableau?.matchs ?? []).map((m) => [m.id, m]))),
     ...(tableauDe(epreuve).finAnticipee && { finAnticipee: true as const }),
     ...(complement.logo && { logo: complement.logo }),
     ...(equipes && {

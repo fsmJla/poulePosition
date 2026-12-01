@@ -32,6 +32,8 @@
     type VueSaisie,
     tempsDeLaVue,
     titulairesDeLaVue,
+    origineDe,
+    touchesDuMatchVue,
   } from '@poule-position/domaine';
   import type { Accuse } from '@poule-position/protocole';
   import { textes } from '../lib/textes';
@@ -58,7 +60,8 @@
   const t = textes.saisie.tableau;
   const tm = textes.saisie.match;
   const tt = textes.tableau;
-  const touches = $derived(vue.tableau?.touches ?? 15);
+  // US-191 CA-1 : un match de classement ou de la consolante se contrôle avec les touches de classement.
+  const touches = $derived(vue.tableau ? touchesDuMatchVue(vue.tableau, match) : 15);
   const tireurs = $derived(
     new Map<string, TireurVue>(vue.poules.flatMap((poule) => poule.tireurs.map((x) => [x.id, x] as const))),
   );
@@ -68,7 +71,7 @@
   // svelte-ignore state_referenced_locally
   let pave = $state<EtatPave>(
     correction && depart
-      ? paveDuScore(...boutonsDuScore(depart[0], depart[1], vue.tableau?.touches ?? 15))
+      ? paveDuScore(...boutonsDuScore(depart[0], depart[1], vue.tableau ? touchesDuMatchVue(vue.tableau, match) : 15))
       : paveVierge(),
   );
   let refus = $state<string | null>(null);
@@ -207,7 +210,13 @@
     prenom: tireurs.get(place.tireurId ?? '')?.prenom ?? '',
     detail: place.rang ? t.teteCourte(place.rang) : '',
   });
-  const titreMatch = $derived(match.tour === 0 ? t.troisieme : t.titre(match.numero, tt.nomDuTour(match.tour)));
+  const titreMatch = $derived(
+    match.consolante || (match.premiere ?? 1) > 3
+      ? tt.titreMatch(match.tour, match.numero, match.premiere, match.consolante)
+      : match.tour === 0
+        ? t.troisieme
+        : t.titre(match.numero, tt.nomDuTour(match.tour)),
+  );
 
   /** L'extrait du tableau montre le score en cours de saisie. */
   const cotes = $derived([{ score: scoreA }, { score: scoreB }]);
@@ -225,9 +234,8 @@
   );
   const libelle = (m: MatchTableauVue, place: PlaceVue) => {
     if (place.tireurId) return nomComplet(place);
-    if (!place.provenance) return '';
-    const [taille, numero] = place.provenance.split('-').map(Number) as [number, number];
-    return tt.provenance(taille, numero, m.tour === 0);
+    const origine = origineDe(m, place);
+    return origine ? tt.provenance(origine.taille, origine.numero, origine.perdant) : '';
   };
 </script>
 
@@ -286,13 +294,7 @@
       <Icone nom="flecheGauche" />
     </button>
     <div class="titres">
-      <span class="titre"
-        >{correction
-          ? t.titreCorrection(match.numero, tt.nomDuTour(match.tour))
-          : match.tour === 0
-            ? t.troisieme
-            : t.titre(match.numero, tt.nomDuTour(match.tour))}</span
-      >
+      <span class="titre">{correction ? t.titreCorrection(match.numero, tt.nomDuTour(match.tour)) : titreMatch}</span>
       <span class="sous-titre">{t.sousTitre(match.piste, vue.nom, touches)}</span>
     </div>
     <span
@@ -364,7 +366,9 @@
       <h2 id="titre-extrait">{t.dansLeTableau}</h2>
       <div class="colonnes-extrait">
         <div class="colonne-extrait">
-          <h3>{match.tour === 0 ? t.troisieme : tt.nomDuTour(match.tour)}</h3>
+          <h3>
+            {match.tour === 0 || match.consolante || (match.premiere ?? 1) > 3 ? titreMatch : tt.nomDuTour(match.tour)}
+          </h3>
           {@render extrait(match, true)}
           {#if voisin}{@render extrait(voisin, false)}{/if}
         </div>

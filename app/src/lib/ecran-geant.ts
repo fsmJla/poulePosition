@@ -1,14 +1,25 @@
 // Écran géant (US-134, planches 31 à 35) : les pages à faire défiler, tirées des vues en direct des épreuves cochées
 // (US-132). Logique pure : l'écran reçoit les vues et ses réglages, ce module dit quoi afficher et dans quel ordre.
-import type { AccueilDirect, MatchTableauVue, PouleDirect, ScoreRecent, VueDirect } from '@poule-position/domaine';
+import {
+  matchPrincipal,
+  type AccueilDirect,
+  type MatchTableauVue,
+  type PouleDirect,
+  type ScoreRecent,
+  type VueDirect,
+} from '@poule-position/domaine';
 import type { EcranPublic, VueEcran } from '@poule-position/protocole';
 
 /** Une piste sur la page « Appel des matchs » (planche 31). */
 export interface CartePiste {
   piste: number;
   etat: 'enPiste' | 'aTirer' | 'libre';
-  /** « Poule 1 · match 7 sur 15 », « Tableau de 16 », « Poule 5 terminée ». */
-  contexte: { poule: number; numero: number; total: number } | { tour: number } | { pouleTerminee: number } | null;
+  /** « Poule 1 · match 7 sur 15 », « Tableau de 16 », « Poule 5 terminée » ; US-191 : « Places 5 à 8 », « Consolante ». */
+  contexte:
+    | { poule: number; numero: number; total: number }
+    | { tour: number; premiere?: number; consolante?: true }
+    | { pouleTerminee: number }
+    | null;
   tireurs: [string, string] | null;
   puis: [string, string] | null;
 }
@@ -31,6 +42,8 @@ export type PageEcran =
       }[];
     }
   | { type: 'tableau'; epreuveId: string; arbre: ArbreTableau }
+  /** US-191 (planche 61) : les tableaux de classement et la consolante, deux cadres par page. */
+  | { type: 'places'; epreuveId: string; cadres: CadrePlaces[] }
   | { type: 'podium'; epreuveId: string }
   /** US-160 : le mode Accueil, avant le lancement des poules. */
   | { type: 'accueil'; epreuveId: string }
@@ -50,6 +63,24 @@ export interface ArbreTableau {
   troisieme: MatchTableauVue | null;
   moitie: 'haute' | 'basse' | null;
 }
+
+/** US-191 : un tableau de classement (places 5 à 8…) ou la consolante, colonne par colonne. */
+export interface CadrePlaces {
+  /** Première et dernière place d'un tableau de classement ; null pour la consolante. */
+  premiere: number | null;
+  derniere: number | null;
+  /** Taille du premier tour de la consolante (ou du tour dont viennent les perdants). */
+  premierTour: number;
+  colonnes: { premiere: number; taille: number; matchs: MatchTableauVue[] }[];
+  /** Le vainqueur de la consolante, une fois sa finale décidée. */
+  vainqueur: string | null;
+  /** Moitié d'un cadre trop grand pour l'écran. */
+  moitie: 'haute' | 'basse' | null;
+}
+
+/** US-191 CA-3 : deux cadres par page ; au-delà de 8 matchs dans sa première colonne, un cadre se coupe en moitiés. */
+export const CADRES_PAR_PAGE = 2;
+export const MATCHS_PAR_CADRE = 8;
 
 /** Nombres d'éléments par page (planches 31 à 34 ; US-142 : quatre poules). */
 export const PISTES_PAR_PAGE = 6;
@@ -90,7 +121,12 @@ export function pistesDeLAppel(vue: VueDirect): CartePiste[] {
       return {
         piste,
         etat: premier!.enPiste ? 'enPiste' : 'aTirer',
-        contexte: { tour: premier!.tour },
+        // US-191 CA-2 : la carte dit le tableau d'un match de classement ou de la consolante.
+        contexte: {
+          tour: premier!.tour,
+          ...(premier!.premiere ? { premiere: premier!.premiere } : {}),
+          ...(premier!.consolante ? { consolante: premier!.consolante } : {}),
+        },
         tireurs: paire(premier!.haut.tireurId, premier!.bas.tireurId),
         puis: second ? paire(second.haut.tireurId, second.bas.tireurId) : null,
       };
@@ -140,8 +176,79 @@ export function arbreDuTableau(
   };
 }
 
+/**
+ * US-191 CA-3 et CA-4 : les cadres des tableaux de classement (places 5 à 8, 9 à 16…) et de la consolante, d'après les
+ * matchs publiés ; ceux qui ont des matchs à tirer d'abord.
+ */
+export function cadresDesPlaces(matchs: readonly MatchTableauVue[], taille: number): CadrePlaces[] {
+  const colonnesDe = (liste: MatchTableauVue[]) => {
+    const cles = [...new Set(liste.map((m) => `${m.premiere ?? 1}/${m.tour}`))];
+    return cles
+      .map((cle) => {
+        const [premiere, tour] = cle.split('/').map(Number) as [number, number];
+        const matchsColonne = liste
+          .filter((m) => (m.premiere ?? 1) === premiere && m.tour === tour)
+          .sort((a, b) => a.numero - b.numero);
+        return { premiere, taille: tour, matchs: matchsColonne };
+      })
+      .sort((a, b) => b.taille - a.taille || a.premiere - b.premiere);
+  };
+  const cadres: CadrePlaces[] = [];
+  for (let n = 4; n < taille; n *= 2) {
+    const premiere = n + 1;
+    const derniere = 2 * n;
+    const duGroupe = matchs.filter(
+      (m) => !m.consolante && (m.premiere ?? 1) >= premiere && (m.premiere ?? 1) <= derniere,
+    );
+    if (duGroupe.length > 0) {
+      cadres.push({
+        premiere,
+        derniere,
+        premierTour: 2 * n,
+        colonnes: colonnesDe(duGroupe),
+        vainqueur: null,
+        moitie: null,
+      });
+    }
+  }
+  const consolante = matchs.filter((m) => m.consolante);
+  if (consolante.length > 0) {
+    const colonnes = colonnesDe(consolante);
+    const finale = colonnes.find((c) => c.taille === 2)?.matchs[0];
+    const decidee = finale && (finale.etat === 'regle' || finale.etat === 'nonTire');
+    // Le premier tour du tableau principal où l'on a vraiment tiré : celui dont la consolante reçoit les perdants.
+    const premierTour = Math.max(...matchs.filter(matchPrincipal).map((m) => m.tour));
+    cadres.push({
+      premiere: null,
+      derniere: null,
+      premierTour,
+      colonnes,
+      vainqueur: decidee ? finale.vainqueur : null,
+      moitie: null,
+    });
+  }
+  // CA-4 : un cadre trop grand se coupe en deux moitiés (numéros du haut, puis du bas, de chaque colonne).
+  const coupes = cadres.flatMap((cadre) => {
+    const premiere = cadre.colonnes[0]?.matchs.length ?? 0;
+    if (premiere <= MATCHS_PAR_CADRE) return [cadre];
+    const moitie = (haute: boolean): CadrePlaces => ({
+      ...cadre,
+      moitie: haute ? 'haute' : 'basse',
+      colonnes: cadre.colonnes
+        .map((c) => ({ ...c, matchs: c.matchs.filter((m) => m.numero <= c.matchs.length / 2 === haute) }))
+        .filter((c) => c.matchs.length > 0),
+    });
+    return [moitie(true), moitie(false)];
+  });
+  const enCours = (cadre: CadrePlaces) =>
+    cadre.colonnes.some((c) => c.matchs.some((m) => m.etat === 'aTirer' || m.etat === 'attente'));
+  return [...coupes.filter(enCours), ...coupes.filter((c) => !enCours(c))];
+}
+
 /** US-143 CA-1 et CA-3 : les pages du tableau ; au-delà du tableau de 32, une page par moitié puis l'arbre complet. */
-function pagesDuTableau(epreuveId: string, taille: number, matchs: readonly MatchTableauVue[]): PageEcran[] {
+function pagesDuTableau(epreuveId: string, taille: number, tous: readonly MatchTableauVue[]): PageEcran[] {
+  // US-191 : l'arbre ne montre que le tableau principal (3e place comprise).
+  const matchs = tous.filter(matchPrincipal);
   if (taille <= TAILLE_ARBRE_COMPLET) return [{ type: 'tableau', epreuveId, arbre: arbreDuTableau(matchs, taille) }];
   return [
     { type: 'tableau', epreuveId, arbre: arbreDuTableau(matchs, taille, 'haute') },
@@ -205,6 +312,12 @@ export function pagesDeLEpreuve(vue: VueDirect, masquees: readonly VueEcran[] = 
       appel();
       if (voir('tableau') && vue.tableau)
         pages.push(...pagesDuTableau(epreuveId, vue.tableau.taille, vue.tableau.matchs));
+      // US-191 CA-3 et CA-4 : la vue « Places et consolante » suit le tableau, s'il y a de quoi l'afficher.
+      if (voir('places') && vue.tableau) {
+        const cadres = cadresDesPlaces(vue.tableau.matchs, vue.tableau.taille);
+        for (const tranche of parTranches(cadres, CADRES_PAR_PAGE))
+          pages.push({ type: 'places', epreuveId, cadres: tranche });
+      }
       // Demande de l'utilisateur (2026-11-21) : le classement après les poules ferme le cycle du tableau.
       classement(false);
       break;

@@ -504,6 +504,35 @@ export const textes = {
     matchsRegles: (regles: number, total: number) => `${regles} / ${total} matchs`,
     /** US-143 : tableau en arbre. */
     tableau: 'Tableau',
+    /** US-191 (planche 61) : la vue « Places et consolante ». */
+    places: 'Places et consolante',
+    cadrePlaces: (premiere: number, derniere: number) => `Places ${premiere} à ${derniere}`,
+    cadrePlacesDetail: (premiere: number, derniere: number, touches: number) =>
+      `perdants ${derniere - premiere + 1 === 4 ? 'des quarts de finale' : `du tableau de ${2 * (derniere - premiere + 1)}`} · ${touches} touches`,
+    consolante: 'Consolante',
+    consolanteDetail: (premierTour: number, touches: number) =>
+      `éliminés du ${premierTour === 8 ? 'quart de finale' : `tableau de ${premierTour}`} · ${touches} touches`,
+    vainqueurConsolante: (nom: string) => `Vainqueur : ${nom}`,
+    colonnePlaces: (premiere: number, taille: number) =>
+      taille === 2 ? `${premiere}e place` : `Places ${premiere} à ${premiere + taille - 1}`,
+    /** US-191 CA-2 : le tableau d'un match (appel, bandeau). */
+    tableauDuMatch: (m: { tour: number; premiere?: number; consolante?: true }) => {
+      const nomTour = (taille: number) =>
+        taille <= 2
+          ? 'Finale'
+          : taille === 4
+            ? 'Demi-finales'
+            : taille === 8
+              ? 'Quarts de finale'
+              : `Tableau de ${taille}`;
+      if (m.consolante) return `Consolante · ${nomTour(m.tour)}`;
+      if (m.premiere && m.premiere > 3) {
+        return m.tour === 2
+          ? `Places ${m.premiere} et ${m.premiere + 1}`
+          : `Places ${m.premiere} à ${m.premiere + m.tour - 1}`;
+      }
+      return nomTour(m.tour);
+    },
     moitie: (moitie: 'haute' | 'basse') => `Tableau · moitié ${moitie}`,
     petiteFinale: 'Petite finale',
     exempt: 'exempt',
@@ -616,6 +645,8 @@ export const textes = {
       poules: 'Poules',
       classement: 'Classement',
       tableau: 'Tableau',
+      // US-191 : tableaux de classement et consolante.
+      places: 'Places et consolante',
       podium: 'Podium',
     },
     statuts: { preparation: 'en préparation', enCours: 'en cours', terminee: 'terminée', archivee: 'archivée' },

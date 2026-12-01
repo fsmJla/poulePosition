@@ -317,8 +317,8 @@
     "tableau-places"
   ],
   "app/src/composants/RetraitTableau.svelte": ["tableau-retrait"],
-  "app/src/composants/MatchsTableau.svelte": ["saisie-tableau"],
-  "app/src/composants/SaisieMatchTableau.svelte": ["saisie-tableau", "mode-arbitrage"],
+  "app/src/composants/MatchsTableau.svelte": ["saisie-tableau", "saisie-consolante"],
+  "app/src/composants/SaisieMatchTableau.svelte": ["saisie-tableau", "mode-arbitrage", "saisie-consolante"],
   "app/src/composants/ClassementFinal.svelte": [
     "tableau-classement-final",
     "saisie-tableau",
@@ -450,7 +450,7 @@
     "ecran-geant",
     "direct-spectateur"
   ],
-  "paquets/domaine/src/vue-saisie.ts": ["vue-saisie", "matchs-piste", "equipes", "mode-arbitrage"],
+  "paquets/domaine/src/vue-saisie.ts": ["vue-saisie", "matchs-piste", "equipes", "mode-arbitrage", "saisie-consolante"],
   "paquets/protocole/src/vue-saisie.ts": ["vue-saisie", "equipes"],
   "app/src/lib/connexion.ts": ["presence-pilote", "prise-de-main", "hors-ligne", "vue-saisie"],
   "app/src/lib/journal.ts": ["importer-epreuve", "prise-de-main"],
@@ -648,5 +648,6 @@
   "tests/e2e/tableau-places.spec.ts": ["tableau-places"],
   "tests/e2e/consolante.spec.ts": ["consolante"],
   "tests/e2e/formule-en-cours.spec.ts": ["formule-en-cours"],
-  "tests/e2e/impression-places.spec.ts": ["impression-places"]
+  "tests/e2e/impression-places.spec.ts": ["impression-places"],
+  "tests/e2e/saisie-consolante.spec.ts": ["saisie-consolante"]
 }

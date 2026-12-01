@@ -89,18 +89,21 @@ export interface MatchTableauVue {
   enPiste: boolean;
   /** Heure d'appel effective, en millisecondes. */
   appeleA: number | null;
+  /** US-191 : meilleure place d'un match de classement (5 pour les places 5 à 8) ; absent au tableau principal. */
+  premiere?: number;
+  /** US-191 : match de la consolante. */
+  consolante?: true;
 }
 
 /** US-112 CA-6 : le tableau, une fois créé. */
 export interface TableauVue {
   /** Touches d'un match du tableau (formule, US-028). */
   touches: number;
+  /** US-191 : touches des matchs de classement et de la consolante, si elles diffèrent de celles du tableau. */
+  touchesClassement?: number;
   taille: number;
   matchs: MatchTableauVue[];
 }
-
-/** US-185 : un match diffusé aux smartphones et au direct : tableau principal et 3e place (les autres : US-191). */
-export const diffuse = (m: Pick<MatchTableau, 'premiere' | 'consolante'>) => (m.premiere ?? 1) <= 3 && !m.consolante;
 
 /** Un match du tableau, tel que les vues publiées le montrent (vue de saisie, vue en direct). */
 export const matchTableauVue = (m: MatchTableau): MatchTableauVue => ({
@@ -116,7 +119,22 @@ export const matchTableauVue = (m: MatchTableau): MatchTableauVue => ({
   piste: m.piste,
   enPiste: m.enPiste,
   appeleA: m.appeleA,
+  ...((m.premiere ?? 1) > 3 ? { premiere: m.premiere } : {}),
+  ...(m.consolante ? { consolante: true as const } : {}),
 });
+
+/** US-191 : un match du tableau principal (3e place comprise), ni de classement au-delà, ni de la consolante. */
+export const matchPrincipal = (m: Pick<MatchTableauVue, 'premiere' | 'consolante'>) =>
+  !m.consolante && (m.premiere ?? 1) <= 3;
+
+/** US-191 CA-1 : les touches d'un match de la vue : celles de classement pour un match de classement ou de consolante. */
+export const touchesDuMatchVue = (
+  tableau: Pick<TableauVue, 'touches' | 'touchesClassement'>,
+  m: Pick<MatchTableauVue, 'premiere' | 'consolante' | 'tour'>,
+): number =>
+  m.consolante || (m.premiere ?? 1) > 1 || m.tour === 0
+    ? (tableau.touchesClassement ?? tableau.touches)
+    : tableau.touches;
 
 export interface VueSaisie {
   epreuveId: string;
@@ -238,6 +256,12 @@ export function tempsDeLaVue(vue: Pick<VueSaisie, 'temps' | 'tableau'>): TempsMa
   return vue.temps ?? { ...TEMPS_PAR_DEFAUT, periodes: periodesParDefaut(vue.tableau?.touches ?? 15) };
 }
 
+/** US-191 : les touches de classement de la vue, quand la formule en règle de propres. */
+export function touchesClassementVue(epreuve: Epreuve): { touchesClassement?: number } {
+  const { touchesClassement } = contexteTableau(epreuve);
+  return touchesClassement !== null && touchesClassement !== undefined ? { touchesClassement } : {};
+}
+
 /** US-112 CA-6 : le tableau de l'épreuve pour les smartphones, ou null. */
 function tableauVue(epreuve: Epreuve): TableauVue | null {
   const structure = structureTableau(tableauDe(epreuve), optionsTableau(epreuve.formule));
@@ -246,8 +270,9 @@ function tableauVue(epreuve: Epreuve): TableauVue | null {
     // US-152 : par équipes, les rencontres du tableau se tirent au relais complet.
     touches: contexteTableau(epreuve).touchesTableau,
     taille: structure.taille,
-    // US-185 : les tableaux de classement (places 5 et suivantes) sont diffusés par US-191.
-    matchs: tousLesMatchs(structure).filter(diffuse).map(matchTableauVue),
+    // US-191 : tous les matchs, tableaux de classement et consolante compris.
+    matchs: tousLesMatchs(structure).map(matchTableauVue),
+    ...touchesClassementVue(epreuve),
   };
 }
 

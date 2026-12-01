@@ -78,6 +78,20 @@ function lirePlace(brut: unknown): PlaceVue | null {
 }
 
 function lireMatchTableau(brut: unknown): MatchTableauVue | null {
+  // US-191 : `premiere` (match de classement, 4 au moins) et `consolante` (vrai), facultatifs.
+  if (brut !== null && typeof brut === 'object' && ('premiere' in brut || 'consolante' in brut)) {
+    const { premiere, consolante, ...reste } = brut as Record<string, unknown>;
+    if (premiere !== undefined && !estEntier(premiere, 4)) return null;
+    if (consolante !== undefined && consolante !== true) return null;
+    const match = lireMatchTableau(reste);
+    return match
+      ? {
+          ...match,
+          ...(premiere !== undefined ? { premiere: premiere as number } : {}),
+          ...(consolante ? { consolante: true as const } : {}),
+        }
+      : null;
+  }
   const o = aExactementLesChamps(brut, [
     'id',
     'tour',
@@ -131,6 +145,12 @@ export function lireTemps(brut: unknown): TempsMatchs | null {
 /** US-112 CA-6 : le tableau de la vue, null s'il n'est pas créé, `undefined` s'il est mal formé. */
 export function lireTableau(brut: unknown): TableauVue | null | undefined {
   if (brut === null) return null;
+  // US-191 : `touchesClassement`, facultatif.
+  if (typeof brut === 'object' && 'touchesClassement' in brut) {
+    const { touchesClassement, ...reste } = brut as Record<string, unknown>;
+    const tableau = lireTableau(reste);
+    return tableau && estEntier(touchesClassement, 1) ? { ...tableau, touchesClassement } : undefined;
+  }
   const o = aExactementLesChamps(brut, ['touches', 'taille', 'matchs']);
   if (!o || !estEntier(o.touches, 1) || !estEntier(o.taille, 2)) return undefined;
   const matchs = toutes(o.matchs, lireMatchTableau);
