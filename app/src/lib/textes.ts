@@ -1619,7 +1619,7 @@ export const textes = {
           if (p === 4) return 'Match pour la 3e place';
           if (p === 'toutes')
             return `${derniere ? `Jusqu’à la ${derniere}e` : 'Jusqu’à la dernière'} : chacun a une place tirée, sans ex æquo`;
-          return `Les perdants du ${p === 8 ? 'quart de finale' : `tableau de ${p}`} tirent les places ${p / 2 + 1} à ${p}`;
+          return `Les perdants ${p === 8 ? 'des quarts de finale' : `du tableau de ${p}`} tirent les places ${p / 2 + 1} à ${p}`;
         },
         matchs: (n: number) =>
           n === 0

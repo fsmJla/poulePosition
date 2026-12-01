@@ -563,6 +563,7 @@
   /* US-186 (planche 57) : une carte par groupe de réglages. */
   .carte {
     display: grid;
+    align-content: start;
     gap: 0.75rem;
     padding: 1rem 1.25rem;
     border: 1px solid var(--bordure);
@@ -680,7 +681,7 @@
 
   .texte-option {
     display: grid;
-    flex: 1;
+    flex: 1 1 12rem;
   }
 
   .compte {
@@ -695,6 +696,7 @@
 
   .ligne-temps {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
@@ -811,6 +813,14 @@
 
   /* CA-8 (planche 60) : sur un écran étroit, la barre d'enregistrement reste au-dessus de la barre d'onglets. */
   @media (max-width: 40rem) {
+    .blocs {
+      flex-direction: column;
+    }
+
+    .bloc + .bloc::before {
+      display: none;
+    }
+
     .actions {
       position: sticky;
       bottom: 4.5rem;
