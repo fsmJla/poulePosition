@@ -4,9 +4,9 @@
 - **Fonctionnalité :** purge à 1 an (exigences §4), ADR-0014
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-201
-- **Branche / PR :** —
+- **Branche / PR :** us/US-202-purge-sur-le-pc
 
 ## Récit
 
