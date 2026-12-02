@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F17 — Journal des actions (exigences §3, §6 « Sécurité »)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-201, US-204
 - **Branche / PR :** us/US-205-journal-des-actions
 
@@ -72,3 +72,4 @@ le journal de son épreuve.
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E11) |
+| 2026-12-02 | Recette OK sur la preview de la PR #240 (US-201 à US-207), mergée dans `dev`. Terminée. |

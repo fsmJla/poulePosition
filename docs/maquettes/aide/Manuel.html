@@ -1,0 +1,203 @@
+<style>
+  body { margin: 0; background: #e9e5de; font-family: var(--police-texte); color: var(--texte); }
+  .planche { display: grid; grid-template-columns: 1180px 420px; gap: 32px; padding: 32px; width: max-content; }
+  .etiquette { font: 600 13px/1.3 var(--police-texte); letter-spacing: .08em; text-transform: uppercase; color: #55615f; margin: 0 0 10px; }
+  .cadre { background: var(--fond); border: 1px solid var(--bordure); border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px -20px #2f4b4a; }
+  .colonne { display: grid; gap: 28px; align-content: start; }
+  /* Entête */
+  .entete { display: flex; align-items: center; gap: 18px; padding: 12px 24px; background: var(--marque); color: var(--sur-marque); }
+  .entete .marque { font: 700 19px var(--police-titre); }
+  .entete .recherche { flex: 1; max-width: 360px; margin-left: 12px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--sur-marque) 14%, transparent); font-size: 14px; opacity: .85; }
+  .entete .bouton-entete { margin-left: auto; display: flex; gap: 18px; font-size: 14px; }
+  .entete .avatar { width: 30px; height: 30px; border-radius: 999px; background: var(--palette-tiffany); color: var(--sur-tiffany); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .page { padding: 18px 32px 32px; display: grid; gap: 20px; }
+  .fil { display: inline-flex; border: 1px solid var(--bordure); border-radius: var(--rayon, 10px); background: var(--surface); font-size: 14px; width: fit-content; overflow: hidden; }
+  .fil span { padding: 6px 12px; color: var(--texte-discret); }
+  .fil span + span { border-left: 1px solid var(--bordure); }
+  .fil .courant { background: var(--accent-teinte); color: var(--texte); font-weight: 600; }
+  h1 { font: 700 28px var(--police-titre); margin: 0; }
+  h2 { font: 700 18px var(--police-titre); margin: 0; display: flex; align-items: center; gap: 10px; }
+  .carte { background: var(--surface); border: 1px solid var(--bordure); border-radius: 14px; padding: 18px 20px; display: grid; gap: 14px; }
+  .carte.attente { border-color: var(--accent-teinte-bordure); box-shadow: inset 4px 0 0 var(--accent-fond); }
+  .compteur { background: var(--accent-fond); color: var(--sur-accent); border-radius: 999px; font-size: 13px; padding: 2px 9px; }
+  .discret { color: var(--texte-discret); font-size: 14px; margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--texte-discret); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--bordure); }
+  td { padding: 10px; border-bottom: 1px solid var(--bordure); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  select, .champ-texte { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--bordure-champ); border-radius: 8px; background: var(--surface); color: var(--texte); }
+  .actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+  button { font: 600 14px var(--police-texte); border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid transparent; }
+  .principal { background: var(--accent-fond); color: var(--sur-accent); }
+  .secondaire { background: var(--surface); color: var(--accent); border-color: var(--bordure-champ); }
+  .lien { background: none; color: var(--accent); padding: 8px 6px; }
+  .icone { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--bordure-champ); color: var(--texte); font-size: 18px; line-height: 1; }
+  .invitation { display: flex; gap: 10px; align-items: center; }
+  .invitation .champ-texte { flex: 1; font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--texte-discret); background: var(--surface-2); }
+  .menu { position: relative; }
+  .menu ul { position: absolute; right: 0; top: 40px; margin: 0; padding: 6px; list-style: none; background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; box-shadow: 0 12px 28px -14px #2f4b4a; width: 230px; font-size: 14px; z-index: 2; }
+  .menu li { padding: 8px 10px; border-radius: 6px; }
+  .menu li:first-child { background: var(--accent-teinte); }
+  .etat { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 999px; background: var(--etat-ok-fond); color: var(--sur-etat-ok-fond); }
+  .estompe { opacity: .55; }
+  /* Pages publiques (mobile) */
+  .mobile { width: 420px; }
+  .mobile .haut { background: var(--marque); color: var(--sur-marque); padding: 14px 20px; font: 700 17px var(--police-titre); }
+  .mobile .corps { padding: 28px 22px 34px; display: grid; gap: 16px; }
+  .mobile h1 { font-size: 23px; }
+  .champ { display: grid; gap: 6px; font-size: 14px; }
+  .champ label { font-weight: 600; }
+  .champ .champ-texte { padding: 10px 12px; font-size: 15px; }
+  .large { width: 100%; padding: 11px 14px; font-size: 15px; }
+  .pictogramme { width: 56px; height: 56px; border-radius: 999px; background: var(--accent-teinte); color: var(--accent); display: grid; place-items: center; font-size: 26px; }
+  /* E-mail */
+  .mail { width: 420px; background: var(--surface); }
+  .mail .bandeau { background: var(--marque); color: var(--sur-marque); padding: 16px 22px; font: 700 18px var(--police-titre); }
+  .mail .contenu { padding: 20px 22px 24px; display: grid; gap: 12px; font-size: 14px; line-height: 1.5; }
+  .mail .contenu p { margin: 0; }
+  .mail .objet { font-size: 13px; color: var(--texte-discret); padding: 10px 22px; border-bottom: 1px solid var(--bordure); background: var(--surface-2); }
+  .mail .bouton-mail { justify-self: start; background: var(--palette-sarcelle); color: #fff; padding: 10px 16px; border-radius: 8px; font-weight: 600; }
+  .reel th { text-transform: uppercase; font-size: 12px; letter-spacing: .06em; }
+  .reel td { font-size: 15px; }
+  .reel .champ-texte { background: var(--fond); min-height: 20px; }
+  .reel .icone { width: 50px; height: 42px; border-color: var(--accent); color: var(--accent); font-size: 17px; }
+  .reel .icone.danger { border-color: var(--etat-erreur); color: var(--etat-erreur); }
+  .reel .principal { padding: 11px 18px; }
+  .inactif { opacity: .5; }
+  .ligne-creation { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: end; }
+  .ligne-creation .champ-texte { padding: 11px 12px; display: block; }
+  .ligne-creation .select::after { content: ' ▾'; float: right; }
+  .invitation-bloc { border-top: 1px solid var(--bordure); padding-top: 14px; display: grid; gap: 8px; }
+  .sous-titre-carte { margin: 0; font-weight: 700; font-size: 15px; }
+</style>
+<style>
+  .planche { grid-template-columns: 1180px 420px; align-items: start; }
+  .manuel { display: grid; grid-template-columns: 250px 1fr; gap: 28px; align-items: start; }
+  .sommaire { background: var(--surface); border: 1px solid var(--bordure); border-radius: 14px; padding: 14px; display: grid; gap: 4px; font-size: 14px; }
+  .sommaire .groupe { margin: 10px 0 2px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--texte-discret); font-weight: 600; }
+  .sommaire .groupe:first-child { margin-top: 0; }
+  .sommaire a { padding: 6px 10px; border-radius: 8px; color: var(--texte); text-decoration: none; }
+  .sommaire a.courant { background: var(--accent-teinte); font-weight: 600; }
+  .chapitre { display: grid; gap: 14px; max-width: 760px; font-size: 15px; line-height: 1.55; }
+  .chapitre p, .chapitre ol { margin: 0; }
+  .chapitre h2 { font-size: 20px; }
+  .chapitre ol { padding-left: 22px; display: grid; gap: 6px; }
+  .capture { border: 1px solid var(--bordure); border-radius: 10px; background: linear-gradient(180deg, var(--surface) 0 18%, var(--surface-2) 18%); height: 190px; position: relative; overflow: hidden; }
+  .capture::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 26px; background: var(--marque); }
+  .capture .grille { position: absolute; inset: 44px 20px 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .capture .grille span { background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; }
+  .legende { font-size: 13px; color: var(--texte-discret); margin-top: -6px !important; }
+  .video { border-radius: 10px; overflow: hidden; border: 1px solid var(--bordure); background: #1f2a29; color: #fff; height: 210px; position: relative; display: grid; place-items: center; }
+  .video .lecture { width: 58px; height: 58px; border-radius: 999px; background: color-mix(in srgb, #fff 22%, transparent); display: grid; place-items: center; font-size: 24px; }
+  .video .sous-titre { position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%); background: #000c; padding: 4px 10px; border-radius: 4px; font-size: 15px; white-space: nowrap; }
+  .video .barre { position: absolute; bottom: 0; inset-inline: 0; height: 26px; background: #0008; display: flex; align-items: center; gap: 10px; padding: 0 10px; font-size: 12px; }
+  .video .barre i { flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--palette-tiffany) 35%, #fff4 35%); }
+  .video.horsligne { background: var(--surface-2); color: var(--texte-discret); border-style: dashed; height: 120px; text-align: center; font-size: 14px; }
+  .encadre { border-left: 4px solid var(--accent-fond); background: var(--surface); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 14px; }
+  .pied-chapitre { display: flex; justify-content: space-between; border-top: 1px solid var(--bordure); padding-top: 12px; font-size: 14px; }
+  .pied-chapitre span { color: var(--accent); font-weight: 600; }
+  .mobile .haut { display: flex; justify-content: space-between; align-items: center; }
+  .mobile .haut .aide { width: 34px; height: 34px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--sur-marque) 50%, transparent); display: grid; place-items: center; font-size: 16px; }
+  .poule-mini { display: grid; gap: 8px; }
+  .poule-mini div { display: flex; justify-content: space-between; padding: 12px 14px; border: 1px solid var(--bordure); border-radius: 10px; background: var(--surface); font-size: 15px; }
+  .mobile .capture { height: 150px; }
+  .mobile .video { height: 190px; }
+</style>
+
+<div class="planche">
+  <div class="colonne">
+    <div>
+      <p class="etiquette">A · Manuel de l'organisateur (PC) — « ? » de l'entête ouvre le chapitre de l'écran courant (ici : depuis les poules)</p>
+      <div class="cadre">
+        <div class="entete">
+          <span class="marque">Poule Position</span>
+          <span class="recherche">Rechercher une épreuve, une compétition…</span>
+          <span class="bouton-entete"><span>＋ Créer</span><span>Comptes</span><span>? Aide</span></span>
+          <span class="avatar">JL</span>
+        </div>
+        <div class="page">
+          <div class="fil"><span>⌂</span><span>Aide</span><span class="courant">Poules</span></div>
+          <div class="manuel">
+            <nav class="sommaire">
+              <span class="groupe">Préparer</span>
+              <a>Premiers pas</a>
+              <a>Comment ça s'organise</a>
+              <a>Créer une compétition</a>
+              <a>Inscriptions et émargement</a>
+              <span class="groupe">Dérouler</span>
+              <a class="courant">Poules</a>
+              <a>Saisie sur smartphone</a>
+              <a>Tableau</a>
+              <a>Impressions</a>
+              <span class="groupe">Diffuser et hors ligne</span>
+              <a>Écran géant et direct</a>
+              <a>Sans internet</a>
+              <a>Changer de PC, exporter</a>
+              <span class="groupe">Administrer</span>
+              <a>Comptes et accès</a>
+              <a>Journal et purge</a>
+              <span class="groupe">Arbitres</span>
+              <a>Guide de l'arbitre</a>
+            </nav>
+            <article class="chapitre">
+              <h1>Poules</h1>
+              <p>Une fois l'émargement terminé, l'application répartit les tireurs présents en poules, en tenant compte du classement et des clubs.</p>
+              <h2>Constituer et lancer les poules</h2>
+              <ol>
+                <li>Ouvrez l'épreuve, puis choisissez <strong>Constituer les poules</strong>.</li>
+                <li>Vérifiez la répartition ; faites glisser un tireur pour le changer de poule.</li>
+                <li>Choisissez <strong>Lancer les poules</strong> : la composition est figée et la saisie des scores s'ouvre.</li>
+              </ol>
+              <div class="capture"><div class="grille"><span></span><span></span><span></span></div></div>
+              <p class="legende">Capture : les poules constituées, avant le lancement (générée automatiquement).</p>
+              <div class="video"><span class="lecture">▶</span><span class="sous-titre">Choisissez « Lancer les poules » : la saisie s'ouvre.</span><span class="barre">▶ 0:42 / 1:58 <i></i> CC</span></div>
+              <p class="legende">Tutoriel vidéo : des poules au tableau (2 min, sous-titré).</p>
+              <div class="encadre">Sans internet, les poules se constituent et se saisissent sur le PC ; les smartphones reprennent au retour du réseau.</div>
+              <div class="pied-chapitre"><span>‹ Inscriptions et émargement</span><span>Saisie sur smartphone ›</span></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="etiquette">C · Vidéo sans internet (le texte et les captures restent lisibles)</p>
+      <div class="cadre" style="padding: 20px; width: 760px"><div class="video horsligne">▶ Tutoriel vidéo disponible avec internet.<br>Le texte et les captures de ce chapitre restent lisibles hors ligne.</div></div>
+    </div>
+  </div>
+
+  <div class="colonne">
+    <div>
+      <p class="etiquette">B1 · Smartphone arbitre : matchs de la piste — « ? » en haut</p>
+      <div class="cadre mobile">
+        <div class="haut"><span>Poule 3 · Piste 2</span><span class="aide" title="Aide">?</span></div>
+        <div class="corps">
+          <div class="poule-mini">
+            <div><span>DUBOIS – MARTIN</span><strong>5 – 3</strong></div>
+            <div><span>LEROY – PETIT</span><span>à saisir</span></div>
+            <div><span>MOREAU – SIMON</span><span>à saisir</span></div>
+          </div>
+          <p class="discret">Planche 13 (matchs de la piste) inchangée, hormis le « ? ».</p>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="etiquette">B2 · Guide de l'arbitre (aussi en lien public /aide/arbitre)</p>
+      <div class="cadre mobile">
+        <div class="haut"><span>‹ Retour à la saisie</span></div>
+        <div class="corps chapitre">
+          <h1>Guide de l'arbitre</h1>
+          <p class="discret">Entrer par QR · Saisir un score · Arbitrer un match · Saisie suspendue</p>
+          <h2>Saisir un score</h2>
+          <ol>
+            <li>Touchez le match dans la liste.</li>
+            <li>Choisissez le score de chaque tireur ; « V » marque le vainqueur.</li>
+            <li>Touchez <strong>Envoyer à la table</strong> : le score attend que la table l'enregistre.</li>
+          </ol>
+          <div class="capture"><div class="grille"><span></span><span></span></div></div>
+          <div class="video"><span class="lecture">▶</span><span class="sous-titre">Touchez le match à saisir.</span><span class="barre">▶ 0:08 / 1:12 <i></i> CC</span></div>
+          <div class="encadre">« Saisie suspendue » ? La table ou votre téléphone n'a plus de réseau : notez le score sur la feuille papier.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

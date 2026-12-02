@@ -4,7 +4,7 @@
 - **Fonctionnalité :** F17 — Journal des actions (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-205
 - **Branche / PR :** us/US-206-consulter-journal
 
@@ -57,3 +57,4 @@ Comme toute la page « Comptes » : elle exige le réseau (US-007).
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E11), planche 65 validée |
+| 2026-12-02 | Recette OK sur la preview de la PR #240 (US-201 à US-207), mergée dans `dev`. Terminée. |

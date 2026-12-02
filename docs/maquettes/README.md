@@ -506,6 +506,7 @@ Annonce de la purge à un an et journal des actions du club (US-203, US-206).
 | N° | Planche | Capture | Source | Taille | Ce qu'elle fixe |
 |---|---|---|---|---|---|
 | 65 | Purge et journal | [`donnees/65-purge-journal.png`](donnees/65-purge-journal.png) | `donnees/PurgeJournal.html` | 1244 × 1502 | A : accueil de l'organisateur, bandeau « N compétitions seront purgées d'ici 30 jours » (style de l'alerte « à rattacher »), détail (compétition, date, « Purgée le », « Ouvrir pour exporter »), « Purger maintenant » pour les administrateurs avec confirmation ; B : « Comptes », carte « Journal des actions » sous la liste des comptes (date, par, action en gras et cible, « Afficher plus ») ; filtres « Par », « Action » (par famille), « Du », « Au » et « Effacer les filtres » (US-207) |
+| 66 | Manuel utilisateur | [`aide/66-manuel.png`](aide/66-manuel.png) | `aide/Manuel.html` | 1700 × 1340 | A : manuel de l'organisateur ouvert par « ? Aide » sur le chapitre de l'écran courant : fil d'Ariane « ⌂ › Aide › chapitre », sommaire groupé (Préparer, Dérouler, Diffuser et hors ligne, Administrer, Arbitres), chapitre (gestes numérotés, actions en gras, capture et légende, tutoriel vidéo sous-titré, encadré « Sans internet », précédent / suivant) ; B1 : « ? » en haut des matchs de la piste de l'arbitre (planche 13) ; B2 : guide de l'arbitre au format smartphone, « ‹ Retour à la saisie » ; C : vidéo hors ligne remplacée par un message (US-208 à US-217) |
 
 ## Règle pour les nouvelles US
 

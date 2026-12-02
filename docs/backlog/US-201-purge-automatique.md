@@ -4,7 +4,7 @@
 - **Fonctionnalité :** purge à 1 an (exigences §4), ADR-0014
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-041, US-042, US-039
 - **Branche / PR :** us/US-201-purge-automatique
 
@@ -81,3 +81,4 @@ La purge se fait sur le serveur. Un PC hors ligne garde sa copie jusqu'à sa pro
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E11) |
+| 2026-12-02 | Recette OK sur la preview de la PR #240 (US-201 à US-207), mergée dans `dev`. Terminée. |

@@ -4,7 +4,7 @@
 - **Fonctionnalité :** purge à 1 an (exigences §4), ADR-0014
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-201
 - **Branche / PR :** us/US-202-purge-sur-le-pc
 
@@ -57,3 +57,4 @@ C'est le cas visé : la règle ne dépend que de l'horloge et des données du PC
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E11) |
+| 2026-12-02 | Recette OK sur la preview de la PR #240 (US-201 à US-207), mergée dans `dev`. Terminée. |

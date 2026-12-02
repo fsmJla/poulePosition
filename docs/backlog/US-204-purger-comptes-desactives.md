@@ -4,7 +4,7 @@
 - **Fonctionnalité :** purge à 1 an (exigences §4), ADR-0014
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-007, US-201
 - **Branche / PR :** us/US-204-purger-comptes-desactives
 
@@ -67,3 +67,4 @@ Sans objet : la purge est sur le serveur. Une session locale d'un compte supprim
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E11) |
+| 2026-12-02 | Recette OK sur la preview de la PR #240 (US-201 à US-207), mergée dans `dev`. Terminée. |
