@@ -4,9 +4,9 @@
 - **Fonctionnalité :** hors exigences §3 (demande de l'utilisateur du 2026-12-02)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-208, US-210
-- **Branche / PR :** —
+- **Branche / PR :** us/US-211-chapitres-preparer
 
 ## Récit
 
@@ -57,3 +57,4 @@ Chapitres et captures lisibles hors ligne (US-208).
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E13) ; planche 66 et hypothèses validées par l'utilisateur. Prête. |
+| 2026-12-02 | Implémentée sur `us/US-211-chapitres-preparer` : chapitres « Créer une compétition » et « Inscriptions et émargement » (« Premiers pas » et « Comment ça s’organise » existaient), captures `creer`, `grille-epreuves`, `inscriptions`, `emargement` sur le club de démonstration (épreuve M15 Dames, 16 tireuses inventées), « Aide » de ces écrans vers leur chapitre, test des libellés en gras (CA-3) pour tout le manuel. En revue. |

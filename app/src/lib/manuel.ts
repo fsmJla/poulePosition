@@ -22,6 +22,8 @@ export interface Chapitre {
 export const ORDRE_CHAPITRES: readonly { id: string; groupe: GroupeManuel; composant?: ComposantChapitre }[] = [
   { id: 'premiers-pas', groupe: 'preparer' },
   { id: 'organisation', groupe: 'preparer', composant: 'organisation' },
+  { id: 'creer-competition', groupe: 'preparer' },
+  { id: 'inscriptions-emargement', groupe: 'preparer' },
 ];
 
 /** Premier chapitre, ouvert par `/aide`. */

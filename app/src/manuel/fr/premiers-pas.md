@@ -7,7 +7,7 @@ sans internet.
 ## Ce manuel
 
 Le sommaire range les chapitres dans l'ordre d'une compétition : **Préparer**, **Dérouler**, puis **Diffuser et hors
-ligne**. Le groupe **Administrer** concerne les administrateurs du club, et le **Guide de l'arbitre** se lit sur
+ligne**. Le groupe **Administrer** concerne les administrateurs du club, et le guide de l'arbitre se lit sur
 smartphone.
 
 Le bouton **Aide** de l'entête ouvre ce manuel ; en bas de chaque chapitre, les liens mènent au précédent et au suivant.

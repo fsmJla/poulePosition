@@ -59,6 +59,8 @@
   "app/src/lib/aide-contextuelle.ts": ["manuel", "entete"],
   "app/src/lib/markdown.ts": ["manuel"],
   "app/src/manuel/fr/premiers-pas.md": ["manuel"],
+  "app/src/manuel/fr/creer-competition.md": ["manuel"],
+  "app/src/manuel/fr/inscriptions-emargement.md": ["manuel"],
   "app/src/pages/AssistantManifestation.svelte": ["assistant", "creer", "manifestation", "adresse-lieu", "plan-lieu"],
   "app/src/pages/GrilleEpreuves.svelte": [
     "annuler-bouton",

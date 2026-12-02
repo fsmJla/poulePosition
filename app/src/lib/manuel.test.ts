@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPITRE_ACCUEIL, ORDRE_CHAPITRES, chapitresDuManuel, construireChapitres, sommaire, voisins } from './manuel';
+import { textes } from './textes';
 
 const TITRES = { organisation: 'Comment ça s’organise' };
 
@@ -58,5 +59,31 @@ describe('captures du manuel (US-210)', () => {
       'captures orphelines',
     ).toEqual([]);
     expect(citees.size).toBeGreaterThan(0);
+  });
+});
+
+/** Tous les textes fixes du catalogue (les fonctions, qui composent un texte, sont ignorées). */
+function textesFixes(valeur: unknown, sortie = new Set<string>()): Set<string> {
+  if (typeof valeur === 'string') sortie.add(valeur.replaceAll('’', "'"));
+  else if (valeur && typeof valeur === 'object') for (const v of Object.values(valeur)) textesFixes(v, sortie);
+  return sortie;
+}
+
+describe('libellés cités par le manuel (US-211 à US-214)', () => {
+  it('US-211 CA-3 : chaque libellé en gras d’un chapitre existe dans le catalogue de l’interface', () => {
+    const catalogue = textesFixes(textes);
+    const absents = chapitresDuManuel(TITRES).flatMap(({ id, blocs }) =>
+      blocs
+        .flatMap((bloc) =>
+          bloc.sorte === 'paragraphe' || bloc.sorte === 'encadre'
+            ? bloc.morceaux
+            : bloc.sorte === 'liste'
+              ? bloc.elements.flat()
+              : [],
+        )
+        .filter((morceau) => morceau.sorte === 'gras' && !catalogue.has(morceau.texte.replaceAll('’', "'")))
+        .map((morceau) => `${id} : ${morceau.texte}`),
+    );
+    expect(absents).toEqual([]);
   });
 });

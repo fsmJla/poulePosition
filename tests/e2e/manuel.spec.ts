@@ -113,8 +113,8 @@ test('US-209 CA-1 / CA-3 : « Aide » ouvre le chapitre de l’écran, et le ret
   await connecterSimule(page, 'organisateur');
   await page.goto('/creer');
   await ouvrirAide(page);
-  await expect(page).toHaveURL(/\/aide\/organisation$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comment ça s’organise');
+  await expect(page).toHaveURL(/\/aide\/creer-competition$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Créer une compétition');
   await page.goBack();
   await expect(page).toHaveURL(/\/creer$/);
 });

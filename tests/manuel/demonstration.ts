@@ -1,5 +1,6 @@
 // Club de démonstration des captures du manuel (US-210) : données inventées, jamais de vraie personne ni d'e-mail réel
-// (domaine réservé `.test`). Créé par l'API du serveur dédié aux captures, puis ouvert dans le navigateur.
+// (domaine réservé `.test`). Créé par l'API du serveur dédié aux captures, puis complété dans le navigateur, qui est le
+// PC pilote des épreuves.
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
@@ -46,8 +47,14 @@ async function verifier(reponse: Response, attendu: number, quoi: string): Promi
   return reponse.json();
 }
 
-/** Installe l'administratrice et crée la manifestation et les compétitions de démonstration ; renvoie son jeton. */
-export async function creerClubDemonstration(): Promise<void> {
+/** Identifiants des éléments du club de démonstration créés par l'API. */
+export interface ClubDemonstration {
+  manifestation: string;
+  sabreJeunes: string;
+}
+
+/** Installe l'administratrice et crée la manifestation et les compétitions de démonstration. */
+export async function creerClubDemonstration(): Promise<ClubDemonstration> {
   await verifier(
     await appeler(
       '/installation/administrateur',
@@ -80,15 +87,17 @@ export async function creerClubDemonstration(): Promise<void> {
     201,
     'Manifestation',
   )) as { manifestation: { id: string } };
+  const ids: string[] = [];
   for (const [nom, arme] of [
     ['Sabre jeunes', 'sabre'],
     ['Épée', 'epee'],
   ] as const) {
-    await verifier(
+    const { competition } = (await verifier(
       await appeler('/competitions', { manifestationId: manifestation.id, nom, arme, commentaire: null }, jeton),
       201,
       `Compétition ${nom}`,
-    );
+    )) as { competition: { id: string } };
+    ids.push(competition.id);
   }
   await verifier(
     await appeler(
@@ -99,6 +108,41 @@ export async function creerClubDemonstration(): Promise<void> {
     201,
     'Compétition seule',
   );
+  return { manifestation: manifestation.id, sabreJeunes: ids[0] as string };
+}
+
+/** Tireuses inventées de l'épreuve de démonstration (nom, prénom, club fictif). */
+export const TIREUSES_DEMONSTRATION: readonly (readonly [string, string, string])[] = [
+  ['ARNAUD', 'Lina', 'CE Bourg'],
+  ['BERTIN', 'Zoé', 'AS Vallon'],
+  ['CHARRIER', 'Inès', 'Lames du Lac'],
+  ['DELORME', 'Maëlle', 'CE Bourg'],
+  ['ESNAULT', 'Camille', 'Cercle des Pins'],
+  ['FAVIER', 'Jade', 'AS Vallon'],
+  ['GUILLOU', 'Léonie', 'Lames du Lac'],
+  ['HERVÉ', 'Nora', 'Cercle des Pins'],
+  ['JOUBERT', 'Lou', 'CE Bourg'],
+  ['LAMBERT', 'Rose', 'AS Vallon'],
+  ['MARCHAND', 'Alice', 'Lames du Lac'],
+  ['NOËL', 'Clara', 'Cercle des Pins'],
+  ['PERRIN', 'Emma', 'CE Bourg'],
+  ['RENAUD', 'Margot', 'AS Vallon'],
+  ['SAUNIER', 'Anna', 'Lames du Lac'],
+  ['VIDAL', 'Mila', 'Cercle des Pins'],
+];
+
+/** Fichier d'inscription XML (format Engarde / BellePoule) des tireuses de démonstration. */
+export function fichierInscription() {
+  const echapper = (texte: string) => texte.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const lignes = TIREUSES_DEMONSTRATION.map(
+    ([nom, prenom, club], i) =>
+      `<Tireur ID="${i + 1}" Nom="${echapper(nom)}" Prenom="${echapper(prenom)}" Sexe="F" ` +
+      `Licence="8${String(i + 1).padStart(5, '0')}" Club="${echapper(club)}" Classement="${i + 1}" />`,
+  );
+  const xml =
+    '<?xml version="1.0" encoding="UTF-8"?>\n<BaseCompetitionIndividuelle Arme="S" Sexe="F" Categorie="M15"><Tireurs>\n' +
+    `${lignes.join('\n')}\n</Tireurs></BaseCompetitionIndividuelle>\n`;
+  return { name: 'inscription.xml', mimeType: 'text/xml', buffer: Buffer.from(xml, 'utf-8') };
 }
 
 /** Ouvre l'application à la date figée, en mode clair, et connecte l'administratrice. */
@@ -117,6 +161,7 @@ export async function connecter(page: Page): Promise<void> {
  */
 export async function capturer(page: Page, nom: string): Promise<void> {
   await page.mouse.move(0, 0);
+  await page.evaluate(() => window.scrollTo(0, 0));
   const png = await page.screenshot({ animations: 'disabled', caret: 'hide' });
   const webp = await page.evaluate(async (base64) => {
     const octets = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));

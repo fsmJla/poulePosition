@@ -157,9 +157,9 @@ test('US-054 CA-3 : comptes, profil, « Créer » et l’aide ont leur fil d’A
 
   // US-208 / US-209 : l'aide est le manuel, ouvert sur le chapitre de « Créer ».
   await aide(page).click();
-  await expect(page).toHaveURL(/\/aide\/organisation$/);
-  expect(await niveaux()).toEqual(['Accueil', 'Aide', 'Comment ça s’organise']);
-  await expect(fil(page).locator('[aria-current="page"]')).toHaveText('Comment ça s’organise');
+  await expect(page).toHaveURL(/\/aide\/creer-competition$/);
+  expect(await niveaux()).toEqual(['Accueil', 'Aide', 'Créer une compétition']);
+  await expect(fil(page).locator('[aria-current="page"]')).toHaveText('Créer une compétition');
   await fil(page).getByRole('link', { name: 'Accueil' }).click();
   await expect(page).toHaveURL(/\/organisateur$/);
 });
