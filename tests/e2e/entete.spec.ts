@@ -11,7 +11,7 @@ const LARGE = { width: 1360, height: 1000 };
 const nomUnique = () => `E2E ${crypto.randomUUID().slice(0, 8)}`;
 const entete = (page: Page) => page.getByRole('banner');
 const fil = (page: Page) => page.getByRole('navigation', { name: 'Fil d’Ariane' });
-const aide = (page: Page) => entete(page).getByRole('link', { name: 'Comment ça s’organise' });
+const aide = (page: Page) => entete(page).getByRole('link', { name: 'Aide', exact: true });
 const theme = (page: Page) => entete(page).getByRole('group', { name: 'Thème' });
 const boutonsTheme = (page: Page) => theme(page).getByRole('button');
 
@@ -71,7 +71,7 @@ test('US-054 CA-1 : l’entête montre marque, Créer, Comptes, aide, trois icô
   await expect(marque).toHaveAttribute('href', '/organisateur');
   await expect(creer).toHaveAttribute('href', '/creer');
   await expect(comptes).toHaveAttribute('href', '/comptes');
-  await expect(aide(page)).toHaveAttribute('href', '/creer/aide');
+  await expect(aide(page)).toHaveAttribute('href', '/aide');
 
   // Le même entête sur une autre page réservée.
   await creer.click();
@@ -155,11 +155,12 @@ test('US-054 CA-3 : comptes, profil, « Créer » et l’aide ont leur fil d’A
   await entete(page).getByRole('link', { name: 'Créer', exact: true }).click();
   expect(await niveaux()).toEqual(['Accueil', 'Créer']);
 
+  // US-208 : l'aide est le manuel, « Accueil › Aide ».
   await aide(page).click();
-  expect(await niveaux()).toEqual(['Accueil', 'Créer', 'Comment ça s’organise']);
-  await expect(fil(page).locator('[aria-current="page"]')).toHaveText('Comment ça s’organise');
-  await fil(page).getByRole('link', { name: 'Créer' }).click();
-  await expect(page).toHaveURL(/\/creer$/);
+  expect(await niveaux()).toEqual(['Accueil', 'Aide']);
+  await expect(fil(page).locator('[aria-current="page"]')).toHaveText('Aide');
+  await fil(page).getByRole('link', { name: 'Accueil' }).click();
+  await expect(page).toHaveURL(/\/organisateur$/);
 });
 
 test('US-054 CA-3 cas limite : les pages publiques gardent leur entête, sans fil d’Ariane', async ({ page }) => {
@@ -250,7 +251,7 @@ test('US-054 CA-7 : à 390 px, l’entête garde la marque et le compte ; le res
   await boutonMenuCompte(page).click();
   const menu = page.locator('#menu-compte');
   await expect(menu.getByRole('link', { name: 'Comptes' })).toBeVisible();
-  await expect(menu.getByRole('link', { name: 'Comment ça s’organise' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Aide', exact: true })).toBeVisible();
   const themes = menu.getByRole('group', { name: 'Thème' });
   await expect(themes.getByRole('button')).toHaveText(['Clair', 'Sombre', 'Auto']);
   await themes.getByRole('button', { name: 'Sombre' }).click();

@@ -102,7 +102,7 @@ test('US-067 CA-5 : à 1 040 px, administrateur, l’entête tient sur une ligne
     recherche,
     entete(page).getByRole('link', { name: 'Créer', exact: true }),
     entete(page).getByRole('link', { name: 'Comptes' }),
-    entete(page).getByRole('link', { name: 'Comment ça s’organise' }),
+    entete(page).getByRole('link', { name: 'Aide', exact: true }),
     groupe(page),
     boutonMenuCompte(page),
   ];

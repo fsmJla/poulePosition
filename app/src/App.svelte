@@ -54,7 +54,7 @@
   import Impressions from './pages/Impressions.svelte';
   import Imprimer from './pages/Imprimer.svelte';
   import GrilleEpreuves from './pages/GrilleEpreuves.svelte';
-  import AideOrganisation from './pages/AideOrganisation.svelte';
+  import Manuel from './pages/Manuel.svelte';
   import AssistantManifestation from './pages/AssistantManifestation.svelte';
   import Creer from './pages/Creer.svelte';
   import NouvelleEpreuve from './pages/NouvelleEpreuve.svelte';
@@ -487,8 +487,8 @@
         {/key}
       {:else if route.page === 'creer'}
         <Creer {accueil} {naviguer} />
-      {:else if route.page === 'aideOrganisation'}
-        <AideOrganisation {naviguer} />
+      {:else if route.page === 'manuel'}
+        <Manuel chapitre={route.chapitre} {naviguer} />
       {:else if route.page === 'manifestation' && route.manifestationId}
         {#key route.manifestationId}
           <Manifestation

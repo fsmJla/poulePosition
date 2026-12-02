@@ -105,7 +105,8 @@ test('US-046 CA-3 : l’aide « Comment ça s’organise » montre les trois niv
   await seConnecter(page);
   await page.goto('/creer');
   await page.getByRole('link', { name: 'Voir comment s’articulent manifestations, compétitions et épreuves' }).click();
-  await expect(page).toHaveURL(/\/creer\/aide$/);
+  // US-208 CA-3 : l'aide est devenue le chapitre « Comment ça s'organise » du manuel.
+  await expect(page).toHaveURL(/\/aide\/organisation$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Comment ça s’organise' })).toBeVisible();
 
   // Le fil d'Ariane (US-054) est aussi une liste : on prend celle des trois niveaux.

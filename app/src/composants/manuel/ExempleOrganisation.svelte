@@ -1,12 +1,10 @@
 <script lang="ts">
-  // « Comment ça s'organise » (US-046 CA-3), page réservée : les trois niveaux emboîtés sur un exemple (un week-end, deux
-  // compétitions et leurs épreuves, une compétition seule à côté) et ce que chaque niveau reprend du précédent. Page
-  // statique de l'application : elle s'affiche aussi hors ligne. Même langage visuel que la liste et le plan (CA-4).
-  import FilAriane from '../composants/FilAriane.svelte';
-  import Lien from '../composants/Lien.svelte';
-  import { filSousAccueil } from '../lib/fil-ariane';
-  import { CHEMINS } from '../lib/routes';
-  import { textes } from '../lib/textes';
+  // « Comment ça s'organise » (US-046 CA-3), devenu un chapitre du manuel (US-208 CA-3) : les trois niveaux emboîtés sur
+  // un exemple (un week-end, deux compétitions et leurs épreuves, une compétition seule à côté) et ce que chaque niveau
+  // reprend du précédent. Même langage visuel que la liste et le plan (US-046 CA-4).
+  import Lien from '../Lien.svelte';
+  import { CHEMINS } from '../../lib/routes';
+  import { textes } from '../../lib/textes';
 
   interface Proprietes {
     naviguer: (chemin: string) => void;
@@ -18,12 +16,7 @@
   const niveaux = [t.manifestation, t.competition, t.epreuve];
 </script>
 
-<main>
-  <FilAriane
-    niveaux={filSousAccueil(t.titre, [{ libelle: textes.creer.bouton, chemin: CHEMINS.creer }], textes.entete.accueil)}
-    {naviguer}
-  />
-  <h1>{t.titre}</h1>
+<div class="organisation">
   <p class="intro">{t.intro}</p>
 
   <section aria-labelledby="titre-niveaux">
@@ -63,18 +56,14 @@
   </section>
 
   <p><Lien chemin={CHEMINS.creer} {naviguer}>{t.retour}</Lien></p>
-</main>
+</div>
 
 <style>
-  main {
+  .organisation {
     display: grid;
     gap: 1rem;
-    width: min(100%, 48rem);
-    margin: 0 auto;
-    padding: 2rem 1rem 4rem;
   }
 
-  h1,
   h2,
   p {
     margin: 0;

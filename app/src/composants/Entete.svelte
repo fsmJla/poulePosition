@@ -80,7 +80,7 @@
           >
         {/if}
       {/if}
-      <BoutonIcone icone="aide" nom={te.aide} chemin={CHEMINS.aideOrganisation} {naviguer} surMarque />
+      <BoutonIcone icone="aide" nom={te.aide} chemin={CHEMINS.manuel} {naviguer} surMarque />
       <!-- US-067 : les trois icônes de thème restent visibles sur écran large, sans menu à ouvrir. -->
       <SelecteurTheme surMarque grand />
     {/if}

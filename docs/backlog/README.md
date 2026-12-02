@@ -238,7 +238,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-205](US-205-journal-des-actions.md) | Enregistrer le journal des actions du club (P2) | E11 | Terminée | US-201, US-204 |
 | [US-206](US-206-consulter-journal.md) | Consulter le journal des actions dans « Comptes » (P2) | E11 | Terminée | US-205 |
 | [US-207](US-207-filtrer-journal.md) | Filtrer le journal des actions par auteur, action et période (P2) | E11 | Terminée | US-206 |
-| [US-208](US-208-socle-manuel.md) | Consulter le manuel utilisateur dans l'application, même hors ligne (P2) | E13 | Prête | US-054, US-046 |
+| [US-208](US-208-socle-manuel.md) | Consulter le manuel utilisateur dans l'application, même hors ligne (P2) | E13 | En revue | US-054, US-046 |
 | [US-209](US-209-aide-contextuelle.md) | Ouvrir le chapitre de l'écran courant avec « ? » (P2) | E13 | Prête | US-208 |
 | [US-210](US-210-captures-manuel.md) | Générer automatiquement les captures du manuel (technique) (P2) | E13 | Prête | US-208 |
 | [US-211](US-211-chapitres-preparer.md) | Rédiger les chapitres « Préparer » du manuel (P2) | E13 | Prête | US-208, US-210 |

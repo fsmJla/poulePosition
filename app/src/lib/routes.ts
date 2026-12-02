@@ -33,7 +33,7 @@ export type Page =
   | 'saisie'
   | 'assistantManifestation'
   | 'creer'
-  | 'aideOrganisation'
+  | 'manuel'
   | 'ecransCompetition'
   | 'ecran';
 
@@ -57,9 +57,10 @@ export const CHEMINS = Object.freeze({
   nouvelleEpreuve: '/epreuves/nouvelle',
   /** US-047 : assistant de création d'une manifestation, de ses compétitions et de leurs épreuves. */
   assistantManifestation: '/manifestations/nouvelle',
-  /** US-046 : « Que voulez-vous créer ? », le point d'entrée unique de la création, et l'aide « Comment ça s'organise ». */
+  /** US-046 : « Que voulez-vous créer ? », le point d'entrée unique de la création. */
   creer: '/creer',
-  aideOrganisation: '/creer/aide',
+  /** US-208 : manuel utilisateur, ouvert sur « Premiers pas » ; un chapitre est à `/aide/<chapitre>`. */
+  manuel: '/aide',
 } satisfies Record<
   Exclude<
     Page,
@@ -84,6 +85,15 @@ export const CHEMINS = Object.freeze({
   >,
   string
 >);
+
+/** US-208 : chapitre du manuel. */
+export function cheminChapitre(chapitre: string): string {
+  return `${CHEMINS.manuel}/${chapitre}`;
+}
+
+/** US-208 CA-3 : l'aide « Comment ça s'organise » (US-046) est devenue un chapitre du manuel. */
+const ANCIENNE_AIDE = '/creer/aide';
+const MOTIF_CHAPITRE = /^\/aide\/([a-z0-9-]+)$/;
 
 /** US-031 : lien public vers une épreuve (spectateurs et écran géant, ADR-0007) ; sans connexion. */
 export function cheminDirect(epreuveId: string): string {
@@ -337,7 +347,7 @@ const RESERVEES: readonly Page[] = [
   'manifestation',
   'assistantManifestation',
   'creer',
-  'aideOrganisation',
+  'manuel',
   'ecransCompetition',
 ];
 
@@ -371,6 +381,7 @@ export type Route =
       manifestationId?: string;
       onglet?: OngletManifestation;
       ecranId?: string;
+      chapitre?: string;
     }
   | { redirection: string };
 
@@ -382,6 +393,7 @@ function pageDe(chemin: string): {
   manifestationId?: string;
   onglet?: OngletManifestation;
   ecranId?: string;
+  chapitre?: string;
 } | null {
   const page = (
     Object.keys(CHEMINS) as Exclude<
@@ -407,6 +419,8 @@ function pageDe(chemin: string): {
     >[]
   ).find((candidate) => CHEMINS[candidate] === chemin);
   if (page) return { page };
+  const chapitre = MOTIF_CHAPITRE.exec(chemin)?.[1];
+  if (chapitre) return { page: 'manuel', chapitre };
   // US-097 : page publique du lien d'un QR code (le jeton est dans le fragment, jamais dans le chemin).
   const saisie = MOTIF_SAISIE.exec(chemin)?.[1];
   if (saisie) return MOTIF_IDENTIFIANT.test(saisie) ? { page: 'saisie', epreuveId: saisie } : null;
@@ -480,6 +494,7 @@ export function resoudreRoute(chemin: string, connecte: boolean, temporaire = fa
   const sansRecherche = chemin.split('?')[0] ?? chemin;
   const normalise = sansRecherche.length > 1 ? sansRecherche.replace(/\/+$/, '') : sansRecherche;
   if (normalise === ANCIENNE_LISTE) return redirectionAncienneListe(chemin, connecte, temporaire);
+  if (normalise === ANCIENNE_AIDE) return { redirection: cheminChapitre('organisation') };
   const route = pageDe(normalise);
   if (!route) return { redirection: CHEMINS.accueil };
   const { page } = route;

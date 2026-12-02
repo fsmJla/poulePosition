@@ -1,0 +1,94 @@
+// US-208 : manuel utilisateur dans l'application (planche 66, panneau A) : sommaire groupé, chapitres, fil d'Ariane,
+// précédent et suivant, ancienne aide « Comment ça s'organise » devenue un chapitre, lecture hors ligne.
+import { expect, test, type Page } from '@playwright/test';
+import { connecterSimule } from './simulation';
+
+const sommaire = (page: Page) => page.getByRole('navigation', { name: 'Sommaire du manuel' });
+const fil = (page: Page) => page.getByRole('navigation', { name: 'Fil d’Ariane' });
+const niveaux = async (page: Page) => (await fil(page).getByRole('listitem').allInnerTexts()).map((t) => t.trim());
+const etroit = (page: Page) => (page.viewportSize()?.width ?? 1280) < 832;
+
+/** Sur écran étroit, le sommaire est replié : on l'ouvre avant d'y choisir un chapitre. */
+async function choisir(page: Page, chapitre: string) {
+  if (etroit(page)) await sommaire(page).getByRole('button', { name: 'Sommaire' }).click();
+  await sommaire(page).getByRole('link', { name: chapitre, exact: true }).click();
+}
+
+test('US-208 CA-1 : « Aide » ouvre le manuel sur « Premiers pas », avec le sommaire groupé', async ({ page }) => {
+  await connecterSimule(page, 'organisateur');
+  await page.goto('/aide');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Premiers pas');
+  expect(await niveaux(page)).toEqual(['Accueil', 'Aide']);
+  await expect(page.getByRole('main')).toContainText("Le PC de l'organisateur fait foi");
+  if (etroit(page)) await sommaire(page).getByRole('button', { name: 'Sommaire' }).click();
+  await expect(sommaire(page).getByRole('list', { name: 'Préparer' })).toBeVisible();
+  await expect(sommaire(page).getByRole('link', { name: 'Premiers pas' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('US-208 CA-2 : un chapitre a son adresse, son fil d’Ariane, et mène au précédent et au suivant', async ({
+  page,
+}) => {
+  await connecterSimule(page, 'organisateur');
+  await page.goto('/aide');
+  await choisir(page, 'Comment ça s’organise');
+  await expect(page).toHaveURL(/\/aide\/organisation$/);
+  expect(await niveaux(page)).toEqual(['Accueil', 'Aide', 'Comment ça s’organise']);
+  await expect(fil(page).locator('[aria-current="page"]')).toHaveText('Comment ça s’organise');
+  // Sur écran étroit, choisir un chapitre referme le sommaire.
+  if (etroit(page)) {
+    await expect(sommaire(page).getByRole('button', { name: 'Sommaire' })).toHaveAttribute('aria-expanded', 'false');
+  }
+
+  const voisins = page.getByRole('navigation', { name: 'Chapitres voisins' });
+  await voisins.getByRole('link', { name: 'Chapitre précédent : Premiers pas' }).click();
+  await expect(page).toHaveURL(/\/aide\/premiers-pas$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Premiers pas');
+  // Un lien interne du chapitre mène à un autre chapitre.
+  await page.getByRole('article').getByRole('link', { name: "Comment ça s'organise" }).click();
+  await expect(page).toHaveURL(/\/aide\/organisation$/);
+  await fil(page).getByRole('link', { name: 'Aide' }).click();
+  await expect(page).toHaveURL(/\/aide$/);
+});
+
+test('US-208 CA-3 : « Comment ça s’organise » est un chapitre ; l’ancienne adresse y mène', async ({ page }) => {
+  await connecterSimule(page, 'organisateur');
+  await page.goto('/creer/aide');
+  await expect(page).toHaveURL(/\/aide\/organisation$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comment ça s’organise');
+  await expect(page.getByRole('article')).toContainText('La manifestation');
+  await expect(page.getByRole('article')).toContainText('Week-end des Championnats');
+});
+
+test('US-208 cas limite : un chapitre inconnu le dit', async ({ page }) => {
+  await connecterSimule(page, 'organisateur');
+  await page.goto('/aide/chapitre-inconnu');
+  await expect(page.getByRole('alert')).toHaveText('Ce chapitre n’existe pas. Choisissez-en un dans le sommaire.');
+  await expect(sommaire(page)).toBeVisible();
+});
+
+test('US-208 CA-4 : sur smartphone, le sommaire se replie au-dessus et la page ne défile pas en largeur', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await connecterSimule(page, 'organisateur');
+  await page.goto('/aide/organisation');
+  const bascule = sommaire(page).getByRole('button', { name: 'Sommaire' });
+  await expect(bascule).toHaveAttribute('aria-expanded', 'false');
+  await expect(sommaire(page).getByRole('link', { name: 'Premiers pas' })).toBeHidden();
+  await bascule.click();
+  await expect(sommaire(page).getByRole('link', { name: 'Premiers pas' })).toBeVisible();
+  const largeurs = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(largeurs[0]).toBeLessThanOrEqual(largeurs[1] as number);
+});
+
+test('US-208 hors ligne : le manuel se lit sans réseau @reel', async ({ page, context }) => {
+  await connecterSimule(page, 'organisateur');
+  await page.goto('/aide');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Premiers pas');
+  await context.setOffline(true);
+  await choisir(page, 'Comment ça s’organise');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comment ça s’organise');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comment ça s’organise');
+  await context.setOffline(false);
+});

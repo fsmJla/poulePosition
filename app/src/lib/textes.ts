@@ -1,4 +1,5 @@
 import type { ActionJournal, FamilleJournal } from '@poule-position/protocole';
+import type { GroupeManuel } from './manuel';
 // Catalogue des textes de l'interface (français seul pour l'instant, ADR-0002). Aucun texte en dur dans les composants.
 import {
   LONGUEUR_MIN_MOT_DE_PASSE,
@@ -712,7 +713,7 @@ export const textes = {
     marque: 'Poule Position',
     creer: 'Créer',
     comptes: 'Comptes',
-    aide: 'Comment ça s’organise',
+    aide: 'Aide',
     theme: 'Thème',
     horsLigne: 'Nécessite une connexion internet',
     filAriane: 'Fil d’Ariane',
@@ -2343,6 +2344,23 @@ export const textes = {
       bouton: 'Créer une compétition seule',
       miniature: 'Une compétition seule contient ses épreuves, à côté des manifestations',
     },
+  },
+  /** US-208 : manuel utilisateur (planche 66, panneau A). */
+  manuel: {
+    titre: 'Aide',
+    sommaire: 'Sommaire du manuel',
+    basculerSommaire: 'Sommaire',
+    groupes: {
+      preparer: 'Préparer',
+      derouler: 'Dérouler',
+      diffuser: 'Diffuser et hors ligne',
+      administrer: 'Administrer',
+      arbitres: 'Arbitres',
+    } satisfies Record<GroupeManuel, string>,
+    voisins: 'Chapitres voisins',
+    precedent: 'Chapitre précédent',
+    suivant: 'Chapitre suivant',
+    inconnu: 'Ce chapitre n’existe pas. Choisissez-en un dans le sommaire.',
   },
   /** US-046 CA-3 : page d'aide qui montre les trois niveaux emboîtés sur un exemple. */
   aide: {

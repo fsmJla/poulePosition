@@ -4,9 +4,9 @@
 - **Fonctionnalité :** hors exigences §3 (demande de l'utilisateur du 2026-12-02)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-054, US-046
-- **Branche / PR :** —
+- **Branche / PR :** us/US-208-socle-manuel
 
 ## Récit
 
@@ -65,3 +65,4 @@ Le manuel (textes et captures) fait partie de l'application installée : il se l
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E13) ; planche 66 et hypothèses validées par l'utilisateur. Prête. |
+| 2026-12-02 | Implémentée sur `us/US-208-socle-manuel` : page `/aide` et `/aide/<chapitre>` (sommaire groupé, fil d’Ariane, précédent / suivant, sommaire repliable sur smartphone), chapitres en Markdown (`app/src/manuel/fr/`) analysés sans HTML libre, « Comment ça s’organise » devenu le chapitre `organisation` (`/creer/aide` y redirige), « ? » de l’entête renommé « Aide » et pointé sur le manuel. En revue. |

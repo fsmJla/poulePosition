@@ -156,9 +156,7 @@
             </li>
           {/if}
           <li>
-            <a href={CHEMINS.aideOrganisation} onclick={versChemin(CHEMINS.aideOrganisation)}
-              ><Icone nom="aide" />{te.aide}</a
-            >
+            <a href={CHEMINS.manuel} onclick={versChemin(CHEMINS.manuel)}><Icone nom="aide" />{te.aide}</a>
           </li>
           <li class="theme" role="group" aria-label={te.theme}>
             {#each CHOIX_THEME as option (option)}
