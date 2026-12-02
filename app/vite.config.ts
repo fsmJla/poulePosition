@@ -30,9 +30,10 @@ export default defineConfig({
           { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
         ],
       },
-      // Polices (woff2), icônes et manifeste sont précachés : même style hors ligne (US-011).
+      // Polices (woff2), icônes et manifeste sont précachés : même style hors ligne (US-011). US-208 / US-210 : les
+      // captures du manuel (webp) aussi, pour le lire sans réseau.
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,woff2,png,ico}'],
+        globPatterns: ['**/*.{js,css,html,svg,woff2,png,ico,webp}'],
         // US-072 : pdf.js (aperçu des feuilles de route, chargé à la demande) n'est pas précaché : il alourdirait l'installation.
         // US-179 : OpenCV (lecture d'une feuille de poule photographiée, à la demande) non plus.
         // US-181 : la reconnaissance du titre (Tesseract, à la demande) non plus.

@@ -22,6 +22,7 @@
     "test:couverture": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:impact": "tsx outils/tests-impact.ts",
+    "manuel:captures": "playwright test -c playwright.manuel.config.ts",
     "audit": "tsx outils/audit.ts",
     "test:charge": "node tests/charge/lancer.mjs",
     "creer-admin": "tsx outils/creer-admin.ts",

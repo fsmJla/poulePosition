@@ -91,6 +91,11 @@ test('US-208 hors ligne : le manuel se lit sans réseau @reel', async ({ page, c
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comment ça s’organise');
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comment ça s’organise');
+  // US-210 : les captures sont précachées, elles aussi.
+  await choisir(page, 'Premiers pas');
+  const capture = page.getByRole('img', { name: /L'accueil de l'organisateur/ });
+  await expect(capture).toBeVisible();
+  await expect.poll(() => capture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await context.setOffline(false);
 });
 

@@ -19,4 +19,6 @@ Le bouton **Aide** de l'entête ouvre ce manuel ; en bas de chaque chapitre, les
 3. Le bouton **Créer** de l'entête lance une manifestation, une compétition seule ou de nouvelles épreuves. Pour
    comprendre comment ces trois niveaux s'emboîtent, lisez [Comment ça s'organise](/aide/organisation).
 
+![L'accueil de l'organisateur : une manifestation avec ses deux compétitions, et une compétition seule](capture:accueil-organisateur)
+
 > Sans internet, le manuel reste lisible : il fait partie de l'application installée sur l'appareil.

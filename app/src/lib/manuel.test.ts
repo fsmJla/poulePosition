@@ -38,3 +38,25 @@ describe('chapitres du manuel (US-208)', () => {
     expect(groupes.every(({ chapitres: liste }) => liste.length > 0)).toBe(true);
   });
 });
+
+describe('captures du manuel (US-210)', () => {
+  it('US-210 CA-3 : chaque capture citée existe, et aucune capture n’est orpheline', () => {
+    const citees = new Set(
+      chapitresDuManuel(TITRES).flatMap(({ blocs }) =>
+        blocs.flatMap((bloc) => (bloc.sorte === 'capture' ? [bloc.nom] : [])),
+      ),
+    );
+    // Fichiers présents dans public/manuel/captures (listés par Vite, sans les charger).
+    const presents = import.meta.glob('../../public/manuel/captures/*.webp', { query: '?url', import: 'default' });
+    const fichiers = new Set(Object.keys(presents).map((chemin) => chemin.replace(/^.*\/(.+)\.webp$/, '$1')));
+    expect(
+      [...citees].filter((nom) => !fichiers.has(nom)),
+      'captures citées sans fichier',
+    ).toEqual([]);
+    expect(
+      [...fichiers].filter((nom) => !citees.has(nom)),
+      'captures orphelines',
+    ).toEqual([]);
+    expect(citees.size).toBeGreaterThan(0);
+  });
+});

@@ -361,7 +361,7 @@
   "app/src/lib/lot.ts": ["grille", "assistant"],
   "app/src/lib/publication.ts": ["publication"],
   "app/src/lib/fichiers.ts": ["fichiers", "reperes-documents", "exporter-epreuve", "importer-epreuve"],
-  "app/vite.config.ts": ["lancement"],
+  "app/vite.config.ts": ["lancement", "hors-ligne", "manuel"],
   "package.json": ["*"],
   "package-lock.json": ["*"],
   "playwright.config.ts": ["*", "garde-hors-cloudflare"],

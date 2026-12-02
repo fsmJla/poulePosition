@@ -5,6 +5,7 @@ docs/reference/
 # Générés
 package-lock.json
 **/dist/
+**/dist-manuel/
 **/.wrangler/
 coverage/
 playwright-report/
