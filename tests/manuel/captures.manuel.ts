@@ -9,6 +9,7 @@ import {
   creerClubDemonstration,
   fichierInscription,
   FORMATS,
+  MAINTENANT,
   TIREUSES_DEMONSTRATION,
   type ClubDemonstration,
   type Format,
@@ -21,6 +22,8 @@ interface Etat {
   epreuve?: string;
   /** US-212 : adresse de l'épreuve « Seniors Dames », importée poules jouées et tableau entamé. */
   jouee?: string;
+  /** US-213 : lien de l'écran géant de la salle. */
+  lienEcran?: string;
 }
 
 interface Scenario {
@@ -28,9 +31,17 @@ interface Scenario {
   format: Format;
   /**
    * Amène la page à l'écran à capturer (l'administratrice est connectée) ; renvoie, s'il le faut, la partie de la
-   * page à capturer seule.
+   * page à capturer seule, ou un autre onglet (page publique) à capturer.
    */
-  preparer: (page: Page, etat: Etat) => Promise<Locator | void>;
+  preparer: (page: Page, etat: Etat) => Promise<Locator | Page | void>;
+}
+
+/** Ouvre un autre onglet du même navigateur (même stockage), à la date figée et à cette taille. */
+async function ouvrirOnglet(page: Page, taille: { width: number; height: number }): Promise<Page> {
+  const onglet = await page.context().newPage();
+  await onglet.clock.setFixedTime(MAINTENANT);
+  await onglet.setViewportSize(taille);
+  return onglet;
 }
 
 /** Ouvre une adresse sans recharger l'application, comme un lien interne (la session reste ouverte). */
@@ -158,6 +169,62 @@ const SCENARIOS: Scenario[] = [
       await expect(page.getByRole('heading', { level: 2, name: 'Impressions' })).toBeVisible({ timeout: 20_000 });
     },
   },
+  {
+    nom: 'resume-epreuve',
+    format: 'pc',
+    preparer: async (page, etat) => {
+      await aller(page, etat.jouee as string);
+      await expect(page.getByText('Ce PC est le pilote')).toBeVisible({ timeout: 20_000 });
+      await page.getByRole('button', { name: /^Autres actions pour .*Seniors Dames/ }).click();
+      await expect(page.getByRole('menuitem', { name: /Exporter/ })).toBeVisible();
+    },
+  },
+  {
+    nom: 'direct',
+    format: 'smartphone',
+    preparer: async (page, etat) => {
+      await page.keyboard.press('Escape');
+      await page.getByRole('region', { name: 'Publication' }).getByRole('button', { name: 'Publier' }).click();
+      await expect(page.getByRole('region', { name: 'Publication' }).getByText('Publiée')).toBeVisible({
+        timeout: 20_000,
+      });
+      // Les pastilles d'attente n'apparaissent qu'après 3 s (US-090) : on attend que tout soit parti.
+      await page.waitForTimeout(3_500);
+      await expect(page.getByText(/en attente d’envoi/)).toHaveCount(0, { timeout: 30_000 });
+      // La page publique du direct, ouverte par un spectateur sur son téléphone, dès que le serveur la sert.
+      const spectateur = await ouvrirOnglet(page, FORMATS.smartphone);
+      const adresse = `/direct/${new URL(etat.jouee as string).pathname.split('/').at(-1)}`;
+      await expect(async () => {
+        await spectateur.goto(adresse);
+        await expect(spectateur.getByText('En direct', { exact: true })).toBeVisible({ timeout: 5_000 });
+      }).toPass({ timeout: 90_000 });
+      return spectateur;
+    },
+  },
+  {
+    nom: 'ecrans',
+    format: 'pc',
+    preparer: async (page, etat) => {
+      await aller(page, `/manifestations/${etat.club.manifestation}/ecrans`);
+      await page.getByRole('button', { name: 'Ajouter un écran' }).click();
+      const fenetre = page.getByRole('dialog', { name: 'Nouvel écran' });
+      await fenetre.getByRole('checkbox', { name: /Seniors Dames/ }).check();
+      await fenetre.getByRole('button', { name: 'Enregistrer' }).click();
+      const ecran = page.getByRole('article', { name: 'Écran de la salle' });
+      await expect(ecran.locator('code')).toBeVisible({ timeout: 20_000 });
+      etat.lienEcran = (await ecran.locator('code').textContent()) ?? '';
+    },
+  },
+  {
+    nom: 'ecran-geant',
+    format: 'pc',
+    preparer: async (page, etat) => {
+      const tele = await ouvrirOnglet(page, { width: 1280, height: 720 });
+      await tele.goto(etat.lienEcran as string);
+      await expect(tele.getByText('Seniors Dames').first()).toBeVisible({ timeout: 30_000 });
+      return tele;
+    },
+  },
 ];
 
 test.describe.configure({ mode: 'serial' });
@@ -167,18 +234,23 @@ const etat = {} as Etat;
 
 test.beforeAll(async ({ browser }) => {
   etat.club = await creerClubDemonstration();
-  page = await browser.newPage();
+  // Un contexte à soi : les pages publiques (direct, écran géant) s'ouvrent dans d'autres onglets du même navigateur.
+  page = await (await browser.newContext()).newPage();
   await connecter(page);
 });
 
 test.afterAll(async () => {
-  await page?.close();
+  await page?.context().close();
 });
 
 for (const { nom, format, preparer } of SCENARIOS) {
   test(`capture ${nom} (${format})`, async () => {
     await page.setViewportSize(FORMATS[format]);
     const cible = await preparer(page, etat);
-    await capturer(page, nom, cible ?? undefined);
+    if (cible && 'goto' in cible) {
+      // Un autre onglet (page publique) : capturé entier, puis refermé.
+      await capturer(cible, nom);
+      await cible.close();
+    } else await capturer(page, nom, cible ?? undefined);
   });
 }

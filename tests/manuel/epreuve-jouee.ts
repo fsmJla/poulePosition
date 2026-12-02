@@ -174,5 +174,10 @@ export async function importerEpreuveJouee(page: Page, competitionId: string): P
   });
   await page.getByRole('dialog').getByRole('button', { name: 'Importer', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/epreuves/${epreuveId}$`), { timeout: 20_000 });
+  // Une épreuve reprise d'un fichier n'envoie rien avant que ce PC prenne la main (US-035) : le direct en a besoin.
+  await page.getByRole('button', { name: 'Prendre la main et envoyer' }).click({ timeout: 20_000 });
+  await expect(page.getByText('Main prise : les modifications de cet appareil sont envoyées.')).toBeVisible({
+    timeout: 30_000,
+  });
   return page.url();
 }

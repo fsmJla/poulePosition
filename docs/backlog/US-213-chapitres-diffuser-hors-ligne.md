@@ -4,9 +4,9 @@
 - **Fonctionnalité :** hors exigences §3 (demande de l'utilisateur du 2026-12-02)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-208, US-210
-- **Branche / PR :** —
+- **Branche / PR :** us/US-213-chapitres-diffuser-hors-ligne
 
 ## Récit
 
@@ -57,3 +57,4 @@ Chapitres et captures lisibles hors ligne (US-208).
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E13) ; planche 66 et hypothèses validées par l'utilisateur. Prête. |
+| 2026-12-02 | Implémentée sur `us/US-213-chapitres-diffuser-hors-ligne` : chapitres « Écran géant et direct », « Sans internet » et « Changer de PC, exporter » ; captures `resume-epreuve` (menu ⋯ ouvert), `direct` (smartphone, page publique), `ecrans` et `ecran-geant` (onglets du même navigateur). L’épreuve importée prend la main pour être publiée. Écart : l’heure « Mis à jour à » de l’écran géant vient du serveur et change d’une exécution à l’autre. En revue. |

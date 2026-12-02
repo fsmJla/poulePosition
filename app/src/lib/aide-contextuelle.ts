@@ -40,7 +40,7 @@ export const CHAPITRE_DE_LA_PAGE = {
   imprimerDocument: 'impressions',
   parametresEpreuve: 'saisie-smartphone',
   impressionAcces: 'saisie-smartphone',
-  ecransCompetition: CHAPITRE_ACCUEIL,
+  ecransCompetition: 'ecran-direct',
   manuel: null,
 } as const satisfies Record<Page, string | null>;
 

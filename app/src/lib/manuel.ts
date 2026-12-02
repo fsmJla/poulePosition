@@ -28,6 +28,9 @@ export const ORDRE_CHAPITRES: readonly { id: string; groupe: GroupeManuel; compo
   { id: 'saisie-smartphone', groupe: 'derouler' },
   { id: 'tableau', groupe: 'derouler' },
   { id: 'impressions', groupe: 'derouler' },
+  { id: 'ecran-direct', groupe: 'diffuser' },
+  { id: 'sans-internet', groupe: 'diffuser' },
+  { id: 'changer-de-pc', groupe: 'diffuser' },
 ];
 
 /** Premier chapitre, ouvert par `/aide`. */
