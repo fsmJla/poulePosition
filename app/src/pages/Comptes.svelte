@@ -8,6 +8,7 @@
   import FilAriane from '../composants/FilAriane.svelte';
   import LienInvitation from '../composants/LienInvitation.svelte';
   import CarteDemandesAcces from '../composants/CarteDemandesAcces.svelte';
+  import CarteJournal from '../composants/CarteJournal.svelte';
   import { filSousAccueil } from '../lib/fil-ariane';
   import type { ClientSession, ErreurComptes } from '../lib/session';
   import { textes } from '../lib/textes';
@@ -384,6 +385,9 @@
       </div>
     {/if}
   </section>
+
+  <!-- US-206 (planche 65, B) : journal des actions du club, sous la liste des comptes. -->
+  <CarteJournal {client} {surSessionPerdue} />
 </main>
 
 <style>

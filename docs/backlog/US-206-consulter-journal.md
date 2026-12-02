@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F17 — Journal des actions (exigences §3)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-205
-- **Branche / PR :** —
+- **Branche / PR :** us/US-206-consulter-journal
 
 ## Récit
 

@@ -50,7 +50,7 @@
   "app/src/pages/MotDePasseOublie.svelte": ["reinitialisation", "reinitialisation-email"],
   "app/src/pages/Reinitialisation.svelte": ["reinitialisation", "reinitialisation-email"],
   "app/src/pages/Profil.svelte": ["profil", "menu-compte"],
-  "app/src/pages/Comptes.svelte": ["comptes", "desactivation", "invitation", "demandes-attente"],
+  "app/src/pages/Comptes.svelte": ["comptes", "desactivation", "invitation", "demandes-attente", "journal-actions"],
   "app/src/pages/Creer.svelte": ["creer"],
   "app/src/pages/AideOrganisation.svelte": ["creer"],
   "app/src/pages/AssistantManifestation.svelte": ["assistant", "creer", "manifestation", "adresse-lieu", "plan-lieu"],
@@ -668,5 +668,7 @@
   "app/src/pages/Confidentialite.svelte": ["confidentialite"],
   "app/src/lib/responsable.ts": ["confidentialite"],
   "app/src/composants/BandeauPurge.svelte": ["purge"],
-  "paquets/domaine/src/purge.ts": ["purge"]
+  "paquets/domaine/src/purge.ts": ["purge"],
+  "app/src/composants/CarteJournal.svelte": ["journal-actions"],
+  "paquets/protocole/src/journal-actions.ts": ["journal-actions"]
 }

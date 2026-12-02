@@ -15,6 +15,8 @@ import {
 import {
   analyserReponseApercuDemande,
   analyserReponseDemandesEnAttente,
+  analyserReponseJournalActions,
+  type LigneJournal,
   type DemandeEnAttente,
   analyserReponseSimple,
   analyserReponseCompte,
@@ -608,6 +610,17 @@ export function creerClientSession({
       if (!appel.ok) return appel;
       const reponse = analyserReponseDemandesEnAttente(appel.corps);
       return reponse.ok ? reponse : { ok: false, erreur: erreurComptes(reponse.erreur) };
+    },
+
+    /** US-206 : une page du journal des actions (50 lignes), avant la ligne `avant` ; réservé aux administrateurs. */
+    async journalActions(
+      avant?: number,
+    ): Promise<{ ok: true; lignes: LigneJournal[]; suite: boolean } | { ok: false; erreur: ErreurComptes }> {
+      const appel = await appelReserve(`/journal${avant ? `?avant=${avant}` : ''}`, 'GET');
+      if (!appel.ok) return appel;
+      const reponse = analyserReponseJournalActions(appel.corps);
+      if (!reponse) return { ok: false, erreur: 'ERREUR_INATTENDUE' };
+      return reponse.ok ? reponse : { ok: false, erreur: erreurComptes(reponse.erreur as ErreurReponse) };
     },
 
     /** US-199 CA-2 : accepte une demande avec ce rôle ; renvoie le compte créé. */

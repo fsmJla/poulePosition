@@ -1,3 +1,4 @@
+import type { ActionJournal } from '@poule-position/protocole';
 // Catalogue des textes de l'interface (français seul pour l'instant, ADR-0002). Aucun texte en dur dans les composants.
 import {
   LONGUEUR_MIN_MOT_DE_PASSE,
@@ -1351,6 +1352,39 @@ export const textes = {
       copier: 'Copier',
       copie: 'Copié',
       fermer: 'J’ai transmis le mot de passe',
+    },
+    /** US-206 : journal des actions du club (planche 65, panneau B). */
+    journal: {
+      titre: 'Journal des actions',
+      explication: 'Qui a fait quoi sur le club. Chaque action est gardée un an.',
+      colonnes: { date: 'Date', par: 'Par', action: 'Action' },
+      purgeAutomatique: 'Purge automatique',
+      vide: 'Aucune action enregistrée.',
+      chargement: 'Chargement du journal…',
+      afficherPlus: 'Afficher plus',
+      actions: {
+        connexion: 'Connexion',
+        compteCree: 'Compte créé',
+        compteModifie: 'Compte modifié',
+        compteDesactive: 'Compte désactivé',
+        compteReactive: 'Compte réactivé',
+        compteSupprime: 'Compte supprimé',
+        motDePasseReinitialise: 'Mot de passe réinitialisé',
+        demandeAcceptee: 'Demande d’accès acceptée',
+        demandeRefusee: 'Demande d’accès refusée',
+        invitationRegeneree: 'Lien d’invitation régénéré',
+        invitationDesactivee: 'Lien d’invitation désactivé',
+        epreuveSupprimee: 'Épreuve supprimée',
+        competitionSupprimee: 'Compétition supprimée',
+        manifestationSupprimee: 'Manifestation supprimée',
+        manifestationArchivee: 'Manifestation archivée',
+        manifestationDesarchivee: 'Manifestation désarchivée',
+        priseDeMain: 'Prise de main',
+        purgeManifestation: 'Manifestation purgée',
+        purgeCompetition: 'Compétition purgée',
+        purgeEpreuve: 'Épreuve purgée',
+        purgeCompte: 'Compte purgé',
+      } satisfies Record<ActionJournal, string>,
     },
     /** US-199 : demandes d'accès en attente (planche 64). */
     demandes: {

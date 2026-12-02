@@ -44,11 +44,13 @@ export async function connecterSimule(page: Page, role: Role) {
   await simuler(page, '/session/sel', 200, { ok: true, sel: 'AAAAAAAAAAAAAAAAAAAAAA' });
   await simuler(page, '/session', 200, sessionSimulee(false, role));
   await simuler(page, '/session', 200, sessionSimulee(false, role), 'GET');
-  // US-196 / US-199 : la page « Comptes » lit le lien d'invitation et les demandes d'accès en attente ; sans ces
+  // US-196 / US-199 / US-206 : la page « Comptes » lit le lien d'invitation et les demandes d'accès en attente ; sans ces
   // réponses, le serveur refuserait la session simulée.
   if (role === 'administrateur') {
     await simuler(page, '/acces/invitation', 200, { ok: true, jeton: JETON_INVITATION }, 'GET');
     await simuler(page, '/acces/demandes', 200, { ok: true, demandes: [] }, 'GET');
+    // US-206 : la page « Comptes » lit aussi le journal des actions.
+    await simuler(page, '/journal', 200, { ok: true, lignes: [], suite: false }, 'GET');
   }
   await page.goto('/connexion');
   await page.getByLabel('E-mail').fill('simule@poule-position.test');
