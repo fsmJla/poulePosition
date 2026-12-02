@@ -46,6 +46,7 @@ import {
   type ReponseJetonsQr,
   type ReponsePriseDeMain,
   curseurJournal,
+  lireFiltreJournal,
   type ActionJournal,
   type ReponseJournalActions,
   type ReponseCompetition,
@@ -585,7 +586,8 @@ async function traiterSession(
   if (route.route === 'journal') {
     // US-205 CA-5 : réservé aux administrateurs, comme les comptes (US-007 CA-6).
     if (!autorisationAdministrateur(authentifie.compte)) return refuserSession(403, 'ACCES_REFUSE');
-    const page = await club.lireJournal(curseurJournal(new URL(requete.url).search));
+    const recherche = new URL(requete.url).search;
+    const page = await club.lireJournal(curseurJournal(recherche), lireFiltreJournal(recherche));
     return Response.json({ ok: true, ...page } satisfies ReponseJournalActions);
   }
 

@@ -1,4 +1,4 @@
-import type { ActionJournal } from '@poule-position/protocole';
+import type { ActionJournal, FamilleJournal } from '@poule-position/protocole';
 // Catalogue des textes de l'interface (français seul pour l'instant, ADR-0002). Aucun texte en dur dans les composants.
 import {
   LONGUEUR_MIN_MOT_DE_PASSE,
@@ -1362,6 +1362,25 @@ export const textes = {
       vide: 'Aucune action enregistrée.',
       chargement: 'Chargement du journal…',
       afficherPlus: 'Afficher plus',
+      /** US-207 : filtres (planche 65, panneau B). */
+      filtres: {
+        par: 'Par',
+        tous: 'Tous',
+        action: 'Action',
+        toutes: 'Toutes les actions',
+        du: 'Du',
+        au: 'Au',
+        effacer: 'Effacer les filtres',
+        aucunResultat: 'Aucune action ne correspond à ces filtres.',
+        familles: {
+          connexions: 'Connexions et prises de main',
+          comptes: 'Comptes',
+          acces: 'Accès au club',
+          suppressions: 'Suppressions',
+          archivage: 'Archivage',
+          purge: 'Purge automatique',
+        } satisfies Record<FamilleJournal, string>,
+      },
       actions: {
         connexion: 'Connexion',
         compteCree: 'Compte créé',

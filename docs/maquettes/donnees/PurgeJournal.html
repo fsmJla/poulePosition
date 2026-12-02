@@ -88,6 +88,10 @@
   .journal .action { font-weight: 600; }
   .note { font-size: 13px; color: var(--texte-discret); margin: 0; }
   .danger-plein { background: var(--etat-erreur); color: #fff; }
+  .barre-filtres { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr 1fr auto; gap: 12px; align-items: end; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); }
+  .barre-filtres .champ-texte { display: block; padding: 9px 10px; background: var(--surface); }
+  .barre-filtres .select::after { content: ' ▾'; float: right; }
+  .resultat-filtre { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--texte-discret); }
   .confirmation { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); font-size: 14px; }
 </style>
 
@@ -133,7 +137,7 @@
   </div>
 
   <div>
-    <p class="etiquette">B · Comptes (administrateur) — journal des actions, sous la liste des comptes</p>
+    <p class="etiquette">B · Comptes (administrateur) — journal des actions, sous la liste des comptes ; filtres « Par », « Action », « Du », « Au » (US-207)</p>
     <div class="cadre">
       <div class="entete">
         <span class="marque">Poule Position</span>
@@ -147,13 +151,18 @@
         <section class="carte">
           <h2>Journal des actions</h2>
           <p class="discret">Qui a fait quoi sur le club. Chaque action est gardée un an.</p>
+          <div class="barre-filtres">
+            <div class="champ"><label>Par</label><span class="champ-texte select">Julien L</span></div>
+            <div class="champ"><label>Action</label><span class="champ-texte select">Toutes les actions</span></div>
+            <div class="champ"><label>Du</label><span class="champ-texte">01/11/2026</span></div>
+            <div class="champ"><label>Au</label><span class="champ-texte">jj/mm/aaaa</span></div>
+            <button class="lien">✕ Effacer les filtres</button>
+          </div>
           <table class="journal">
             <thead><tr><th>Date</th><th>Par</th><th>Action</th></tr></thead>
             <tbody>
               <tr><td>02/12/2026 10:41</td><td>Julien L</td><td><span class="action">Demande d'accès acceptée</span> : Camille Martin (Organisateur)</td></tr>
-              <tr><td>02/12/2026 09:12</td><td>Purge automatique</td><td><span class="action">Compétition purgée</span> : Challenge Orpi (1 an après sa date)</td></tr>
-              <tr><td>01/12/2026 21:30</td><td>Compte E2E</td><td><span class="action">Prise de main</span> : M13 Dames (depuis PC-Salle-2)</td></tr>
-              <tr><td>01/12/2026 19:59</td><td>Julien L</td><td><span class="action">Connexion</span></td></tr>
+                                          <tr><td>01/12/2026 19:59</td><td>Julien L</td><td><span class="action">Connexion</span></td></tr>
               <tr><td>30/11/2026 18:02</td><td>Julien L</td><td><span class="action">Compte désactivé</span> : Hugo Bernard</td></tr>
               <tr><td>29/11/2026 08:15</td><td>Julien L</td><td><span class="action">Lien d'invitation régénéré</span></td></tr>
               <tr><td>28/11/2026 22:47</td><td>Julien L</td><td><span class="action">Épreuve supprimée</span> : M9 Mixte</td></tr>

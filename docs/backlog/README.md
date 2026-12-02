@@ -236,6 +236,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-204](US-204-purger-comptes-desactives.md) | Supprimer les comptes désactivés depuis un an (P2) | E11 | En revue | US-007, US-201 |
 | [US-205](US-205-journal-des-actions.md) | Enregistrer le journal des actions du club (P2) | E11 | En revue | US-201, US-204 |
 | [US-206](US-206-consulter-journal.md) | Consulter le journal des actions dans « Comptes » (P2) | E11 | En revue | US-205 |
+| [US-207](US-207-filtrer-journal.md) | Filtrer le journal des actions par auteur, action et période (P2) | E11 | En revue | US-206 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.
 

@@ -8,7 +8,10 @@ import {
   preparerChangementMotDePasse,
   preparerCreationCompte,
   preparerDemandeInstallation,
+  FAMILLES_JOURNAL,
+  requeteJournal,
   type Competition,
+  type FiltreJournal,
   type CompteResume,
   type LigneJournal,
   type Manifestation,
@@ -57,6 +60,14 @@ async function lignes(): Promise<LigneJournal[]> {
 }
 
 const resume = (l: LigneJournal) => [l.auteur, l.action, l.cible];
+
+type PageJournal = { lignes: LigneJournal[]; suite: boolean; auteurs: string[] };
+
+async function pageFiltree(filtre: FiltreJournal, avant?: number): Promise<PageJournal> {
+  const reponse = await appeler('GET', `/journal${requeteJournal(avant, filtre)}`);
+  expect(reponse.status).toBe(200);
+  return (await reponse.json()) as PageJournal;
+}
 
 beforeAll(async () => {
   worker = await unstable_startWorker({
@@ -187,5 +198,38 @@ describe('journal des actions (US-205)', () => {
     await expect
       .poll(async () => (await lignes()).find(({ action }) => action === 'purgeManifestation'), { timeout: 10_000 })
       .toMatchObject({ auteur: null, cible: 'Challenge 2024' });
+  });
+
+  it('US-207 CA-1 à CA-4 : filtres par auteur, famille d’actions et période, appliqués à tout le journal', async () => {
+    // Par auteur : un nom, ou la purge automatique (auteur null).
+    const admin = await pageFiltree({ par: 'Admin' });
+    expect(admin.lignes.length).toBeGreaterThan(0);
+    expect(admin.lignes.every(({ auteur }) => auteur === 'Admin')).toBe(true);
+    expect(admin.auteurs).toContain('Admin');
+    const purge = await pageFiltree({ par: null });
+    expect(purge.lignes.map(({ action }) => action)).toContain('purgeManifestation');
+    expect(purge.lignes.every(({ auteur }) => auteur === null)).toBe(true);
+    expect((await pageFiltree({ par: 'Personne' })).lignes).toEqual([]);
+
+    // Par famille, avec la pagination : 51 régénérations et 1 désactivation du lien.
+    const acces = await pageFiltree({ famille: 'acces' });
+    expect(acces.lignes).toHaveLength(50);
+    expect(acces.suite).toBe(true);
+    expect(acces.lignes.every(({ action }) => (FAMILLES_JOURNAL.acces as readonly string[]).includes(action))).toBe(
+      true,
+    );
+    const suite = await pageFiltree({ famille: 'acces' }, acces.lignes.at(-1)?.id);
+    expect(suite.lignes.map(({ action }) => action)).toEqual(['invitationDesactivee', 'invitationRegeneree']);
+    expect(suite.suite).toBe(false);
+    const comptes = await pageFiltree({ famille: 'comptes', par: 'Admin' });
+    expect(comptes.lignes.map(({ action }) => action)).toContain('compteSupprime');
+    expect(comptes.lignes.map(({ action }) => action)).not.toContain('connexion');
+
+    // Par période : `du` inclus, `au` exclu.
+    const maintenant = Date.now();
+    expect((await pageFiltree({ du: maintenant + 3_600_000 })).lignes).toEqual([]);
+    expect((await pageFiltree({ au: 1 })).lignes).toEqual([]);
+    const periode = await pageFiltree({ du: maintenant - 3_600_000, au: maintenant + 3_600_000, famille: 'purge' });
+    expect(periode.lignes.length).toBeGreaterThan(0);
   });
 });

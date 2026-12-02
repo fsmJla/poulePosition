@@ -37,6 +37,7 @@ import {
 } from '@poule-position/domaine';
 import type {
   ActionJournal,
+  FiltreJournal,
   LigneJournal,
   EpreuveIndexee,
   DemandeModificationCompetition,
@@ -47,6 +48,7 @@ import type {
   ReponsePublique,
 } from '@poule-position/protocole';
 import {
+  FAMILLES_JOURNAL,
   TAILLE_PAGE_JOURNAL,
   completerResume,
   ecranPublic,
@@ -672,15 +674,46 @@ export class Club extends DurableObject<Env> {
   }
 
   /** US-205 CA-5 : une page du journal, de la plus récente à la plus ancienne, avant la ligne `avant`. */
-  async lireJournal(avant: number | null): Promise<{ lignes: LigneJournal[]; suite: boolean }> {
+  /** US-207 : avec les filtres (auteur, famille d'actions, période) et la liste des auteurs pour le filtre « Par ». */
+  async lireJournal(
+    avant: number | null,
+    filtre: FiltreJournal = {},
+  ): Promise<{ lignes: LigneJournal[]; suite: boolean; auteurs: string[] }> {
+    const conditions = ['id < ?'];
+    const valeurs: (string | number)[] = [avant ?? Number.MAX_SAFE_INTEGER];
+    if (filtre.par === null) conditions.push('auteur IS NULL');
+    else if (filtre.par !== undefined) {
+      conditions.push('auteur = ?');
+      valeurs.push(filtre.par);
+    }
+    if (filtre.famille) {
+      const actions = FAMILLES_JOURNAL[filtre.famille];
+      conditions.push(`action IN (${actions.map(() => '?').join(', ')})`);
+      valeurs.push(...actions);
+    }
+    if (filtre.du !== undefined) {
+      conditions.push('date >= ?');
+      valeurs.push(filtre.du);
+    }
+    if (filtre.au !== undefined) {
+      conditions.push('date < ?');
+      valeurs.push(filtre.au);
+    }
     const lignes = this.ctx.storage.sql
       .exec<{ id: number; date: number; auteur: string | null; action: string; cible: string | null }>(
-        'SELECT id, date, auteur, action, cible FROM journal_actions WHERE id < ? ORDER BY id DESC LIMIT ?',
-        avant ?? Number.MAX_SAFE_INTEGER,
+        `SELECT id, date, auteur, action, cible FROM journal_actions WHERE ${conditions.join(' AND ')}
+         ORDER BY id DESC LIMIT ?`,
+        ...valeurs,
         TAILLE_PAGE_JOURNAL + 1,
       )
       .toArray() as LigneJournal[];
-    return { lignes: lignes.slice(0, TAILLE_PAGE_JOURNAL), suite: lignes.length > TAILLE_PAGE_JOURNAL };
+    const auteurs = this.ctx.storage.sql
+      .exec<{ auteur: string }>(
+        'SELECT DISTINCT auteur FROM journal_actions WHERE auteur IS NOT NULL ORDER BY auteur COLLATE NOCASE',
+      )
+      .toArray()
+      .map(({ auteur }) => auteur);
+    return { lignes: lignes.slice(0, TAILLE_PAGE_JOURNAL), suite: lignes.length > TAILLE_PAGE_JOURNAL, auteurs };
   }
 
   /** US-205 CA-4 : efface les lignes du journal de plus d'un an. */

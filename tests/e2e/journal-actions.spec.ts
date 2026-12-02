@@ -61,3 +61,66 @@ test('US-206 CA-3 : un journal vide le dit', async ({ page }) => {
   await ouvrirPageComptes(page);
   await expect(carte(page)).toContainText('Aucune action enregistrée.');
 });
+
+/** US-207 : journal simulé qui note les paramètres reçus ; il renvoie une ligne de purge si la purge est filtrée. */
+async function simulerJournalFiltre(page: Page, requetes: URLSearchParams[]) {
+  await simuler(page, '/comptes', 200, { ok: true, comptes: [] }, 'GET');
+  await page.route(/\/journal(\?.*)?$/, async (route: Route) => {
+    const origine = (await route.request().headerValue('origin')) ?? '*';
+    const cors = {
+      'Access-Control-Allow-Origin': origine,
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const parametres = new URL(route.request().url()).searchParams;
+    requetes.push(parametres);
+    const purge = { id: 2, date: Date.UTC(2026, 11, 2, 9), auteur: null, action: 'purgeCompte', cible: 'Hugo B' };
+    const connexion = { id: 1, date: Date.UTC(2026, 11, 1, 9), auteur: 'Julien L', action: 'connexion', cible: null };
+    const lignes = parametres.has('du') ? [] : parametres.get('automatique') === '1' ? [purge] : [purge, connexion];
+    return route.fulfill({
+      headers: cors,
+      json: { ok: true, lignes, suite: false, auteurs: ['Camille M', 'Julien L'] },
+    });
+  });
+}
+
+test('US-207 CA-1 à CA-5 : filtrer par auteur, famille et période, puis effacer les filtres', async ({ page }) => {
+  const requetes: URLSearchParams[] = [];
+  await connecterSimule(page, 'administrateur');
+  await simulerJournalFiltre(page, requetes);
+  await ouvrirPageComptes(page);
+  const lignes = carte(page).locator('tbody tr');
+  await expect(lignes).toHaveCount(2);
+  await expect(carte(page).getByRole('button', { name: 'Effacer les filtres' })).toHaveCount(0);
+
+  // CA-1 : « Par » liste les auteurs du journal et la purge automatique.
+  const par = carte(page).getByLabel('Par', { exact: true });
+  await expect(par.locator('option')).toHaveText(['Tous', 'Camille M', 'Julien L', 'Purge automatique']);
+  await par.selectOption({ label: 'Purge automatique' });
+  await expect(lignes).toHaveCount(1);
+  await expect(lignes.first()).toContainText('Compte purgé : Hugo B');
+  expect(requetes.at(-1)?.get('automatique')).toBe('1');
+  await par.selectOption({ label: 'Julien L' });
+  await expect.poll(() => requetes.at(-1)?.get('par')).toBe('Julien L');
+
+  // CA-2 : « Action » par famille.
+  await carte(page).getByLabel('Action', { exact: true }).selectOption({ label: 'Comptes' });
+  await expect.poll(() => requetes.at(-1)?.get('famille')).toBe('comptes');
+  expect(requetes.at(-1)?.get('par')).toBe('Julien L');
+
+  // CA-3 / CA-5 : la période, « Au » compris ; aucun résultat le dit.
+  await carte(page).getByLabel('Du', { exact: true }).fill('2026-11-01');
+  await carte(page).getByLabel('Au', { exact: true }).fill('2026-11-30');
+  await expect.poll(() => requetes.at(-1)?.has('au')).toBe(true);
+  const derniere = requetes.at(-1) as URLSearchParams;
+  expect(Number(derniere.get('du'))).toBe(new Date(2026, 10, 1).getTime());
+  expect(Number(derniere.get('au'))).toBe(new Date(2026, 11, 1).getTime());
+  await expect(carte(page)).toContainText('Aucune action ne correspond à ces filtres.');
+
+  // CA-4 : effacer les filtres revient au journal complet.
+  await carte(page).getByRole('button', { name: 'Effacer les filtres' }).click();
+  await expect(lignes).toHaveCount(2);
+  expect([...(requetes.at(-1)?.keys() ?? [])]).toEqual([]);
+  await expect(carte(page).getByLabel('Par', { exact: true })).toHaveValue('');
+  await expect(carte(page).getByRole('button', { name: 'Effacer les filtres' })).toHaveCount(0);
+});

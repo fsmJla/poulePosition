@@ -505,7 +505,7 @@ Annonce de la purge à un an et journal des actions du club (US-203, US-206).
 
 | N° | Planche | Capture | Source | Taille | Ce qu'elle fixe |
 |---|---|---|---|---|---|
-| 65 | Purge et journal | [`donnees/65-purge-journal.png`](donnees/65-purge-journal.png) | `donnees/PurgeJournal.html` | 1244 × 1502 | A : accueil de l'organisateur, bandeau « N compétitions seront purgées d'ici 30 jours » (style de l'alerte « à rattacher »), détail (compétition, date, « Purgée le », « Ouvrir pour exporter »), « Purger maintenant » pour les administrateurs avec confirmation ; B : « Comptes », carte « Journal des actions » sous la liste des comptes (date, par, action en gras et cible, « Afficher plus ») |
+| 65 | Purge et journal | [`donnees/65-purge-journal.png`](donnees/65-purge-journal.png) | `donnees/PurgeJournal.html` | 1244 × 1502 | A : accueil de l'organisateur, bandeau « N compétitions seront purgées d'ici 30 jours » (style de l'alerte « à rattacher »), détail (compétition, date, « Purgée le », « Ouvrir pour exporter »), « Purger maintenant » pour les administrateurs avec confirmation ; B : « Comptes », carte « Journal des actions » sous la liste des comptes (date, par, action en gras et cible, « Afficher plus ») ; filtres « Par », « Action » (par famille), « Du », « Au » et « Effacer les filtres » (US-207) |
 
 ## Règle pour les nouvelles US
 

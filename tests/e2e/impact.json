@@ -670,5 +670,6 @@
   "app/src/composants/BandeauPurge.svelte": ["purge"],
   "paquets/domaine/src/purge.ts": ["purge"],
   "app/src/composants/CarteJournal.svelte": ["journal-actions"],
+  "serveur/src/journal-actions.test.ts": ["journal-actions"],
   "paquets/protocole/src/journal-actions.ts": ["journal-actions"]
 }
