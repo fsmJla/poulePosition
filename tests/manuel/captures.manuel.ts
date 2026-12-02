@@ -2,7 +2,7 @@
 // par `npm run manuel:captures` (playwright.manuel.config.ts), sur le club de démonstration, en mode clair.
 // Un seul navigateur pour tous les scénarios, dans l'ordre : il est le PC pilote des épreuves de démonstration, que
 // les scénarios suivants reprennent (inscriptions, puis émargement…).
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import {
   capturer,
   connecter,
@@ -25,6 +25,10 @@ interface Etat {
   jouee?: string;
   /** US-213 : lien de l'écran géant de la salle. */
   lienEcran?: string;
+  /** US-215 : le navigateur, pour le téléphone de l'arbitre (contexte à part, sans la session de l'organisatrice). */
+  navigateur: Browser;
+  /** US-215 : le téléphone de l'arbitre, entré par le QR code. */
+  telephone?: Page;
 }
 
 interface Scenario {
@@ -202,6 +206,42 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
+    nom: 'arbitre-matchs',
+    format: 'smartphone',
+    preparer: async (page, etat) => {
+      // Les poules des M15 Dames sont lancées sur le PC pilote ; l'arbitre entre par le lien de son QR code.
+      await page.setViewportSize(FORMATS.pc);
+      await aller(page, `${etat.epreuve}/poules`);
+      await page.getByRole('button', { name: 'Répartir les poules' }).click({ timeout: 20_000 });
+      await page.getByRole('button', { name: 'Lancer les poules' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Lancer les poules' }).click();
+      await expect(page.getByRole('heading', { level: 3, name: /^Feuille de la poule 1/ })).toBeVisible();
+      await aller(page, `${etat.epreuve}/parametres`);
+      const lien = page.getByRole('region', { name: 'Accès par QR code' }).getByLabel('Lien des arbitres');
+      await expect(lien).toHaveText(/#j=/, { timeout: 20_000 });
+      const contexte = await etat.navigateur.newContext({ viewport: FORMATS.smartphone, hasTouch: true });
+      const telephone = await contexte.newPage();
+      await telephone.clock.setFixedTime(MAINTENANT);
+      await telephone.goto((await lien.textContent()) as string);
+      await telephone.getByLabel('Votre nom').fill('Paul Girard');
+      await telephone.getByRole('radio', { name: /^Piste 1/ }).check();
+      await telephone.getByRole('button', { name: 'Commencer' }).click();
+      await expect(telephone.getByRole('button', { name: 'Saisir le score' }).first()).toBeVisible({ timeout: 30_000 });
+      etat.telephone = telephone;
+      return telephone;
+    },
+  },
+  {
+    nom: 'arbitre-saisie',
+    format: 'smartphone',
+    preparer: async (page, etat) => {
+      const telephone = etat.telephone as Page;
+      await telephone.getByRole('button', { name: 'Saisir le score' }).first().click();
+      await expect(telephone.getByRole('button', { name: 'Envoyer à la table' })).toBeVisible({ timeout: 20_000 });
+      return telephone;
+    },
+  },
+  {
     nom: 'resume-epreuve',
     format: 'pc',
     preparer: async (page, etat) => {
@@ -266,12 +306,14 @@ const etat = {} as Etat;
 
 test.beforeAll(async ({ browser }) => {
   etat.club = await creerClubDemonstration();
+  etat.navigateur = browser;
   // Un contexte à soi : les pages publiques (direct, écran géant) s'ouvrent dans d'autres onglets du même navigateur.
   page = await (await browser.newContext()).newPage();
   await connecter(page);
 });
 
 test.afterAll(async () => {
+  await etat.telephone?.context().close();
   await page?.context().close();
 });
 
@@ -280,9 +322,9 @@ for (const { nom, format, preparer } of SCENARIOS) {
     await page.setViewportSize(FORMATS[format]);
     const cible = await preparer(page, etat);
     if (cible && 'goto' in cible) {
-      // Un autre onglet (page publique) : capturé entier, puis refermé.
+      // Un autre onglet (page publique) : capturé entier, puis refermé, sauf le téléphone de l'arbitre, qui sert encore.
       await capturer(cible, nom);
-      await cible.close();
+      if (cible !== etat.telephone) await cible.close();
     } else await capturer(page, nom, cible ?? undefined);
   });
 }

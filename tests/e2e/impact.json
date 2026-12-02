@@ -70,6 +70,8 @@
   "app/src/manuel/fr/changer-de-pc.md": ["manuel"],
   "app/src/manuel/fr/comptes-acces.md": ["manuel"],
   "app/src/manuel/fr/journal-purge.md": ["manuel"],
+  "app/src/manuel/fr/arbitre.md": ["manuel", "guide-arbitre"],
+  "app/src/composants/manuel/GuideArbitre.svelte": ["guide-arbitre"],
   "app/src/pages/AssistantManifestation.svelte": ["assistant", "creer", "manifestation", "adresse-lieu", "plan-lieu"],
   "app/src/pages/GrilleEpreuves.svelte": [
     "annuler-bouton",
@@ -437,6 +439,7 @@
   "paquets/domaine/src/saisies.ts": ["saisie-match", "saisies-recues", "correction-score", "saisie-tableau", "equipes"],
   "paquets/protocole/src/saisies.ts": ["saisie-match", "saisie-tableau", "equipes"],
   "app/src/pages/Saisie.svelte": [
+    "guide-arbitre",
     "saisie-tableau",
     "smartphone-arbitre",
     "matchs-piste",
@@ -447,7 +450,7 @@
     "lecture-feuille"
   ],
   "app/src/composants/AccesArbitre.svelte": ["smartphone-arbitre"],
-  "app/src/composants/EnteteSaisie.svelte": ["smartphone-arbitre"],
+  "app/src/composants/EnteteSaisie.svelte": ["smartphone-arbitre", "guide-arbitre"],
   "app/src/composants/AccesQr.svelte": ["acces-qr"],
   "app/src/composants/CodeQr.svelte": ["acces-qr"],
   "app/src/pages/ImpressionAcces.svelte": ["acces-qr"],

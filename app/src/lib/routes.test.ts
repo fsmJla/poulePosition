@@ -324,6 +324,12 @@ describe('manuel utilisateur (US-208)', () => {
     expect(resoudreRoute('/aide/poules', false)).toEqual({ redirection: CHEMINS.connexion });
   });
 
+  it('US-215 CA-4 : le guide de l’arbitre s’ouvre sans compte, même au mot de passe temporaire', () => {
+    expect(resoudreRoute('/aide/arbitre', false)).toEqual({ page: 'manuel', chapitre: 'arbitre' });
+    expect(resoudreRoute('/aide/arbitre', true, true)).toEqual({ page: 'manuel', chapitre: 'arbitre' });
+    expect(resoudreRoute('/aide/poules', true, true)).toEqual({ redirection: CHEMINS.motDePasse });
+  });
+
   it('US-208 CA-3 : l’ancienne adresse « /creer/aide » mène au chapitre « Comment ça s’organise »', () => {
     expect(resoudreRoute('/creer/aide', true)).toEqual({ redirection: '/aide/organisation' });
     expect(resoudreRoute('/creer/aide/', false)).toEqual({ redirection: '/aide/organisation' });

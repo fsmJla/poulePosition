@@ -55,6 +55,7 @@
   import Imprimer from './pages/Imprimer.svelte';
   import GrilleEpreuves from './pages/GrilleEpreuves.svelte';
   import Manuel from './pages/Manuel.svelte';
+  import GuideArbitre from './composants/manuel/GuideArbitre.svelte';
   import { cheminAide } from './lib/aide-contextuelle';
   import AssistantManifestation from './pages/AssistantManifestation.svelte';
   import Creer from './pages/Creer.svelte';
@@ -414,6 +415,9 @@
   {:else if route.page === 'confidentialite'}
     <BarreOutils connexion={{ connecte: session !== null, naviguer }} />
     <Confidentialite {naviguer} />
+  {:else if route.page === 'manuel' && !session}
+    <!-- US-215 CA-4 : le guide de l'arbitre, seul chapitre du manuel ouvert sans compte. -->
+    <GuideArbitre {naviguer} />
   {:else if session}
     <!-- Pages réservées : entête commun (US-014) ; action principale tiffany (US-054, app.css). -->
     <div class="pages-connectees">

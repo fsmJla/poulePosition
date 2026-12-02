@@ -65,7 +65,8 @@ export function analyserMarkdown(source: string): Bloc[] {
   };
 
   for (const brute of source.replace(/\r\n?/g, '\n').split('\n')) {
-    const ligne = brute.trim();
+    // Typographie française : l'apostrophe droite devient l'apostrophe typographique, comme dans l'interface.
+    const ligne = brute.trim().replaceAll("'", '’');
     if (!ligne) {
       fermer();
       continue;

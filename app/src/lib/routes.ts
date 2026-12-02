@@ -95,6 +95,9 @@ export function cheminChapitre(chapitre: string): string {
 const ANCIENNE_AIDE = '/creer/aide';
 const MOTIF_CHAPITRE = /^\/aide\/([a-z0-9-]+)$/;
 
+/** US-215 CA-4 : chapitres du manuel ouverts sans compte (le guide de l'arbitre, communiqué avec le QR code). */
+export const CHAPITRES_PUBLICS: readonly string[] = ['arbitre'];
+
 /** US-031 : lien public vers une épreuve (spectateurs et écran géant, ADR-0007) ; sans connexion. */
 export function cheminDirect(epreuveId: string): string {
   return `/direct/${epreuveId}`;
@@ -498,9 +501,10 @@ export function resoudreRoute(chemin: string, connecte: boolean, temporaire = fa
   const route = pageDe(normalise);
   if (!route) return { redirection: CHEMINS.accueil };
   const { page } = route;
-  if (connecte && temporaire && page !== 'motDePasse' && page !== 'confidentialite')
+  const chapitrePublic = page === 'manuel' && CHAPITRES_PUBLICS.includes(route.chapitre ?? '');
+  if (connecte && temporaire && page !== 'motDePasse' && page !== 'confidentialite' && !chapitrePublic)
     return { redirection: CHEMINS.motDePasse };
-  if (!connecte && RESERVEES.includes(page)) return { redirection: CHEMINS.connexion };
+  if (!connecte && RESERVEES.includes(page) && !chapitrePublic) return { redirection: CHEMINS.connexion };
   if (connecte && page === 'connexion') return { redirection: CHEMINS.organisateur };
   if (connecte && !administrateur && ADMINISTRATEURS.includes(page)) return { redirection: CHEMINS.organisateur };
   return route;

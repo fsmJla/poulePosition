@@ -2361,6 +2361,9 @@ export const textes = {
     precedent: 'Chapitre précédent',
     suivant: 'Chapitre suivant',
     inconnu: 'Ce chapitre n’existe pas. Choisissez-en un dans le sommaire.',
+    /** US-215 : guide de l'arbitre, depuis la saisie par smartphone. */
+    guideArbitre: 'Guide de l’arbitre',
+    retourSaisie: 'Retour à la saisie',
   },
   /** US-046 CA-3 : page d'aide qui montre les trois niveaux emboîtés sur un exemple. */
   aide: {

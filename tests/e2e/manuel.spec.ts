@@ -20,7 +20,7 @@ test('US-208 CA-1 : « Aide » ouvre le manuel sur « Premiers pas », avec le s
   await page.goto('/aide');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Premiers pas');
   expect(await niveaux(page)).toEqual(['Accueil', 'Aide']);
-  await expect(page.getByRole('main')).toContainText("Le PC de l'organisateur fait foi");
+  await expect(page.getByRole('main')).toContainText('Le PC de l’organisateur fait foi');
   if (etroit(page)) await sommaire(page).getByRole('button', { name: 'Sommaire' }).click();
   await expect(sommaire(page).getByRole('list', { name: 'Préparer' })).toBeVisible();
   await expect(sommaire(page).getByRole('link', { name: 'Premiers pas' })).toHaveAttribute('aria-current', 'page');
@@ -45,7 +45,7 @@ test('US-208 CA-2 : un chapitre a son adresse, son fil d’Ariane, et mène au p
   await expect(page).toHaveURL(/\/aide\/premiers-pas$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Premiers pas');
   // Un lien interne du chapitre mène à un autre chapitre.
-  await page.getByRole('article').getByRole('link', { name: "Comment ça s'organise" }).click();
+  await page.getByRole('article').getByRole('link', { name: 'Comment ça s’organise', exact: true }).click();
   await expect(page).toHaveURL(/\/aide\/organisation$/);
   await fil(page).getByRole('link', { name: 'Aide' }).click();
   await expect(page).toHaveURL(/\/aide$/);
@@ -93,7 +93,7 @@ test('US-208 hors ligne : le manuel se lit sans réseau @reel', async ({ page, c
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comment ça s’organise');
   // US-210 : les captures sont précachées, elles aussi.
   await choisir(page, 'Premiers pas');
-  const capture = page.getByRole('img', { name: /L'accueil de l'organisateur/ });
+  const capture = page.getByRole('img', { name: /L’accueil de l’organisateur/ });
   await expect(capture).toBeVisible();
   await expect.poll(() => capture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await context.setOffline(false);
