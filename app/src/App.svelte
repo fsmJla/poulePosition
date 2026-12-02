@@ -61,6 +61,7 @@
   import Reinitialisation from './pages/Reinitialisation.svelte';
   import DemandeAcces from './pages/DemandeAcces.svelte';
   import ConfirmationAcces from './pages/ConfirmationAcces.svelte';
+  import Confidentialite from './pages/Confidentialite.svelte';
   import Organisateur from './pages/Organisateur.svelte';
   import EcransCompetition from './pages/EcransCompetition.svelte';
 
@@ -239,6 +240,7 @@
           'reinitialisation',
           'demandeAcces',
           'confirmationAcces',
+          'confidentialite',
         ].includes(route.page)
       )
         oublierEcran(stockageLocal);
@@ -399,6 +401,9 @@
   {:else if route.page === 'confirmationAcces'}
     <BarreOutils connexion={{ connecte: session !== null, naviguer }} />
     <ConfirmationAcces {client} />
+  {:else if route.page === 'confidentialite'}
+    <BarreOutils connexion={{ connecte: session !== null, naviguer }} />
+    <Confidentialite {naviguer} />
   {:else if session}
     <!-- Pages réservées : entête commun (US-014) ; action principale tiffany (US-054, app.css). -->
     <div class="pages-connectees">

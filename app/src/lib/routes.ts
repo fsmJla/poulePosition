@@ -9,6 +9,7 @@ export type Page =
   | 'reinitialisation'
   | 'demandeAcces'
   | 'confirmationAcces'
+  | 'confidentialite'
   | 'organisateur'
   | 'motDePasse'
   | 'comptes'
@@ -46,6 +47,8 @@ export const CHEMINS = Object.freeze({
   /** US-197 : demande d'accès par le lien d'invitation, puis confirmation par le lien reçu par e-mail (publiques). */
   demandeAcces: '/acces',
   confirmationAcces: '/acces/confirmation',
+  /** US-200 : confidentialité et mentions légales (publique, ouverte à tous, même au mot de passe temporaire). */
+  confidentialite: '/confidentialite',
   organisateur: '/organisateur',
   motDePasse: '/mot-de-passe',
   comptes: '/comptes',
@@ -480,7 +483,8 @@ export function resoudreRoute(chemin: string, connecte: boolean, temporaire = fa
   const route = pageDe(normalise);
   if (!route) return { redirection: CHEMINS.accueil };
   const { page } = route;
-  if (connecte && temporaire && page !== 'motDePasse') return { redirection: CHEMINS.motDePasse };
+  if (connecte && temporaire && page !== 'motDePasse' && page !== 'confidentialite')
+    return { redirection: CHEMINS.motDePasse };
   if (!connecte && RESERVEES.includes(page)) return { redirection: CHEMINS.connexion };
   if (connecte && page === 'connexion') return { redirection: CHEMINS.organisateur };
   if (connecte && !administrateur && ADMINISTRATEURS.includes(page)) return { redirection: CHEMINS.organisateur };

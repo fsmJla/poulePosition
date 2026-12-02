@@ -32,10 +32,19 @@
     "charte",
     "accueil-public",
     "direct-spectateur",
-    "accueil-entete"
+    "accueil-entete",
+    "confidentialite"
   ],
-  "app/src/pages/Direct.svelte": ["publication", "page", "direct-spectateur"],
-  "app/src/pages/Connexion.svelte": ["connexion", "connexion-moderne", "hors-ligne", "charte", "theme", "theme-icones"],
+  "app/src/pages/Direct.svelte": ["publication", "page", "direct-spectateur", "confidentialite"],
+  "app/src/pages/Connexion.svelte": [
+    "connexion",
+    "connexion-moderne",
+    "hors-ligne",
+    "charte",
+    "theme",
+    "theme-icones",
+    "confidentialite"
+  ],
   "app/src/pages/MotDePasse.svelte": ["mot-de-passe", "profil"],
   "app/src/pages/MotDePasseOublie.svelte": ["reinitialisation", "reinitialisation-email"],
   "app/src/pages/Reinitialisation.svelte": ["reinitialisation", "reinitialisation-email"],
@@ -652,7 +661,9 @@
   "tests/e2e/saisie-consolante.spec.ts": ["saisie-consolante"],
   "app/src/composants/LienInvitation.svelte": ["invitation"],
   "paquets/protocole/src/acces.ts": ["invitation", "demande-acces", "demandes-attente"],
-  "app/src/pages/DemandeAcces.svelte": ["demande-acces"],
+  "app/src/pages/DemandeAcces.svelte": ["demande-acces", "confidentialite"],
   "app/src/pages/ConfirmationAcces.svelte": ["demande-acces"],
-  "app/src/composants/CarteDemandesAcces.svelte": ["demandes-attente"]
+  "app/src/composants/CarteDemandesAcces.svelte": ["demandes-attente"],
+  "app/src/pages/Confidentialite.svelte": ["confidentialite"],
+  "app/src/lib/responsable.ts": ["confidentialite"]
 }

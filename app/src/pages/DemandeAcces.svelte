@@ -97,6 +97,8 @@
     {t.dejaUnCompte}
     <Lien chemin={CHEMINS.connexion} {naviguer}>{t.seConnecter}</Lien>
   </p>
+  <!-- US-200 : information sur les données, là où on les saisit. -->
+  <p class="texte discret"><Lien chemin={CHEMINS.confidentialite} {naviguer}>{textes.confidentialite.lien}</Lien></p>
 </main>
 
 <style>

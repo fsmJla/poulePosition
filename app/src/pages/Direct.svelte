@@ -113,6 +113,8 @@
     {/if}
   {/if}
   <Lien chemin={CHEMINS.accueil} {naviguer}>{t.direct.accueil}</Lien>
+  <!-- US-200 : la page des spectateurs publie des noms de tireurs. -->
+  <Lien chemin={CHEMINS.confidentialite} {naviguer}>{textes.confidentialite.lien}</Lien>
 </main>
 
 <style>

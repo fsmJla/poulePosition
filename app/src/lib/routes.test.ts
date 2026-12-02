@@ -133,6 +133,14 @@ describe('demande d’accès (US-197)', () => {
   });
 });
 
+describe('confidentialité (US-200)', () => {
+  it('US-200 CA-1 : la page est publique, ouverte à un compte connecté, même au mot de passe temporaire', () => {
+    expect(resoudreRoute('/confidentialite', false)).toEqual({ page: 'confidentialite' });
+    expect(resoudreRoute('/confidentialite', true)).toEqual({ page: 'confidentialite' });
+    expect(resoudreRoute('/confidentialite', true, true)).toEqual({ page: 'confidentialite' });
+  });
+});
+
 describe('mot de passe oublié (US-019)', () => {
   it('US-019 CA-1 et CA-4 : les deux pages sont publiques, et restent ouvertes à un compte connecté', () => {
     expect(resoudreRoute('/mot-de-passe-oublie', false)).toEqual({ page: 'motDePasseOublie' });
