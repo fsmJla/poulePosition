@@ -21,6 +21,8 @@ test('US-200 CA-1 / CA-2 / CA-3 : la page nomme le responsable, les données, le
     await expect(page.getByRole('heading', { level: 3, name: titre })).toBeVisible();
   }
   await expect(page.getByText('Un an au plus après la compétition.')).toBeVisible();
+  // US-204 CA-5 : les comptes désactivés sont supprimés au bout d’un an.
+  await expect(page.getByText(/un an après sa désactivation, il est supprimé/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'www.cnil.fr' })).toHaveAttribute('href', /cnil\.fr/);
   await expect(page.getByRole('heading', { level: 2, name: 'Mentions légales' })).toBeVisible();
   await expect(page.getByText(/Vercel Inc\./)).toBeVisible();

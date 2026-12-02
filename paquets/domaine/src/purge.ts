@@ -157,3 +157,14 @@ export function elementsAPurger(donnees: DonneesPurge, aujourdhui: string, preav
 export function epreuvesAPurger(donnees: DonneesPurge, aujourdhui: string): string[] {
   return elementsAPurger(donnees, aujourdhui).flatMap(({ epreuves }) => epreuves);
 }
+
+/** US-204 CA-2 : un compte désactivé est supprimé un an après sa désactivation ; un compte actif jamais. */
+export function comptesAPurger<T extends { actif: boolean; desactiveLe: number | null }>(
+  comptes: readonly T[],
+  maintenant: number,
+): T[] {
+  const aujourdhui = jourDeInstant(maintenant);
+  return comptes.filter(
+    ({ actif, desactiveLe }) => !actif && desactiveLe !== null && datePurge(jourDeInstant(desactiveLe)) <= aujourdhui,
+  );
+}

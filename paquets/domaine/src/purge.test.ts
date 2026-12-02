@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { datePurge, elementsAPurger, epreuvesAPurger, jourDeInstant, type DonneesPurge } from './purge';
+import { comptesAPurger, datePurge, elementsAPurger, epreuvesAPurger, jourDeInstant, type DonneesPurge } from './purge';
 
 const instant = (jour: string) => Date.parse(`${jour}T12:00:00Z`);
 
@@ -70,5 +70,18 @@ describe('éléments à purger (US-201)', () => {
   it('US-202 CA-1 / CA-3 : les épreuves à effacer d’un PC', () => {
     expect(epreuvesAPurger(DONNEES, '2026-12-14')).toEqual(['e4', 'e5', 'e2', 'e3']);
     expect(epreuvesAPurger(DONNEES, '2026-11-01')).toEqual([]);
+  });
+});
+
+describe('comptes désactivés (US-204)', () => {
+  it('US-204 CA-2 / CA-4 : supprimé un an après sa désactivation, jamais s’il est actif', () => {
+    const comptes = [
+      { id: 'ancien', actif: false, desactiveLe: instant('2025-12-14') },
+      { id: 'recent', actif: false, desactiveLe: instant('2025-12-15') },
+      { id: 'actif', actif: true, desactiveLe: null },
+      { id: 'sans-date', actif: false, desactiveLe: null },
+    ];
+    expect(comptesAPurger(comptes, instant('2026-12-14')).map(({ id }) => id)).toEqual(['ancien']);
+    expect(comptesAPurger(comptes, instant('2026-12-13'))).toEqual([]);
   });
 });

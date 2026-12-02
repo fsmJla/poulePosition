@@ -1223,7 +1223,8 @@ export const textes = {
           nom: 'Comptes des organisateurs',
           contenu: 'Nom, e-mail, rôle. Le mot de passe n’est jamais conservé en clair.',
           usage: 'Se connecter et gérer les compétitions du club.',
-          duree: 'Tant que le compte existe ; il est supprimé sur simple demande.',
+          duree:
+            'Tant que le compte est actif ; un an après sa désactivation, il est supprimé. Il est aussi supprimé sur simple demande.',
         },
         {
           nom: 'Demandes d’accès',

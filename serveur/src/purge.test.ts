@@ -6,7 +6,9 @@ import { unstable_startWorker } from 'wrangler';
 import type { Evenement } from '@poule-position/domaine';
 import {
   deriverCle,
+  preparerCreationCompte,
   preparerDemandeInstallation,
+  type CompteResume,
   type Competition,
   type DemandeEnvoi,
   type EpreuveIndexee,
@@ -162,5 +164,23 @@ describe('purge à un an (US-201)', () => {
       epreuves?: { id: string }[];
     };
     expect(JSON.stringify(publique)).not.toContain(enCours);
+  });
+});
+
+describe('comptes désactivés (US-204)', () => {
+  it('US-204 CA-1 / CA-2 / CA-4 : un compte désactivé depuis moins d’un an et l’administrateur restent après la purge', async () => {
+    const { demande } = await preparerCreationCompte({ email: 'parti@club.fr', nom: 'Parti', role: 'organisateur' });
+    expect((await appeler('POST', '/comptes', demande)).status).toBe(201);
+    const comptes = async () =>
+      ((await (await appeler('GET', '/comptes')).json()) as { comptes: CompteResume[] }).comptes;
+    const parti = (await comptes()).find(({ email }) => email === 'parti@club.fr');
+    expect((await appeler('PATCH', `/comptes/${parti?.id}`, { actif: false })).status).toBe(200);
+    // Deux passages de purge (1,5 s chacun) : la règle d’un an (domaine, purge.test.ts) ne le touche pas encore.
+    await new Promise((fin) => setTimeout(fin, 3500));
+    const restants = await comptes();
+    expect(restants.map(({ email }) => email).sort()).toEqual([ADMIN.email, 'parti@club.fr']);
+    // Réactivé : il reste actif.
+    expect((await appeler('PATCH', `/comptes/${parti?.id}`, { actif: true })).status).toBe(200);
+    expect((await comptes()).find(({ email }) => email === 'parti@club.fr')?.actif).toBe(true);
   });
 });

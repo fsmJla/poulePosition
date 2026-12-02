@@ -20,6 +20,7 @@ import {
   estVide,
   estVideCompetition,
   estVisibleDuPublic,
+  comptesAPurger,
   elementsAPurger,
   jourDeInstant,
   type ElementPurge,
@@ -181,6 +182,10 @@ export class Club extends DurableObject<Env> {
     ajouter('version_mdp', 'INTEGER NOT NULL DEFAULT 0');
     ajouter('derniere_connexion', 'INTEGER');
     ajouter('avatar', 'TEXT');
+    // US-204 : date de désactivation (NULL pour un compte actif) ; un compte désactivé avant cette US compte son année
+    // à partir de la mise en service (CA-3).
+    ajouter('desactive_le', 'INTEGER');
+    ctx.storage.sql.exec('UPDATE comptes SET desactive_le = ? WHERE actif = 0 AND desactive_le IS NULL', Date.now());
     // US-004 : essais erronés par e-mail normalisé, que le compte existe ou non (CA-4). Purgés dès qu'ils ne servent
     // plus (alarme), pour ne pas garder les e-mails essayés (ADR-0014).
     ctx.storage.sql.exec(`
@@ -547,6 +552,7 @@ export class Club extends DurableObject<Env> {
     this.ctx.storage.sql.exec('DELETE FROM demandes_acces WHERE confirmee_le IS NULL AND expire_le <= ?', maintenant);
     let purge = await this.prochainePurge();
     if (purge <= maintenant) {
+      await this.purgerComptes(maintenant);
       const { reste } = await this.purger(maintenant);
       purge = maintenant + (reste ? Math.min(REPRISE_PURGE_MS, this.intervallePurge()) : this.intervallePurge());
       await this.ctx.storage.put('prochainePurge', purge);
@@ -616,6 +622,23 @@ export class Club extends DurableObject<Env> {
     return { purges, reste: false };
   }
 
+  /** US-204 CA-2 : supprime les comptes désactivés depuis un an, avec leurs essais et leur lien de mot de passe. */
+  async purgerComptes(maintenant: number): Promise<{ id: string; nom: string }[]> {
+    const desactives = this.ctx.storage.sql
+      .exec<{ id: string; nom: string; email: string; desactiveLe: number | null }>(
+        'SELECT id, nom, email, desactive_le AS desactiveLe FROM comptes WHERE actif = 0',
+      )
+      .toArray()
+      .map((compte) => ({ ...compte, actif: false }));
+    const aSupprimer = comptesAPurger(desactives, maintenant);
+    for (const { id, email } of aSupprimer) {
+      this.ctx.storage.sql.exec('DELETE FROM comptes WHERE id = ?', id);
+      this.ctx.storage.sql.exec('DELETE FROM demandes_reinitialisation WHERE compte_id = ?', id);
+      await this.effacerEssaisCompte(email);
+    }
+    return aSupprimer.map(({ id, nom }) => ({ id, nom }));
+  }
+
   /** DO d'une épreuve du club (même nom que dans le Worker, ADR-0014). */
   private objetEpreuve(epreuveId: string) {
     return this.env.EPREUVES.get(this.env.EPREUVES.idFromName(`epreuve:${this.env.CLUB_ID}:${epreuveId}`));
@@ -675,10 +698,14 @@ export class Club extends DurableObject<Env> {
       return { ok: false, erreur: 'DERNIER_ADMINISTRATEUR' };
     }
     this.ctx.storage.sql.exec(
-      'UPDATE comptes SET nom = ?, role = ?, actif = ? WHERE id = ?',
+      // US-204 CA-1 : la désactivation est datée (la première fois) ; une réactivation efface la date.
+      `UPDATE comptes SET nom = ?, role = ?, actif = ?,
+         desactive_le = CASE WHEN ? = 1 THEN NULL ELSE COALESCE(desactive_le, ?) END WHERE id = ?`,
       modification.nom ?? compte.nom,
       modification.role ?? compte.role,
       (modification.actif ?? compte.actif) ? 1 : 0,
+      (modification.actif ?? compte.actif) ? 1 : 0,
+      Date.now(),
       id,
     );
     return { ok: true, compte: this.lireCompte('id', id) as CompteStocke };

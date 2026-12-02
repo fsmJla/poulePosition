@@ -4,9 +4,9 @@
 - **Fonctionnalité :** purge à 1 an (exigences §4), ADR-0014
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-007, US-201
-- **Branche / PR :** —
+- **Branche / PR :** us/US-204-purger-comptes-desactives
 
 ## Récit
 
@@ -50,6 +50,9 @@ Sans objet : la purge est sur le serveur. Une session locale d'un compte supprim
 
 - Les noms des comptes supprimés restent dans les journaux d'épreuves (« modifiée par ») jusqu'à la purge de ces
   épreuves (US-201) : ils sont purgés avec elles.
+
+- La règle d'un an est testée dans le domaine (`comptesAPurger`) ; le test d'intégration vérifie qu'un passage de la purge
+  ne touche ni un compte désactivé récemment ni un compte actif.
 
 ## Questions bloquantes
 
