@@ -20,6 +20,10 @@ import {
   estVide,
   estVideCompetition,
   estVisibleDuPublic,
+  comptesAPurger,
+  elementsAPurger,
+  jourDeInstant,
+  type ElementPurge,
   type DonneesCompetition,
   type EpreuvePublique,
   type EpreuveASupprimer,
@@ -32,6 +36,9 @@ import {
   type Role,
 } from '@poule-position/domaine';
 import type {
+  ActionJournal,
+  FiltreJournal,
+  LigneJournal,
   EpreuveIndexee,
   DemandeModificationCompetition,
   DemandeModificationManifestation,
@@ -41,6 +48,8 @@ import type {
   ReponsePublique,
 } from '@poule-position/protocole';
 import {
+  FAMILLES_JOURNAL,
+  TAILLE_PAGE_JOURNAL,
   completerResume,
   ecranPublic,
   encoderBase64Url,
@@ -53,7 +62,12 @@ import {
 } from '@poule-position/protocole';
 import type { DemandeEcran, Ecran, EcranPublic, ReglagesEcran, VueImposee } from '@poule-position/protocole';
 import type { Env } from './index';
-import { requetesCompetitionsSeules, requetesInversionVocabulaire, type ColonneSql } from './logique';
+import {
+  LIMITE_SUPPRESSION_CONTENU,
+  requetesCompetitionsSeules,
+  requetesInversionVocabulaire,
+  type ColonneSql,
+} from './logique';
 import { ListeEnMemoire, type Lecture } from './liste-en-memoire';
 import { deciderSuppression } from './replication';
 import { StockageFichiers, type ResultatDepot } from './fichiers';
@@ -108,6 +122,17 @@ export type ResultatCompte =
 const COLONNES = `id, email, nom, role, sel, verificateur, actif, temporaire, version_mdp AS versionMdp,
   derniere_connexion AS derniereConnexion, avatar`;
 
+/** US-201 : la purge à un an passe une fois par jour ; un morceau inachevé reprend une minute plus tard. */
+const JOUR_MS = 24 * 60 * 60 * 1000;
+const REPRISE_PURGE_MS = 60 * 1000;
+
+/** US-205 CA-2 : action du journal pour chaque sorte d'élément purgé. */
+const ACTION_PURGE = {
+  manifestation: 'purgeManifestation',
+  competition: 'purgeCompetition',
+  epreuve: 'purgeEpreuve',
+} as const satisfies Record<ElementPurge['sorte'], ActionJournal>;
+
 /** CA-4 : journal du Worker, pour repérer un tableau dont le parcours devient coûteux (quota de lignes lues). */
 const signalerLecture = (liste: string) => (lignesLues: number) =>
   console.log(JSON.stringify({ evenement: 'liste_lue', liste, lignesLues }));
@@ -142,6 +167,8 @@ export class Club extends DurableObject<Env> {
     // US-134 : sockets de contrôle des écrans en hibernation ; le ping reçoit son pong sans réveiller l'objet.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(MESSAGE_PING, MESSAGE_PONG));
     this.fichiers = new StockageFichiers(ctx.storage.sql, signalerLecture('fichiers'));
+    // US-201 : l'alarme porte aussi la purge quotidienne ; elle est programmée dès le premier réveil du club.
+    void ctx.blockConcurrencyWhile(async () => this.programmerPurge(await this.prochainePurge()));
     ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS comptes (
         id TEXT PRIMARY KEY,
@@ -167,6 +194,10 @@ export class Club extends DurableObject<Env> {
     ajouter('version_mdp', 'INTEGER NOT NULL DEFAULT 0');
     ajouter('derniere_connexion', 'INTEGER');
     ajouter('avatar', 'TEXT');
+    // US-204 : date de désactivation (NULL pour un compte actif) ; un compte désactivé avant cette US compte son année
+    // à partir de la mise en service (CA-3).
+    ajouter('desactive_le', 'INTEGER');
+    ctx.storage.sql.exec('UPDATE comptes SET desactive_le = ? WHERE actif = 0 AND desactive_le IS NULL', Date.now());
     // US-004 : essais erronés par e-mail normalisé, que le compte existe ou non (CA-4). Purgés dès qu'ils ne servent
     // plus (alarme), pour ne pas garder les e-mails essayés (ADR-0014).
     ctx.storage.sql.exec(`
@@ -235,6 +266,15 @@ export class Club extends DurableObject<Env> {
     ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS ecrans (id TEXT PRIMARY KEY, contenu TEXT NOT NULL)`);
     // US-196 : lien d'invitation du club, une ligne au plus ; jeton NULL quand il est désactivé. Le jeton est gardé en
     // clair, comme celui d'un écran (US-133), pour être réaffiché à l'administrateur.
+    // US-205 : journal des actions du club (qui a fait quoi), gardé un an ; `auteur` NULL pour la purge automatique.
+    ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS journal_actions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        date INTEGER NOT NULL,
+        auteur TEXT,
+        action TEXT NOT NULL,
+        cible TEXT
+      )`);
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS invitation (id INTEGER PRIMARY KEY CHECK (id = 1), jeton TEXT)');
     // US-197 : une demande d'accès par e-mail. Avant confirmation : empreinte du jeton du lien (NULL une fois utilisé),
     // expiration et dates des demandes de l'heure (limite de 3), purgée à l'expiration (ADR-0014). Une fois confirmée
@@ -531,6 +571,15 @@ export class Club extends DurableObject<Env> {
     this.ctx.storage.sql.exec('DELETE FROM essais_comptes WHERE expire_le <= ?', maintenant);
     this.ctx.storage.sql.exec('DELETE FROM demandes_reinitialisation WHERE expire_le <= ?', maintenant);
     this.ctx.storage.sql.exec('DELETE FROM demandes_acces WHERE confirmee_le IS NULL AND expire_le <= ?', maintenant);
+    let purge = await this.prochainePurge();
+    if (purge <= maintenant) {
+      for (const { nom } of await this.purgerComptes(maintenant)) await this.noterAction(null, 'purgeCompte', nom);
+      const { purges, reste } = await this.purger(maintenant);
+      for (const { sorte, nom } of purges) await this.noterAction(null, ACTION_PURGE[sorte], nom);
+      this.purgerJournal(maintenant);
+      purge = maintenant + (reste ? Math.min(REPRISE_PURGE_MS, this.intervallePurge()) : this.intervallePurge());
+      await this.ctx.storage.put('prochainePurge', purge);
+    }
     const [suivant] = this.ctx.storage.sql
       .exec<{ prochain: number | null }>(
         `SELECT MIN(expire_le) AS prochain FROM (
@@ -538,7 +587,150 @@ export class Club extends DurableObject<Env> {
            UNION ALL SELECT expire_le FROM demandes_acces WHERE confirmee_le IS NULL)`,
       )
       .toArray();
-    if (suivant?.prochain) await this.ctx.storage.setAlarm(suivant.prochain);
+    await this.ctx.storage.setAlarm(Math.min(suivant?.prochain ?? purge, purge));
+  }
+
+  /** US-201 : intervalle entre deux purges (un jour ; plus court dans les tests d'intégration). */
+  private intervallePurge(): number {
+    const intervalle = Number(this.env.INTERVALLE_PURGE_MS);
+    return intervalle > 0 ? intervalle : JOUR_MS;
+  }
+
+  /** US-201 : date de la prochaine purge, fixée au premier réveil du club. */
+  private async prochainePurge(): Promise<number> {
+    const date = await this.ctx.storage.get<number>('prochainePurge');
+    if (date !== undefined) return date;
+    const premiere = Date.now() + this.intervallePurge();
+    await this.ctx.storage.put('prochainePurge', premiere);
+    return premiere;
+  }
+
+  /**
+   * US-201 CA-2 à CA-5 : efface ce dont la date de purge est atteinte, comme une suppression avec contenu (US-041,
+   * US-042), même une épreuve en cours. Au plus `LIMITE_SUPPRESSION_CONTENU` épreuves par passage (sous-requêtes du plan
+   * gratuit, ADR-0020) ; `reste` dit qu'il faut repasser. Les pierres tombales font effacer les copies des PC (US-039).
+   */
+  async purger(maintenant: number): Promise<{ purges: ElementPurge[]; reste: boolean }> {
+    const elements = elementsAPurger(
+      {
+        manifestations: this.listeManifestations.obtenir(),
+        competitions: this.listeCompetitions.obtenir(),
+        epreuves: this.lignesIndex().map(({ id, nom, date, rattachement, modifieeLe }) => ({
+          id,
+          nom,
+          date,
+          rattachement: rattachement ?? null,
+          modifieeLe,
+        })),
+      },
+      jourDeInstant(maintenant),
+    );
+    let budget = LIMITE_SUPPRESSION_CONTENU;
+    const purges: ElementPurge[] = [];
+    for (const element of elements) {
+      const lot = element.epreuves.slice(0, budget);
+      if (lot.length > 0) {
+        const aEffacer = await this.supprimerEpreuves(lot);
+        await Promise.all(aEffacer.map((id) => this.objetEpreuve(id).supprimer()));
+        budget -= lot.length;
+      }
+      if (lot.length < element.epreuves.length) return { purges, reste: true };
+      if (element.sorte === 'manifestation') await this.supprimerManifestationEtCompetitions(element.id);
+      if (element.sorte === 'competition' && this.lireCompetition(element.id))
+        await this.supprimerCompetition(element.id);
+      purges.push(element);
+      console.log(JSON.stringify({ evenement: 'purge', sorte: element.sorte, id: element.id, epreuves: lot.length }));
+      if (budget === 0) return { purges, reste: purges.length < elements.length };
+    }
+    return { purges, reste: false };
+  }
+
+  /** US-204 CA-2 : supprime les comptes désactivés depuis un an, avec leurs essais et leur lien de mot de passe. */
+  async purgerComptes(maintenant: number): Promise<{ id: string; nom: string }[]> {
+    const desactives = this.ctx.storage.sql
+      .exec<{ id: string; nom: string; email: string; desactiveLe: number | null }>(
+        'SELECT id, nom, email, desactive_le AS desactiveLe FROM comptes WHERE actif = 0',
+      )
+      .toArray()
+      .map((compte) => ({ ...compte, actif: false }));
+    const aSupprimer = comptesAPurger(desactives, maintenant);
+    for (const { id, email } of aSupprimer) {
+      this.ctx.storage.sql.exec('DELETE FROM comptes WHERE id = ?', id);
+      this.ctx.storage.sql.exec('DELETE FROM demandes_reinitialisation WHERE compte_id = ?', id);
+      await this.effacerEssaisCompte(email);
+    }
+    return aSupprimer.map(({ id, nom }) => ({ id, nom }));
+  }
+
+  /** US-205 CA-1 et CA-2 : ajoute une ligne au journal des actions. */
+  async noterAction(auteur: string | null, action: ActionJournal, cible: string | null = null): Promise<void> {
+    this.ctx.storage.sql.exec(
+      'INSERT INTO journal_actions (date, auteur, action, cible) VALUES (?, ?, ?, ?)',
+      Date.now(),
+      auteur,
+      action,
+      cible,
+    );
+  }
+
+  /** US-205 CA-5 : une page du journal, de la plus récente à la plus ancienne, avant la ligne `avant`. */
+  /** US-207 : avec les filtres (auteur, famille d'actions, période) et la liste des auteurs pour le filtre « Par ». */
+  async lireJournal(
+    avant: number | null,
+    filtre: FiltreJournal = {},
+  ): Promise<{ lignes: LigneJournal[]; suite: boolean; auteurs: string[] }> {
+    const conditions = ['id < ?'];
+    const valeurs: (string | number)[] = [avant ?? Number.MAX_SAFE_INTEGER];
+    if (filtre.par === null) conditions.push('auteur IS NULL');
+    else if (filtre.par !== undefined) {
+      conditions.push('auteur = ?');
+      valeurs.push(filtre.par);
+    }
+    if (filtre.famille) {
+      const actions = FAMILLES_JOURNAL[filtre.famille];
+      conditions.push(`action IN (${actions.map(() => '?').join(', ')})`);
+      valeurs.push(...actions);
+    }
+    if (filtre.du !== undefined) {
+      conditions.push('date >= ?');
+      valeurs.push(filtre.du);
+    }
+    if (filtre.au !== undefined) {
+      conditions.push('date < ?');
+      valeurs.push(filtre.au);
+    }
+    const lignes = this.ctx.storage.sql
+      .exec<{ id: number; date: number; auteur: string | null; action: string; cible: string | null }>(
+        `SELECT id, date, auteur, action, cible FROM journal_actions WHERE ${conditions.join(' AND ')}
+         ORDER BY id DESC LIMIT ?`,
+        ...valeurs,
+        TAILLE_PAGE_JOURNAL + 1,
+      )
+      .toArray() as LigneJournal[];
+    const auteurs = this.ctx.storage.sql
+      .exec<{ auteur: string }>(
+        'SELECT DISTINCT auteur FROM journal_actions WHERE auteur IS NOT NULL ORDER BY auteur COLLATE NOCASE',
+      )
+      .toArray()
+      .map(({ auteur }) => auteur);
+    return { lignes: lignes.slice(0, TAILLE_PAGE_JOURNAL), suite: lignes.length > TAILLE_PAGE_JOURNAL, auteurs };
+  }
+
+  /** US-205 CA-4 : efface les lignes du journal de plus d'un an. */
+  private purgerJournal(maintenant: number): void {
+    const seuil = new Date(maintenant);
+    seuil.setUTCFullYear(seuil.getUTCFullYear() - 1);
+    this.ctx.storage.sql.exec('DELETE FROM journal_actions WHERE date < ?', seuil.getTime());
+  }
+
+  /** US-205 : nom d'une manifestation ou d'une compétition, pour le journal ; null si elle n'existe pas. */
+  async nomElement(sorte: 'manifestation' | 'competition', id: string): Promise<string | null> {
+    return (sorte === 'manifestation' ? this.lireManifestation(id) : this.lireCompetition(id))?.nom ?? null;
+  }
+
+  /** DO d'une épreuve du club (même nom que dans le Worker, ADR-0014). */
+  private objetEpreuve(epreuveId: string) {
+    return this.env.EPREUVES.get(this.env.EPREUVES.idFromName(`epreuve:${this.env.CLUB_ID}:${epreuveId}`));
   }
 
   private lireEssais(email: string): Essais {
@@ -595,10 +787,14 @@ export class Club extends DurableObject<Env> {
       return { ok: false, erreur: 'DERNIER_ADMINISTRATEUR' };
     }
     this.ctx.storage.sql.exec(
-      'UPDATE comptes SET nom = ?, role = ?, actif = ? WHERE id = ?',
+      // US-204 CA-1 : la désactivation est datée (la première fois) ; une réactivation efface la date.
+      `UPDATE comptes SET nom = ?, role = ?, actif = ?,
+         desactive_le = CASE WHEN ? = 1 THEN NULL ELSE COALESCE(desactive_le, ?) END WHERE id = ?`,
       modification.nom ?? compte.nom,
       modification.role ?? compte.role,
       (modification.actif ?? compte.actif) ? 1 : 0,
+      (modification.actif ?? compte.actif) ? 1 : 0,
+      Date.now(),
       id,
     );
     return { ok: true, compte: this.lireCompte('id', id) as CompteStocke };

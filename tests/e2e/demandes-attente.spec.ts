@@ -102,6 +102,8 @@ test('US-199 CA-3 : refuser se confirme dans la ligne, puis la demande disparaî
 
 test('US-199 CA-4 : une demande déjà traitée affiche le message et la carte se met à jour', async ({ page }) => {
   await ouvrirComptes(page);
+  // La carte doit avoir lu la première liste avant que la simulation suivante ne la remplace.
+  await expect(ligne(page, 'Camille Martin')).toBeVisible();
   await simuler(page, '/acces/demandes/d1/acceptation', 404, { ok: false, erreur: 'DEMANDE_TRAITEE' });
   await simuler(page, '/acces/demandes', 200, { ok: true, demandes: [HUGO] }, 'GET');
   await ligne(page, 'Camille Martin').getByRole('button', { name: 'Accepter' }).click();

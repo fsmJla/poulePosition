@@ -499,6 +499,14 @@ Demande d'accès par un lien d'invitation et un lien de confirmation par e-mail,
 |---|---|---|---|---|---|
 | 64 | Demandes d'accès | [`acces/64-demandes-acces.png`](acces/64-demandes-acces.png) | `acces/DemandesAcces.html` | 1696 × 1505 | A : « Comptes » avec la carte « Demandes d'accès » (nombre, une ligne par demande : rôle, « Accepter », « ✕ ») au-dessus de « Nouveau compte », et sous son formulaire « Ou partagez le lien d'invitation » (lien, « Copier le lien », « ⋯ » : régénérer, désactiver) ; B : page « Demander un accès » (nom, e-mail) ; C : « Vérifiez votre boîte mail » ; D : « Confirmer ma demande » (bouton) puis « Demande transmise » ; E : e-mail aux administrateurs (« Traiter la demande ») |
 
+## Maquette « Purge et journal des actions » (validée le 2026-12-02)
+
+Annonce de la purge à un an et journal des actions du club (US-203, US-206).
+
+| N° | Planche | Capture | Source | Taille | Ce qu'elle fixe |
+|---|---|---|---|---|---|
+| 65 | Purge et journal | [`donnees/65-purge-journal.png`](donnees/65-purge-journal.png) | `donnees/PurgeJournal.html` | 1244 × 1502 | A : accueil de l'organisateur, bandeau « N compétitions seront purgées d'ici 30 jours » (style de l'alerte « à rattacher »), détail (compétition, date, « Purgée le », « Ouvrir pour exporter »), « Purger maintenant » pour les administrateurs avec confirmation ; B : « Comptes », carte « Journal des actions » sous la liste des comptes (date, par, action en gras et cible, « Afficher plus ») ; filtres « Par », « Action » (par famille), « Du », « Au » et « Effacer les filtres » (US-207) |
+
 ## Règle pour les nouvelles US
 
 Une US qui crée ou modifie un écran :

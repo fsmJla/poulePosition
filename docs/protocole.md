@@ -522,6 +522,27 @@ elle peut refaire une demande avec le lien d'invitation.
 | `404` | `DEMANDE_TRAITEE` | Demande inconnue, déjà acceptée ou refusée |
 | `409` | `EMAIL_DEJA_UTILISE` | Un compte a été créé entre-temps avec cet e-mail (la demande reste en attente) |
 
+## 9 ter. Journal des actions du club et purge à un an (US-201 à US-207)
+
+- `GET /journal[?avant=<id>]` (session d'un **administrateur**, sinon `403 ACCES_REFUSE`) répond
+  `{ ok: true, lignes: LigneJournal[], suite: boolean, auteurs: string[] }` : 50 lignes au plus, de la plus récente à la plus ancienne,
+  avant la ligne `avant` ; `suite` dit s'il en reste. `LigneJournal` : `{ id, date, auteur, action, cible }` ;
+  `auteur` est le nom du compte au moment de l'action, `null` pour la purge automatique ; `action` est l'une de
+  `ACTIONS_JOURNAL` (`paquets/protocole/src/journal-actions.ts`). Une ligne d'action inconnue est ignorée à la lecture.
+- **Filtres (US-207)**, combinables avec `avant` et appliqués à tout le journal : `par=<nom>` (auteur) ou
+  `automatique=1` (purge automatique, `auteur` null), `famille=<clé de FAMILLES_JOURNAL>` (connexions, comptes,
+  acces, suppressions, archivage, purge), `du=<ms>` (inclus) et `au=<ms>` (exclu). Un paramètre invalide est ignoré
+  (`lireFiltreJournal`, `requeteJournal`). `auteurs` liste les noms d'auteurs présents dans le journal, pour le filtre
+  « Par ».
+- Le serveur note une ligne quand l'action réussit : connexion, comptes (création, modification, désactivation,
+  réactivation, réinitialisation du mot de passe, suppression), demandes d'accès acceptées ou refusées, lien
+  d'invitation régénéré ou désactivé, suppressions d'épreuve, de compétition et de manifestation, archivage, prise de
+  main, et chaque élément ou compte purgé. Ni mot de passe, ni jeton, ni adresse IP ; un échec de connexion n'est pas noté.
+- **Purge** (alarme du DO `Club`, une fois par jour) : manifestations, compétitions seules et épreuves sans compétition
+  connue un an après leur date (`elementsAPurger`, `paquets/domaine/src/purge.ts`), par morceaux de 30 épreuves ;
+  comptes désactivés depuis un an ; lignes du journal de plus d'un an. Les épreuves purgées reçoivent une pierre
+  tombale : `GET /epreuves` les liste dans `supprimees` et les PC effacent leurs copies (§14).
+
 ## 10. Journal d'une épreuve (US-021)
 
 Le journal est la source de vérité d'une épreuve (ADR-0001). Il est écrit sur le PC pilote, dans la table

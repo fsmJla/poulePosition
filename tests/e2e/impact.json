@@ -23,7 +23,8 @@
     "assistant",
     "importer-epreuve",
     "publication-competition",
-    "reprise-competition"
+    "reprise-competition",
+    "purge"
   ],
   "app/src/pages/Accueil.svelte": [
     "page",
@@ -49,7 +50,7 @@
   "app/src/pages/MotDePasseOublie.svelte": ["reinitialisation", "reinitialisation-email"],
   "app/src/pages/Reinitialisation.svelte": ["reinitialisation", "reinitialisation-email"],
   "app/src/pages/Profil.svelte": ["profil", "menu-compte"],
-  "app/src/pages/Comptes.svelte": ["comptes", "desactivation", "invitation", "demandes-attente"],
+  "app/src/pages/Comptes.svelte": ["comptes", "desactivation", "invitation", "demandes-attente", "journal-actions"],
   "app/src/pages/Creer.svelte": ["creer"],
   "app/src/pages/AideOrganisation.svelte": ["creer"],
   "app/src/pages/AssistantManifestation.svelte": ["assistant", "creer", "manifestation", "adresse-lieu", "plan-lieu"],
@@ -665,5 +666,10 @@
   "app/src/pages/ConfirmationAcces.svelte": ["demande-acces"],
   "app/src/composants/CarteDemandesAcces.svelte": ["demandes-attente"],
   "app/src/pages/Confidentialite.svelte": ["confidentialite"],
-  "app/src/lib/responsable.ts": ["confidentialite"]
+  "app/src/lib/responsable.ts": ["confidentialite"],
+  "app/src/composants/BandeauPurge.svelte": ["purge"],
+  "paquets/domaine/src/purge.ts": ["purge"],
+  "app/src/composants/CarteJournal.svelte": ["journal-actions"],
+  "serveur/src/journal-actions.test.ts": ["journal-actions"],
+  "paquets/protocole/src/journal-actions.ts": ["journal-actions"]
 }

@@ -18,3 +18,4 @@ export * from './acces-qr';
 export * from './saisies';
 export * from './ecrans';
 export * from './acces';
+export * from './journal-actions';

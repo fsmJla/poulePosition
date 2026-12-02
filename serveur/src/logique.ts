@@ -42,6 +42,7 @@ export type Route =
   | { route: 'compte'; id: string }
   | { route: 'reinitialisation'; id: string }
   | { route: 'invitation' }
+  | { route: 'journal' }
   | { route: 'demande-acces' }
   | { route: 'confirmation-acces' }
   | { route: 'apercu-acces' }
@@ -88,6 +89,8 @@ export function analyserChemin(chemin: string): Route | null {
   if (chemin === '/mot-de-passe-oublie/nouveau') return { route: 'nouveau-mot-de-passe' };
   if (chemin === '/compte') return { route: 'profil' };
   if (chemin === '/comptes') return { route: 'comptes' };
+  // US-205 : journal des actions du club (administrateurs).
+  if (chemin === '/journal') return { route: 'journal' };
   // US-196 à US-199 : demandes d'accès par lien d'invitation.
   if (chemin === '/acces/invitation') return { route: 'invitation' };
   if (chemin === '/acces/demande') return { route: 'demande-acces' };

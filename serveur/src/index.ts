@@ -45,6 +45,10 @@ import {
   type ReponseJetonQr,
   type ReponseJetonsQr,
   type ReponsePriseDeMain,
+  curseurJournal,
+  lireFiltreJournal,
+  type ActionJournal,
+  type ReponseJournalActions,
   type ReponseCompetition,
   type ReponseSuppressionContenu,
   type ReponseArchivageManifestation,
@@ -132,6 +136,8 @@ export interface Env {
   SMTP_MOT_DE_PASSE?: string;
   /** Adresse de l'application de production, pour les liens envoyés par e-mail (US-019). */
   URL_APPLICATION: string;
+  /** US-201 : intervalle entre deux purges, en millisecondes ; absent : un jour. Réglé court par les tests. */
+  INTERVALLE_PURGE_MS?: string;
 }
 
 export default {
@@ -333,6 +339,7 @@ type RouteSession = Extract<
       | 'compte'
       | 'reinitialisation'
       | 'invitation'
+      | 'journal'
       | 'demande-acces'
       | 'confirmation-acces'
       | 'apercu-acces'
@@ -373,6 +380,7 @@ const METHODES_SESSION = {
   compte: ['PATCH', 'DELETE'],
   reinitialisation: ['POST'],
   invitation: ['GET', 'POST', 'DELETE'],
+  journal: ['GET'],
   'demande-acces': ['POST'],
   'confirmation-acces': ['POST'],
   'apercu-acces': ['POST'],
@@ -427,6 +435,20 @@ async function routeSession(
   const reponse = await traiterSession(route, requete, env, contexte);
   for (const [nom, valeur] of Object.entries(cors ?? {})) reponse.headers.set(nom, valeur);
   return reponse;
+}
+
+/** US-205 : note une action réussie dans le journal du club ; un échec d'écriture n'annule pas l'action. */
+async function noter(
+  club: DurableObjectStub<Club>,
+  auteur: string | null,
+  action: ActionJournal,
+  cible: string | null = null,
+): Promise<void> {
+  try {
+    await club.noterAction(auteur, action, cible);
+  } catch (erreur) {
+    console.error('Journal des actions non écrit :', erreur);
+  }
 }
 
 function refuserSession(statut: number, erreur: CodeErreurSession): Response {
@@ -485,6 +507,7 @@ async function traiterSession(
     }
     await club.effacerEssaisCompte(email);
     await club.noterConnexion((compte as CompteStocke).id, Date.now());
+    await noter(club, (compte as CompteStocke).nom, 'connexion');
     return ouvrirSession(compte as CompteStocke, env.CLUB_ID, secret);
   }
 
@@ -553,7 +576,19 @@ async function traiterSession(
       requete.method === 'GET'
         ? await club.lireInvitation(nouveauJeton())
         : await club.ecrireInvitation(requete.method === 'POST' ? nouveauJeton() : null);
+    if (requete.method !== 'GET') {
+      const action = requete.method === 'POST' ? 'invitationRegeneree' : 'invitationDesactivee';
+      await noter(club, authentifie.compte.nom, action);
+    }
     return Response.json({ ok: true, jeton });
+  }
+
+  if (route.route === 'journal') {
+    // US-205 CA-5 : réservé aux administrateurs, comme les comptes (US-007 CA-6).
+    if (!autorisationAdministrateur(authentifie.compte)) return refuserSession(403, 'ACCES_REFUSE');
+    const recherche = new URL(requete.url).search;
+    const page = await club.lireJournal(curseurJournal(recherche), lireFiltreJournal(recherche));
+    return Response.json({ ok: true, ...page } satisfies ReponseJournalActions);
   }
 
   if (
@@ -563,7 +598,7 @@ async function traiterSession(
   ) {
     // US-199 : réservé aux administrateurs, comme les comptes (US-007 CA-6).
     if (!autorisationAdministrateur(authentifie.compte)) return refuserSession(403, 'ACCES_REFUSE');
-    return traiterDemandeAcces(route, requete, env, club, contexte);
+    return traiterDemandeAcces(route, requete, env, club, contexte, authentifie.compte);
   }
 
   if (route.route === 'profil') {
@@ -658,6 +693,7 @@ async function choisirParLien(
     return refuserSession(400, 'LIEN_INVALIDE');
   }
   await club.noterConnexion(compte.id, Date.now());
+  await noter(club, compte.nom, 'connexion');
   return ouvrirSession(compte, env.CLUB_ID, secret);
 }
 
@@ -763,6 +799,7 @@ async function traiterDemandeAcces(
   env: Env,
   club: DurableObjectStub<Club>,
   contexte: ExecutionContext,
+  administrateur: CompteStocke,
 ): Promise<Response> {
   if (route.route === 'demandes-attente')
     return Response.json({ ok: true, demandes: await club.listerDemandesAcces() });
@@ -777,6 +814,7 @@ async function traiterDemandeAcces(
   if (route.route === 'demande-attente') {
     const refusee = await club.refuserDemandeAcces(route.id);
     if (!refusee) return refuserSession(404, 'DEMANDE_TRAITEE');
+    await noter(club, administrateur.nom, 'demandeRefusee', refusee.nom);
     envoyer(courrielAccesRefuse({ destinataire: refusee.email, nom: refusee.nom }));
     return Response.json({ ok: true });
   }
@@ -792,6 +830,7 @@ async function traiterDemandeAcces(
   });
   if (!resultat.ok) return refuserSession(resultat.erreur === 'DEMANDE_TRAITEE' ? 404 : 409, resultat.erreur);
   const { compte } = resultat;
+  await noter(club, administrateur.nom, 'demandeAcceptee', compte.nom);
   envoyer(
     courrielAccesAccepte({
       destinataire: compte.email,
@@ -872,6 +911,7 @@ async function gererComptes(
       verificateur: await verificateurServeur(cle, poivre),
     });
     if (!resultat.ok) return refuserSession(409, resultat.erreur);
+    await noter(club, demandeur.nom, 'compteCree', resultat.compte.nom);
     return Response.json({ ok: true, compte: resume(resultat.compte) }, { status: 201 });
   }
 
@@ -882,20 +922,31 @@ async function gererComptes(
     const { sel, cle } = analyse.demande;
     const compte = await club.reinitialiserMotDePasse(route.id, sel, await verificateurServeur(cle, poivre));
     if (!compte) return refuserSession(404, 'COMPTE_INCONNU');
+    await noter(club, demandeur.nom, 'motDePasseReinitialise', compte.nom);
     return Response.json({ ok: true, compte: resume(compte) });
   }
 
   if (requete.method === 'DELETE') {
     // US-008 CA-3 : le compte et ses données sont effacés ; ses sessions reçoivent ensuite COMPTE_RETIRE.
+    const avant = await club.compteParId(route.id);
     const resultat = await club.supprimerCompte(route.id);
     if (!resultat.ok) return refuserSession(resultat.erreur === 'COMPTE_INCONNU' ? 404 : 409, resultat.erreur);
+    await noter(club, demandeur.nom, 'compteSupprime', avant?.nom ?? null);
     return Response.json({ ok: true });
   }
 
   const analyse = analyserDemandeModificationCompte(await lireJson(requete));
   if (!analyse.ok) return refuserSession(400, 'DEMANDE_INVALIDE');
+  const avant = await club.compteParId(route.id);
   const resultat = await club.modifierCompte(route.id, analyse.demande);
   if (!resultat.ok) return refuserSession(resultat.erreur === 'COMPTE_INCONNU' ? 404 : 409, resultat.erreur);
+  const { actif } = analyse.demande;
+  const etait = Boolean(avant?.actif);
+  if (actif === false && etait) await noter(club, demandeur.nom, 'compteDesactive', resultat.compte.nom);
+  else if (actif === true && !etait) await noter(club, demandeur.nom, 'compteReactive', resultat.compte.nom);
+  if (analyse.demande.nom !== undefined || analyse.demande.role !== undefined) {
+    await noter(club, demandeur.nom, 'compteModifie', resultat.compte.nom);
+  }
   return Response.json({ ok: true, compte: resume(resultat.compte) });
 }
 
@@ -916,6 +967,8 @@ async function gererManifestations(
     if (!demande.ok) return refuserSession(400, 'DEMANDE_INVALIDE');
     const resultat = await club.archiverManifestation(route.id, demande.demande.archivee, compte.nom);
     if (!resultat.ok) return refuserSession(404, resultat.erreur);
+    const action = demande.demande.archivee ? 'manifestationArchivee' : 'manifestationDesarchivee';
+    await noter(club, compte.nom, action, await club.nomElement('manifestation', route.id));
     return Response.json(resultat satisfies ReponseArchivageManifestation);
   }
   if (route.route === 'manifestations' && requete.method === 'GET') {
@@ -932,8 +985,10 @@ async function gererManifestations(
     return supprimerManifestationAvecContenu(route.id, env, club, compte);
   }
   if (requete.method === 'DELETE') {
+    const nom = await club.nomElement('manifestation', route.id);
     const resultat = await club.supprimerManifestation(route.id);
     if (!resultat.ok) return refuserSession(resultat.erreur === 'MANIFESTATION_INCONNUE' ? 404 : 409, resultat.erreur);
+    await noter(club, compte.nom, 'manifestationSupprimee', nom);
     return Response.json({ ok: true });
   }
   const analyse = analyserDemandeModificationManifestation(await lireJson(requete));
@@ -1057,8 +1112,10 @@ async function gererCompetitions(
     return supprimerCompetitionAvecContenu(route.id, env, club, compte);
   }
   if (requete.method === 'DELETE') {
+    const nom = await club.nomElement('competition', route.id);
     const resultat = await club.supprimerCompetition(route.id);
     if (!resultat.ok) return refuserSession(resultat.erreur === 'COMPETITION_INCONNUE' ? 404 : 409, resultat.erreur);
+    await noter(club, compte.nom, 'competitionSupprimee', nom);
     return Response.json({ ok: true });
   }
   const analyse = analyserDemandeModificationCompetition(await lireJson(requete));
@@ -1195,6 +1252,8 @@ async function supprimerContenuParMorceaux(
   compte: CompteStocke,
   lireContenu: () => Promise<ContenuASupprimer>,
   terminer: () => Promise<number>,
+  /** US-205 : note la suppression dans le journal, une fois l'élément retiré. */
+  noterFin: () => Promise<void>,
 ): Promise<Response> {
   if (!autorisationAdministrateur(compte)) return refuserSession(403, 'ACCES_REFUSE');
   const reponse = (supprimees: number, restantes: number) =>
@@ -1213,7 +1272,9 @@ async function supprimerContenuParMorceaux(
   const aEffacer = await club.supprimerEpreuves(plan.ids);
   await Promise.all(aEffacer.map((id) => objetEpreuve(env, id).supprimer()));
   if (plan.restantes > 0) return reponse(plan.ids.length, plan.restantes);
-  return reponse(plan.ids.length, await terminer());
+  const restantes = await terminer();
+  if (restantes === 0) await noterFin();
+  return reponse(plan.ids.length, restantes);
 }
 
 /** US-041 : une compétition avec ses épreuves ; elle est retirée avec le dernier morceau. */
@@ -1223,18 +1284,21 @@ function supprimerCompetitionAvecContenu(
   club: DurableObjectStub<Club>,
   compte: CompteStocke,
 ): Promise<Response> {
+  let nom: string | null = null;
   return supprimerContenuParMorceaux(
     env,
     club,
     compte,
     () => club.contenuCompetition(competitionId),
     async () => {
+      nom = await club.nomElement('competition', competitionId);
       const fin = await club.supprimerCompetition(competitionId);
       if (!fin.ok && fin.erreur === 'COMPETITION_NON_VIDE') {
         return (await club.contenuCompetition(competitionId)).epreuves.length;
       }
       return 0;
     },
+    () => noter(club, compte.nom, 'competitionSupprimee', nom),
   );
 }
 
@@ -1245,15 +1309,18 @@ function supprimerManifestationAvecContenu(
   club: DurableObjectStub<Club>,
   compte: CompteStocke,
 ): Promise<Response> {
+  let nom: string | null = null;
   return supprimerContenuParMorceaux(
     env,
     club,
     compte,
     () => club.contenuManifestation(manifestationId),
     async () => {
+      nom = await club.nomElement('manifestation', manifestationId);
       const fin = await club.supprimerManifestationEtCompetitions(manifestationId);
       return fin.ok ? 0 : (await club.contenuManifestation(manifestationId)).epreuves.length;
     },
+    () => noter(club, compte.nom, 'manifestationSupprimee', nom),
   );
 }
 
@@ -1341,9 +1408,11 @@ async function supprimerEpreuve(
   epreuveId: string,
 ): Promise<Response> {
   if (!autorisationAdministrateur(compte)) return refuserSession(403, 'ACCES_REFUSE');
+  const ligne = await club.ligneEpreuve(epreuveId);
   const resultat = await club.supprimerEpreuve(epreuveId);
   if (!resultat.ok) return refuserSession(resultat.statut, resultat.erreur);
   if (resultat.aEffacer) await epreuve.supprimer();
+  if (ligne) await noter(club, compte.nom, 'epreuveSupprimee', ligne.nom);
   return Response.json({ ok: true } satisfies ReponseSuppressionEpreuve);
 }
 
@@ -1379,6 +1448,7 @@ async function gererPilote(
     return Response.json({ ...refus, ...pilote, ok: false } satisfies ReponsePriseDeMain, { status: statut });
   }
   await club.changerPilote(epreuveId, analyse.demande.appareilId, compte.nom);
+  await noter(club, compte.nom, 'priseDeMain', (await club.ligneEpreuve(epreuveId))?.nom ?? null);
   return Response.json(decision satisfies ReponsePriseDeMain);
 }
 

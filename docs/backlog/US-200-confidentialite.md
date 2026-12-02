@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F17 (exigences §3), RGPD (exigences §6), ADR-0014
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** En cours
+- **Statut :** Terminée
 - **Dépend de :** US-197
-- **Branche / PR :** us/US-200-confidentialite
+- **Branche / PR :** us/US-200-confidentialite, PR #238
 
 ## Récit
 
@@ -72,3 +72,4 @@ La page est statique, dans l'application : elle s'ouvre sans internet, comme les
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée et implémentée à la demande de l'utilisateur |
+| 2026-12-02 | Mergée dans dev (PR #238) |

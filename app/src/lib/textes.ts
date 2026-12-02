@@ -1,3 +1,4 @@
+import type { ActionJournal, FamilleJournal } from '@poule-position/protocole';
 // Catalogue des textes de l'interface (français seul pour l'instant, ADR-0002). Aucun texte en dur dans les composants.
 import {
   LONGUEUR_MIN_MOT_DE_PASSE,
@@ -62,6 +63,9 @@ function nomDuTour(taille: number): string {
   if (taille === 8) return 'Quarts de finale';
   return `Tableau de ${taille}`;
 }
+
+/** US-203 : « aucune épreuve », « 1 épreuve », « 3 épreuves ». */
+const nombreEpreuves = (n: number) => (n === 0 ? 'aucune épreuve' : `${n} épreuve${n > 1 ? 's' : ''}`);
 
 export const textes = {
   /** Nom affiché de l'application (US-014) ; le nom technique reste poulePosition. */
@@ -1166,6 +1170,34 @@ export const textes = {
       ERREUR_INATTENDUE: 'Erreur inattendue du serveur : réessayez',
     } satisfies Record<ErreurProfil, string>,
   },
+  /** US-203 : annonce de la purge à un an sur l'accueil (planche 65, panneau A). */
+  purge: {
+    titre: 'Compétitions bientôt purgées',
+    alerte: (nombre: number) =>
+      nombre > 1
+        ? `${nombre} compétitions seront purgées d’ici 30 jours.`
+        : '1 compétition sera purgée d’ici 30 jours.',
+    explication: 'Un an après leur date, leurs tireurs, résultats et documents sont effacés (données personnelles).',
+    voir: 'Voir',
+    masquer: 'Masquer',
+    colonnes: { element: 'Compétition', date: 'Date', purgeeLe: 'Purgée le', actions: 'Actions' },
+    contenuManifestation: (competitions: number, epreuves: number) =>
+      `manifestation, ${competitions} compétition${competitions > 1 ? 's' : ''}, ${nombreEpreuves(epreuves)}`,
+    contenuCompetition: (epreuves: number) => nombreEpreuves(epreuves),
+    contenuEpreuve: 'épreuve',
+    ouvrir: 'Ouvrir pour exporter ›',
+    ouvrirNomme: (nom: string) => `Ouvrir ${nom} pour exporter`,
+    conseil: 'Pour garder les résultats, exportez chaque épreuve depuis sa page (« ⋯ › Exporter ») avant la purge.',
+    purgerMaintenant: 'Purger maintenant',
+    confirmation: (elements: number, epreuves: number) =>
+      `Effacer définitivement ${elements > 1 ? `ces ${elements} compétitions` : 'cette compétition'} et ${epreuves > 1 ? `leurs ${epreuves} épreuves` : epreuves === 1 ? 'son épreuve' : 'son contenu'} ?`,
+    purger: 'Purger',
+    enCoursPurge: 'Purge…',
+    annuler: 'Annuler',
+    faite: (nombre: number) => (nombre > 1 ? `${nombre} éléments purgés.` : 'Élément purgé.'),
+    incomplete: (noms: string[]) => `Purge incomplète, restent : ${noms.join(', ')}.`,
+    enCours: ' Une épreuve en cours bloque la purge immédiate ; la purge automatique l’effacera à sa date.',
+  },
   /** US-200 : page publique « Confidentialité et mentions légales » (RGPD art. 13, LCEN art. 6, ADR-0014). */
   confidentialite: {
     lien: 'Confidentialité et mentions légales',
@@ -1192,7 +1224,8 @@ export const textes = {
           nom: 'Comptes des organisateurs',
           contenu: 'Nom, e-mail, rôle. Le mot de passe n’est jamais conservé en clair.',
           usage: 'Se connecter et gérer les compétitions du club.',
-          duree: 'Tant que le compte existe ; il est supprimé sur simple demande.',
+          duree:
+            'Tant que le compte est actif ; un an après sa désactivation, il est supprimé. Il est aussi supprimé sur simple demande.',
         },
         {
           nom: 'Demandes d’accès',
@@ -1200,6 +1233,12 @@ export const textes = {
           usage: 'Vérifier l’adresse, puis permettre à un administrateur d’accepter ou de refuser la demande.',
           duree:
             'Effacée après 1 heure si l’adresse n’est pas confirmée, et dès son refus. Acceptée, elle devient un compte.',
+        },
+        {
+          nom: 'Journal des actions',
+          contenu: 'Nom de l’auteur, action (connexion, compte modifié, épreuve supprimée…) et ce sur quoi elle porte.',
+          usage: 'Sécurité : savoir qui a fait quoi sur le club. Seuls les administrateurs le lisent.',
+          duree: 'Un an.',
         },
         {
           nom: 'Sécurité',
@@ -1313,6 +1352,58 @@ export const textes = {
       copier: 'Copier',
       copie: 'Copié',
       fermer: 'J’ai transmis le mot de passe',
+    },
+    /** US-206 : journal des actions du club (planche 65, panneau B). */
+    journal: {
+      titre: 'Journal des actions',
+      explication: 'Qui a fait quoi sur le club. Chaque action est gardée un an.',
+      colonnes: { date: 'Date', par: 'Par', action: 'Action' },
+      purgeAutomatique: 'Purge automatique',
+      vide: 'Aucune action enregistrée.',
+      chargement: 'Chargement du journal…',
+      afficherPlus: 'Afficher plus',
+      /** US-207 : filtres (planche 65, panneau B). */
+      filtres: {
+        par: 'Par',
+        tous: 'Tous',
+        action: 'Action',
+        toutes: 'Toutes les actions',
+        du: 'Du',
+        au: 'Au',
+        effacer: 'Effacer les filtres',
+        aucunResultat: 'Aucune action ne correspond à ces filtres.',
+        familles: {
+          connexions: 'Connexions et prises de main',
+          comptes: 'Comptes',
+          acces: 'Accès au club',
+          suppressions: 'Suppressions',
+          archivage: 'Archivage',
+          purge: 'Purge automatique',
+        } satisfies Record<FamilleJournal, string>,
+      },
+      actions: {
+        connexion: 'Connexion',
+        compteCree: 'Compte créé',
+        compteModifie: 'Compte modifié',
+        compteDesactive: 'Compte désactivé',
+        compteReactive: 'Compte réactivé',
+        compteSupprime: 'Compte supprimé',
+        motDePasseReinitialise: 'Mot de passe réinitialisé',
+        demandeAcceptee: 'Demande d’accès acceptée',
+        demandeRefusee: 'Demande d’accès refusée',
+        invitationRegeneree: 'Lien d’invitation régénéré',
+        invitationDesactivee: 'Lien d’invitation désactivé',
+        epreuveSupprimee: 'Épreuve supprimée',
+        competitionSupprimee: 'Compétition supprimée',
+        manifestationSupprimee: 'Manifestation supprimée',
+        manifestationArchivee: 'Manifestation archivée',
+        manifestationDesarchivee: 'Manifestation désarchivée',
+        priseDeMain: 'Prise de main',
+        purgeManifestation: 'Manifestation purgée',
+        purgeCompetition: 'Compétition purgée',
+        purgeEpreuve: 'Épreuve purgée',
+        purgeCompte: 'Compte purgé',
+      } satisfies Record<ActionJournal, string>,
     },
     /** US-199 : demandes d'accès en attente (planche 64). */
     demandes: {

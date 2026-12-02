@@ -4,6 +4,7 @@
   // ici, au démarrage, à la connexion et à chaque retour en ligne (US-022 CA-2). Création et page d'une épreuve
   // (US-025), manifestations du club (US-023).
   import { onMount } from 'svelte';
+  import { purgerCopiesLocales } from './lib/purge-locale';
   import { URL_SERVEUR_LOCAL } from './lib/connexion';
   import { resoudreRoute, CHEMINS } from './lib/routes';
   import { ouvrirJournal } from './lib/journal';
@@ -323,6 +324,14 @@
       }
       pret = true;
     });
+    // US-202 : ce PC efface ses copies d'épreuves passées d'un an, même sans réseau (règle de l'US-201).
+    void Promise.all([manifestations.copie(), competitions.copie()]).then(([copieM, copieC]) =>
+      purgerCopiesLocales(
+        journal,
+        { manifestations: copieM?.manifestations ?? [], competitions: copieC?.competitions ?? [] },
+        Date.now(),
+      ),
+    );
     const arreterSuppression = synchronisation.surSuppression(({ epreuveId, nom, abandonnees }) => {
       const texte = textes.epreuves.suppression.annonce(nom, abandonnees);
       annonces = [...annonces.filter((annonce) => annonce.epreuveId !== epreuveId), { epreuveId, texte }];
