@@ -4,7 +4,7 @@
 - **Fonctionnalité :** purge à 1 an (exigences §4), ADR-0014
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** En revue
+- **Statut :** Terminée
 - **Dépend de :** US-201, US-041, US-042
 - **Branche / PR :** us/US-203-annoncer-la-purge
 
@@ -75,3 +75,4 @@ Le bandeau et son détail s'affichent hors ligne, d'après les données du PC. �
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E11), planche 65 validée |
+| 2026-12-02 | Recette OK sur la preview de la PR #240 (US-201 à US-207), mergée dans `dev`. Terminée. |

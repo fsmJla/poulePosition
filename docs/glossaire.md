@@ -128,6 +128,10 @@ l'ajoute ici avant de l'utiliser.
 | Demande d'accès | Demande d'une personne qui a ouvert le lien d'invitation : nom et e-mail, confirmée par un lien envoyé à cet e-mail, en attente tant qu'un administrateur ne l'a pas acceptée (avec un rôle) ou refusée (US-197 à US-199). Ce n'est pas un compte. | `demandeAcces` |
 | Purge | Effacement automatique d'une manifestation, d'une compétition seule ou d'une épreuve sans rattachement, avec tout leur contenu, un an après leur date (date de purge), et d'un compte un an après sa désactivation (US-201 à US-204, ADR-0014). | `purge`, `datePurge` |
 | Journal des actions | Liste, gardée un an, de qui a fait quoi sur le club (comptes, suppressions, prises de main, purges), lue par les administrateurs dans « Comptes ». À ne pas confondre avec le journal d'une épreuve (ses événements). | `journalActions` |
+| Manuel | Aide intégrée à l'application, lisible hors ligne : sommaire et chapitres illustrés de captures générées automatiquement, ouverts par « ? » sur le chapitre de l'écran courant (US-208, US-209). | `manuel`, `chapitre` |
+| Guide de l'arbitre | Partie du manuel pour l'arbitre entré par QR code, au format smartphone, aussi en lien public `/aide/arbitre` (US-215). | `guideArbitre` |
+| Tutoriel vidéo | Clip court (1 à 2 min) sous-titré, enregistré automatiquement sur le club de démonstration, lu dans le manuel avec internet seulement (US-216, US-217). | `tutoriel` |
+| Club de démonstration | Club fictif (tireurs, comptes, compétitions inventés) créé sur le serveur local pour produire les captures et les tutoriels ; jamais de vraie personne (US-210). | `clubDemonstration` |
 | Session | Preuve de connexion d'un compte sur un appareil, valable 30 jours et prolongée à chaque usage en ligne. | `session` |
 | Appareil connu | Appareil sur lequel un compte s'est déjà connecté en ligne : il peut s'y reconnecter hors ligne. | `appareilConnu` |
 | Vérificateur local | Empreinte du mot de passe gardée sur un appareil connu pour la connexion hors ligne (ADR-0006). | `verificateurLocal` |
