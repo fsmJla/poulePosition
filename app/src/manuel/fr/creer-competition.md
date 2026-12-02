@@ -27,6 +27,8 @@ La page **Ajouter des épreuves** d'une compétition présente une grille : une 
 2. Réglez à droite ce qui vaut pour toutes : type, touches en poules et au tableau, heure d'appel.
 3. Validez avec le bouton en bas de la grille, qui annonce le nombre d'épreuves créées.
 
+![Tutoriel vidéo : créer une compétition et inscrire ses tireurs (45 s, sous-titré)](video:creer-competition?apercu=grille-epreuves)
+
 ![La grille des épreuves d'une compétition, M15 Dames et M15 Hommes cochées](capture:grille-epreuves)
 
 Chaque épreuve garde ensuite ses propres réglages, modifiables depuis sa page.

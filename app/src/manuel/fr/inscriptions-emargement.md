@@ -27,6 +27,8 @@ Le jour de l'épreuve, ouvrez l'étape **Émargement**.
 
 ![L'émargement : 13 présentes sur 16 inscrites](capture:emargement)
 
+![Tutoriel vidéo : de l’émargement aux poules (40 s, sous-titré)](video:emargement-poules?apercu=emargement)
+
 Quand tout le monde est pointé, **Constituer les poules** passe à l'étape suivante. Les absents ne sont pas placés
 dans les poules.
 

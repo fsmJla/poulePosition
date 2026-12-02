@@ -29,6 +29,8 @@ Les écrans géants se règlent dans l'onglet **Écrans** de la manifestation (o
 
 ![L'écran géant : le tableau de l'épreuve Seniors Dames](capture:ecran-geant)
 
+![Tutoriel vidéo : publier l’épreuve et l’afficher sur l’écran géant (30 s, sous-titré)](video:ecran-direct?apercu=ecran-geant)
+
 Le lien d'un écran ne se diffuse pas : il donne accès à l'écran sans compte. **Régénérer le lien…** coupe l'ancien.
 
 > Sans internet, le direct et les TV reliées par leur lien s'arrêtent ; un écran ouvert sur le PC pilote (HDMI)

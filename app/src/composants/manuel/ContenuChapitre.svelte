@@ -3,6 +3,7 @@
   // Les captures (US-210) sont des images WebP de `public/manuel/captures/`, avec leur légende.
   import type { Bloc, Morceau } from '../../lib/markdown';
   import Lien from '../Lien.svelte';
+  import TutorielVideo from './TutorielVideo.svelte';
 
   interface Proprietes {
     blocs: Bloc[];
@@ -45,6 +46,8 @@
       <img src="/manuel/captures/{bloc.nom}.webp" alt={bloc.legende} loading="lazy" />
       <figcaption>{bloc.legende}</figcaption>
     </figure>
+  {:else if bloc.sorte === 'video'}
+    <TutorielVideo nom={bloc.nom} legende={bloc.legende} apercu={bloc.apercu} />
   {/if}
 {/each}
 

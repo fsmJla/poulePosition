@@ -2364,6 +2364,10 @@ export const textes = {
     /** US-215 : guide de l'arbitre, depuis la saisie par smartphone. */
     guideArbitre: 'Guide de l’arbitre',
     retourSaisie: 'Retour à la saisie',
+    /** US-217 : tutoriels vidéo (planche 66, panneau C sans réseau). */
+    sousTitres: 'Français',
+    videoHorsLigne: 'Tutoriel vidéo disponible avec internet.',
+    videoHorsLigneDetail: 'Le texte et les captures de ce chapitre restent lisibles hors ligne.',
   },
   /** US-046 CA-3 : page d'aide qui montre les trois niveaux emboîtés sur un exemple. */
   aide: {

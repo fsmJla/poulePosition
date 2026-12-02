@@ -87,3 +87,20 @@ describe('libellés cités par le manuel (US-211 à US-214)', () => {
     expect(absents).toEqual([]);
   });
 });
+
+describe('tutoriels vidéo du manuel (US-217)', () => {
+  it('US-217 CA-1 / CA-2 : chaque vidéo citée a son fichier et ses sous-titres, et son aperçu existe', () => {
+    const presents = Object.keys(
+      import.meta.glob('../../public/manuel/{videos,captures}/*.{webm,vtt,webp}', { query: '?url', import: 'default' }),
+    ).map((chemin) => chemin.replace(/^.*public\/manuel\//, ''));
+    const videos = chapitresDuManuel(TITRES).flatMap(({ blocs }) =>
+      blocs.flatMap((bloc) => (bloc.sorte === 'video' ? [bloc] : [])),
+    );
+    expect(videos.length).toBe(6);
+    for (const { nom, apercu } of videos) {
+      expect(presents, nom).toContain(`videos/${nom}.webm`);
+      expect(presents, nom).toContain(`videos/${nom}.vtt`);
+      if (apercu) expect(presents, nom).toContain(`captures/${apercu}.webp`);
+    }
+  });
+});

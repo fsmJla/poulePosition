@@ -17,6 +17,8 @@ l'épreuve.
 
 Les arbitres choisissent leur piste, les tireurs leur nom. Le guide de l'arbitre explique la suite côté téléphone.
 
+![Tutoriel vidéo : la saisie sur smartphone, vue de la table (30 s, sous-titré)](video:saisie-table?apercu=acces-qr)
+
 ## Suivre les saisies sur le PC
 
 Sur la page des poules, **Saisies reçues des smartphones** liste chaque saisie, l'appareil qui l'a faite et son

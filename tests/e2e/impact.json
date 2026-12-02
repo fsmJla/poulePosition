@@ -55,6 +55,7 @@
   "app/src/pages/Manuel.svelte": ["manuel", "entete"],
   "app/src/composants/manuel/ExempleOrganisation.svelte": ["manuel", "creer"],
   "app/src/composants/manuel/ContenuChapitre.svelte": ["manuel"],
+  "app/src/composants/manuel/TutorielVideo.svelte": ["manuel"],
   "app/src/lib/manuel.ts": ["manuel"],
   "app/src/lib/aide-contextuelle.ts": ["manuel", "entete"],
   "app/src/lib/markdown.ts": ["manuel"],

@@ -70,3 +70,14 @@ describe('Markdown du manuel (US-208)', () => {
     ]);
   });
 });
+
+describe('tutoriels vidéo dans le Markdown (US-217)', () => {
+  it('US-217 CA-1 : une vidéo, avec ou sans aperçu', () => {
+    expect(analyserMarkdown('![Tutoriel : le tableau (25 s)](video:tableau?apercu=tableau)')).toEqual([
+      { sorte: 'video', nom: 'tableau', legende: 'Tutoriel : le tableau (25 s)', apercu: 'tableau' },
+    ]);
+    expect(analyserMarkdown('![Sans aperçu](video:tableau)')).toEqual([
+      { sorte: 'video', nom: 'tableau', legende: 'Sans aperçu', apercu: null },
+    ]);
+  });
+});

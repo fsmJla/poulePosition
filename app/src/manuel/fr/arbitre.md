@@ -23,6 +23,8 @@ l'organisateur) enregistre chaque score et vous le confirme.
 
 Un score déjà enregistré se corrige depuis **Terminés**, avec le crayon de son match, si l'épreuve le permet.
 
+![Tutoriel vidéo : entrer par le QR code et saisir un score (40 s, sous-titré)](video:guide-arbitre?apercu=arbitre-matchs)
+
 ## Le mode arbitrage
 
 Pendant le match, **Mode arbitrage** donne le chronomètre (**Allez**, **Halte**), le score de chaque côté, les

@@ -1,6 +1,7 @@
 // Manuel utilisateur (US-208) : sous-ensemble de Markdown suffisant pour les chapitres, converti en blocs typés que
 // Svelte affiche sans HTML libre ({@html} n'est jamais utilisé). Reconnus : « # » titre, « ## » intertitre, paragraphes,
-// listes « 1. » et « - », encadré « > », capture « ![légende](capture:nom) » seule sur sa ligne ; dans le texte,
+// listes « 1. » et « - », encadré « > », capture « ![légende](capture:nom) » et tutoriel vidéo
+// « ![légende](video:nom?apercu=capture) » (US-217), seuls sur leur ligne ; dans le texte,
 // « **gras** » et « [texte](/chemin) » (liens internes seulement : un lien externe reste du texte).
 
 export type Morceau =
@@ -14,10 +15,13 @@ export type Bloc =
   | { sorte: 'paragraphe'; morceaux: Morceau[] }
   | { sorte: 'liste'; ordonnee: boolean; elements: Morceau[][] }
   | { sorte: 'encadre'; morceaux: Morceau[] }
-  | { sorte: 'capture'; nom: string; legende: string };
+  | { sorte: 'capture'; nom: string; legende: string }
+  /** US-217 : tutoriel vidéo, avec la capture qui sert d'aperçu. */
+  | { sorte: 'video'; nom: string; legende: string; apercu: string | null };
 
 const MOTIF_EN_LIGNE = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
 const MOTIF_CAPTURE = /^!\[([^\]]*)\]\(capture:([a-z0-9-]+)\)$/;
+const MOTIF_VIDEO = /^!\[([^\]]*)\]\(video:([a-z0-9-]+)(?:\?apercu=([a-z0-9-]+))?\)$/;
 const MOTIF_ORDONNEE = /^\d+\.\s+/;
 const MOTIF_PUCE = /^[-*]\s+/;
 
@@ -72,6 +76,7 @@ export function analyserMarkdown(source: string): Bloc[] {
       continue;
     }
     const capture = MOTIF_CAPTURE.exec(ligne);
+    const video = MOTIF_VIDEO.exec(ligne);
     const ordonnee = MOTIF_ORDONNEE.test(ligne);
     const puce = MOTIF_PUCE.test(ligne);
     if (ligne.startsWith('## ')) {
@@ -83,6 +88,9 @@ export function analyserMarkdown(source: string): Bloc[] {
     } else if (capture) {
       fermer();
       blocs.push({ sorte: 'capture', legende: capture[1] ?? '', nom: capture[2] ?? '' });
+    } else if (video) {
+      fermer();
+      blocs.push({ sorte: 'video', legende: video[1] ?? '', nom: video[2] ?? '', apercu: video[3] ?? null });
     } else if (ligne.startsWith('>')) {
       if (!encadre.length) fermer();
       encadre.push(ligne.replace(/^>\s?/, ''));

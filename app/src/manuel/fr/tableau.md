@@ -18,6 +18,8 @@ l'épreuve. La formule fixe les touches (15 en général) et le match pour la 3e
 
 ![Le tableau de 16 en cours, avec la carte de saisie d'un match](capture:tableau)
 
+![Tutoriel vidéo : saisir les matchs du tableau (25 s, sous-titré)](video:tableau?apercu=tableau)
+
 Le vainqueur avance aussitôt au tour suivant. Un score se corrige en cliquant de nouveau le match.
 
 Quand tous les matchs sont tirés, **Terminer l’épreuve** fige le classement final.

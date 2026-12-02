@@ -126,3 +126,46 @@ test('US-209 CA-2 : depuis un écran sans chapitre dédié, « Aide » ouvre « 
   await expect(page).toHaveURL(/\/aide\/premiers-pas$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Premiers pas');
 });
+
+test('US-217 CA-1 / CA-2 : le tutoriel du chapitre, avec son aperçu et ses sous-titres français par défaut', async ({
+  page,
+}) => {
+  await connecterSimule(page, 'organisateur');
+  await page.goto('/aide/tableau');
+  const tutoriel = page.getByRole('figure').filter({ has: page.locator('video') });
+  await expect(tutoriel).toContainText('Tutoriel vidéo : saisir les matchs du tableau (25 s, sous-titré)');
+  const video = tutoriel.locator('video');
+  await expect(video).toHaveAttribute('poster', '/manuel/captures/tableau.webp');
+  await expect(video).toHaveAttribute('controls', '');
+  await expect(video).not.toHaveAttribute('autoplay', /.*/);
+  await expect(video.locator('source')).toHaveAttribute('src', '/manuel/videos/tableau.webm');
+  const piste = video.locator('track');
+  await expect(piste).toHaveAttribute('srclang', 'fr');
+  await expect(piste).toHaveAttribute('default', '');
+  await expect(piste).toHaveAttribute('src', '/manuel/videos/tableau.vtt');
+  // Les fichiers sont servis : la vidéo et ses sous-titres.
+  const [webm, vtt] = await Promise.all([
+    page.request.get('/manuel/videos/tableau.webm'),
+    page.request.get('/manuel/videos/tableau.vtt'),
+  ]);
+  expect(webm.ok()).toBe(true);
+  expect(await vtt.text()).toMatch(/^WEBVTT/);
+});
+
+test('US-217 CA-3 : sans internet, un message remplace le lecteur ; le texte reste lisible @reel', async ({
+  page,
+  context,
+}) => {
+  await connecterSimule(page, 'organisateur');
+  await page.goto('/aide/tableau');
+  await expect(page.locator('video')).toBeVisible();
+  await context.setOffline(true);
+  const message = page.getByRole('note');
+  await expect(message).toContainText('Tutoriel vidéo disponible avec internet.');
+  await expect(message).toContainText('Le texte et les captures de ce chapitre restent lisibles hors ligne.');
+  await expect(page.locator('video')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tableau');
+  // Au retour du réseau, le lecteur revient.
+  await context.setOffline(false);
+  await expect(page.locator('video')).toBeVisible();
+});
