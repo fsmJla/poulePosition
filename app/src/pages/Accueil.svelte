@@ -24,7 +24,7 @@
   import MiniatureFeuille from '../composants/MiniatureFeuille.svelte';
   import { fichiersPropres } from '../lib/fichiers';
   import type { ClientPublic, ErreurPublic } from '../lib/publication';
-  import { cheminDirect } from '../lib/routes';
+  import { CHEMINS, cheminDirect } from '../lib/routes';
   import { textes } from '../lib/textes';
 
   interface Proprietes {
@@ -223,6 +223,8 @@
       {/if}
     {/if}
   </section>
+  <!-- US-200 : la page publique publie des noms de tireurs. -->
+  <p class="confidentialite"><Lien chemin={CHEMINS.confidentialite} {naviguer}>{textes.confidentialite.lien}</Lien></p>
 </main>
 
 <style>

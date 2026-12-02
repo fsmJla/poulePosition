@@ -229,6 +229,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-197](US-197-demander-un-acces.md) | Demander un accès par le lien d'invitation et confirmer son e-mail (P2) | E1 | Terminée | US-196, US-018, US-004 |
 | [US-198](US-198-prevenir-administrateurs.md) | Prévenir les administrateurs d'une demande d'accès (P2) | E1 | Terminée | US-197 |
 | [US-199](US-199-accepter-refuser-demande.md) | Accepter ou refuser une demande d'accès (P2) | E1 | Terminée | US-197, US-019 |
+| [US-200](US-200-confidentialite.md) | Informer sur les données personnelles et afficher les mentions légales (P1) | E11 | En cours | US-197 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.
 

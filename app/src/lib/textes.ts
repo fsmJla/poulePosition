@@ -1166,6 +1166,78 @@ export const textes = {
       ERREUR_INATTENDUE: 'Erreur inattendue du serveur : réessayez',
     } satisfies Record<ErreurProfil, string>,
   },
+  /** US-200 : page publique « Confidentialité et mentions légales » (RGPD art. 13, LCEN art. 6, ADR-0014). */
+  confidentialite: {
+    lien: 'Confidentialité et mentions légales',
+    titre: 'Confidentialité et mentions légales',
+    retour: "Retour à l'accueil",
+    responsable: {
+      titre: 'Responsable des données',
+      texte: (nom: string) =>
+        `${nom}, à titre personnel et bénévole, auteur de Poule Position. L'application sert à organiser les compétitions d'escrime du club, sans but commercial.`,
+      contact: 'Contact :',
+    },
+    donnees: {
+      titre: 'Données collectées, usage et durée de conservation',
+      categories: [
+        {
+          nom: 'Tireurs',
+          contenu:
+            'Nom, prénom, club, catégorie, sexe si l’épreuve l’exige, numéro de licence facultatif. Pas de date de naissance ni de coordonnées.',
+          usage:
+            'Organiser la compétition (poules, tableau, classement) et publier les résultats sur la page des spectateurs.',
+          duree: 'Un an au plus après la compétition.',
+        },
+        {
+          nom: 'Comptes des organisateurs',
+          contenu: 'Nom, e-mail, rôle. Le mot de passe n’est jamais conservé en clair.',
+          usage: 'Se connecter et gérer les compétitions du club.',
+          duree: 'Tant que le compte existe ; il est supprimé sur simple demande.',
+        },
+        {
+          nom: 'Demandes d’accès',
+          contenu: 'Nom et e-mail.',
+          usage: 'Vérifier l’adresse, puis permettre à un administrateur d’accepter ou de refuser la demande.',
+          duree:
+            'Effacée après 1 heure si l’adresse n’est pas confirmée, et dès son refus. Acceptée, elle devient un compte.',
+        },
+        {
+          nom: 'Sécurité',
+          contenu: 'Adresse IP et e-mails essayés lors des connexions échouées.',
+          usage: 'Bloquer les essais de mots de passe au hasard.',
+          duree: 'Effacés dès la fin du blocage, en général en moins d’une heure.',
+        },
+      ],
+      libelleContenu: 'Données',
+      libelleUsage: 'Usage',
+      libelleDuree: 'Conservation',
+      baseLegale:
+        'Base légale : l’intérêt légitime du club à organiser ses compétitions et à en publier les résultats (RGPD, article 6.1.f). Les données ne sont ni vendues, ni cédées, ni utilisées à des fins publicitaires.',
+    },
+    navigateur: {
+      titre: 'Cookies et stockage dans le navigateur',
+      texte:
+        'Aucun cookie publicitaire, aucune mesure d’audience. L’application garde dans votre navigateur ce qu’il faut pour fonctionner sans internet (session, compétitions en cours) ; ce stockage, strictement nécessaire, ne demande pas de consentement.',
+    },
+    hebergement: {
+      titre: 'Hébergement',
+      texte:
+        'Les données des compétitions et des comptes sont stockées par Cloudflare, en Europe. L’application est servie par Vercel. Les e-mails partent par OVHcloud, en France.',
+    },
+    droits: {
+      titre: 'Vos droits',
+      texte:
+        'Vous pouvez accéder à vos données, les faire rectifier ou effacer, vous opposer à leur traitement ou en demander la limitation, en écrivant à l’adresse de contact. Réponse sous un mois.',
+      cnil: 'Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL :',
+    },
+    mentions: {
+      titre: 'Mentions légales',
+      editeur: (nom: string) => `Éditeur et directeur de la publication : ${nom}, particulier.`,
+      hebergeurs: 'Hébergeurs :',
+      vercel: 'Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.',
+      cloudflare: 'Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis.',
+    },
+  },
   /** US-197 : pages publiques de la demande d'accès (planche 64, panneaux B, C et D). */
   acces: {
     demande: {

@@ -133,6 +133,8 @@
       <!-- US-019 : « Mot de passe oublié ? » mène à la demande d'un lien par e-mail. -->
       <p class="oubli"><Lien chemin={CHEMINS.motDePasseOublie} {naviguer}>{t.oubli}</Lien></p>
       <p class="retour"><Lien chemin={CHEMINS.accueil} {naviguer}>{t.retour}</Lien></p>
+      <!-- US-200 : information sur les données, là où on les saisit. -->
+      <p class="retour"><Lien chemin={CHEMINS.confidentialite} {naviguer}>{textes.confidentialite.lien}</Lien></p>
     </div>
   </main>
 </div>
