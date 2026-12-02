@@ -32,6 +32,7 @@
   } from '@poule-position/domaine';
   import type { SessionAppareil } from '../lib/stockage';
   import ConfirmationSuppression from '../composants/ConfirmationSuppression.svelte';
+  import BandeauPurge from '../composants/BandeauPurge.svelte';
   import BoutonIcone from '../composants/BoutonIcone.svelte';
   import Icone from '../composants/Icone.svelte';
   import IconesEtat from '../composants/IconesEtat.svelte';
@@ -898,6 +899,18 @@
             {/if}
             <button type="button" class="secondaire" onclick={() => (compteRattachement = null)}>{tr.fermer}</button>
           </div>
+        {/if}
+
+        <!-- US-203 (planche 65, A) : compétitions purgées d'ici 30 jours ; « Purger maintenant » pour un administrateur. -->
+        {#if donnees}
+          <BandeauPurge
+            {donnees}
+            {administrateur}
+            {horsLigne}
+            actions={accueil.actionsLot}
+            {naviguer}
+            surPurge={charger}
+          />
         {/if}
 
         <!-- US-060 CA-1 (planche 1) : une alerte d'une ligne annonce les épreuves à rattacher ; leur liste s'ouvre à la demande. -->

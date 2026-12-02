@@ -10,14 +10,17 @@ export const PREAVIS_PURGE_JOURS = 30;
 
 const MOTIF_JOUR = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** Jour calendaire (AAAA-MM-JJ) d'un instant, à l'heure de Paris. */
+let formatJour: Intl.DateTimeFormat | null = null;
+
+/** Jour calendaire (AAAA-MM-JJ) d'un instant, à l'heure de Paris (formateur créé une fois : il est coûteux). */
 export function jourDeInstant(instant: number): string {
-  return new Intl.DateTimeFormat('fr-CA', {
+  formatJour ??= new Intl.DateTimeFormat('fr-CA', {
     timeZone: FUSEAU_PURGE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(instant);
+  });
+  return formatJour.format(instant);
 }
 
 function decaler(jour: string, annees: number, jours: number): string {
@@ -92,7 +95,9 @@ export function elementsAPurger(donnees: DonneesPurge, aujourdhui: string, preav
   for (const epreuve of donnees.epreuves) {
     const competitionId = epreuve.rattachement?.competitionId;
     if (competitionId && competitions.has(competitionId)) {
-      parCompetition.set(competitionId, [...(parCompetition.get(competitionId) ?? []), epreuve]);
+      const liste = parCompetition.get(competitionId);
+      if (liste) liste.push(epreuve);
+      else parCompetition.set(competitionId, [epreuve]);
     } else seules.push(epreuve);
   }
 
@@ -101,7 +106,9 @@ export function elementsAPurger(donnees: DonneesPurge, aujourdhui: string, preav
   for (const competition of donnees.competitions) {
     const manifestationId = competition.manifestationId;
     if (manifestationId && manifestations.has(manifestationId)) {
-      competitionsDe.set(manifestationId, [...(competitionsDe.get(manifestationId) ?? []), competition]);
+      const liste = competitionsDe.get(manifestationId);
+      if (liste) liste.push(competition);
+      else competitionsDe.set(manifestationId, [competition]);
       continue;
     }
     const epreuves = parCompetition.get(competition.id) ?? [];

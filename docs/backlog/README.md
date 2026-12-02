@@ -232,7 +232,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-200](US-200-confidentialite.md) | Informer sur les données personnelles et afficher les mentions légales (P1) | E11 | Terminée | US-197 |
 | [US-201](US-201-purge-automatique.md) | Purger automatiquement les compétitions un an après leur date (P1) | E11 | En revue | US-041, US-042, US-039 |
 | [US-202](US-202-purge-sur-le-pc.md) | Purger aussi les copies d'un PC resté hors ligne (P2) | E11 | En revue | US-201 |
-| [US-203](US-203-annoncer-la-purge.md) | Annoncer la purge 30 jours avant et permettre de purger plus tôt (P2) | E11 | Prête | US-201, US-041, US-042 |
+| [US-203](US-203-annoncer-la-purge.md) | Annoncer la purge 30 jours avant et permettre de purger plus tôt (P2) | E11 | En revue | US-201, US-041, US-042 |
 | [US-204](US-204-purger-comptes-desactives.md) | Supprimer les comptes désactivés depuis un an (P2) | E11 | Prête | US-007, US-201 |
 | [US-205](US-205-journal-des-actions.md) | Enregistrer le journal des actions du club (P2) | E11 | Prête | US-201, US-204 |
 | [US-206](US-206-consulter-journal.md) | Consulter le journal des actions dans « Comptes » (P2) | E11 | Prête | US-205 |

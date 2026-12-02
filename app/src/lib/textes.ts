@@ -63,6 +63,9 @@ function nomDuTour(taille: number): string {
   return `Tableau de ${taille}`;
 }
 
+/** US-203 : « aucune épreuve », « 1 épreuve », « 3 épreuves ». */
+const nombreEpreuves = (n: number) => (n === 0 ? 'aucune épreuve' : `${n} épreuve${n > 1 ? 's' : ''}`);
+
 export const textes = {
   /** Nom affiché de l'application (US-014) ; le nom technique reste poulePosition. */
   nomApplication: 'Poule Position',
@@ -1165,6 +1168,34 @@ export const textes = {
       SERVEUR_NON_CONFIGURE: 'Serveur non configuré : enregistrement impossible',
       ERREUR_INATTENDUE: 'Erreur inattendue du serveur : réessayez',
     } satisfies Record<ErreurProfil, string>,
+  },
+  /** US-203 : annonce de la purge à un an sur l'accueil (planche 65, panneau A). */
+  purge: {
+    titre: 'Compétitions bientôt purgées',
+    alerte: (nombre: number) =>
+      nombre > 1
+        ? `${nombre} compétitions seront purgées d’ici 30 jours.`
+        : '1 compétition sera purgée d’ici 30 jours.',
+    explication: 'Un an après leur date, leurs tireurs, résultats et documents sont effacés (données personnelles).',
+    voir: 'Voir',
+    masquer: 'Masquer',
+    colonnes: { element: 'Compétition', date: 'Date', purgeeLe: 'Purgée le', actions: 'Actions' },
+    contenuManifestation: (competitions: number, epreuves: number) =>
+      `manifestation, ${competitions} compétition${competitions > 1 ? 's' : ''}, ${nombreEpreuves(epreuves)}`,
+    contenuCompetition: (epreuves: number) => nombreEpreuves(epreuves),
+    contenuEpreuve: 'épreuve',
+    ouvrir: 'Ouvrir pour exporter ›',
+    ouvrirNomme: (nom: string) => `Ouvrir ${nom} pour exporter`,
+    conseil: 'Pour garder les résultats, exportez chaque épreuve depuis sa page (« ⋯ › Exporter ») avant la purge.',
+    purgerMaintenant: 'Purger maintenant',
+    confirmation: (elements: number, epreuves: number) =>
+      `Effacer définitivement ${elements > 1 ? `ces ${elements} compétitions` : 'cette compétition'} et ${epreuves > 1 ? `leurs ${epreuves} épreuves` : epreuves === 1 ? 'son épreuve' : 'son contenu'} ?`,
+    purger: 'Purger',
+    enCoursPurge: 'Purge…',
+    annuler: 'Annuler',
+    faite: (nombre: number) => (nombre > 1 ? `${nombre} éléments purgés.` : 'Élément purgé.'),
+    incomplete: (noms: string[]) => `Purge incomplète, restent : ${noms.join(', ')}.`,
+    enCours: ' Une épreuve en cours bloque la purge immédiate ; la purge automatique l’effacera à sa date.',
   },
   /** US-200 : page publique « Confidentialité et mentions légales » (RGPD art. 13, LCEN art. 6, ADR-0014). */
   confidentialite: {

@@ -4,9 +4,9 @@
 - **Fonctionnalité :** purge à 1 an (exigences §4), ADR-0014
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-201, US-041, US-042
-- **Branche / PR :** —
+- **Branche / PR :** us/US-203-annoncer-la-purge
 
 ## Récit
 
@@ -59,6 +59,8 @@ Le bandeau et son détail s'affichent hors ligne, d'après les données du PC. �
 
 - « Purger maintenant » purge tous les éléments du bandeau ; pour un seul, la suppression avec contenu existe déjà
   (menu « ⋯ » de la manifestation ou de la compétition).
+- Sur l'accueil, un élément sans aucune date (compétition seule sans épreuve, épreuve sans date) n'est pas annoncé :
+  l'accueil ne connaît pas sa dernière modification. Le serveur, lui, le purge à sa date (US-201).
 
 ## Questions bloquantes
 
