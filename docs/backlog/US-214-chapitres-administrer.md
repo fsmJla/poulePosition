@@ -4,9 +4,9 @@
 - **Fonctionnalité :** hors exigences §3 (demande de l'utilisateur du 2026-12-02)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-208, US-210
-- **Branche / PR :** —
+- **Branche / PR :** us/US-214-chapitres-administrer
 
 ## Récit
 
@@ -58,3 +58,4 @@ Chapitres et captures lisibles hors ligne (US-208).
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E13) ; planche 66 et hypothèses validées par l'utilisateur. Prête. |
+| 2026-12-02 | Implémentée sur `us/US-214-chapitres-administrer` : chapitres « Comptes et accès » et « Journal et purge », chacun ouvert par « Réservé aux administrateurs du club » ; captures `comptes`, `journal-actions` (carte seule, filtrée) et `bandeau-purge` (manifestation datée de mars 2026, purgée dans les 30 jours de la date figée mais de moins d’un an côté serveur), compte organisateur fictif Hugo Bernard. « Aide » de « Comptes » vers son chapitre. Écarts : dates du journal et des connexions venues du serveur (changent à chaque exécution) ; champs de date au format du navigateur sans interface (dd/mm/yyyy). En revue. |

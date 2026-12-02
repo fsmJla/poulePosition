@@ -31,6 +31,8 @@ export const ORDRE_CHAPITRES: readonly { id: string; groupe: GroupeManuel; compo
   { id: 'ecran-direct', groupe: 'diffuser' },
   { id: 'sans-internet', groupe: 'diffuser' },
   { id: 'changer-de-pc', groupe: 'diffuser' },
+  { id: 'comptes-acces', groupe: 'administrer' },
+  { id: 'journal-purge', groupe: 'administrer' },
 ];
 
 /** Premier chapitre, ouvert par `/aide`. */

@@ -7,6 +7,7 @@ import {
   capturer,
   connecter,
   creerClubDemonstration,
+  creerManifestationBientotPurgee,
   fichierInscription,
   FORMATS,
   MAINTENANT,
@@ -167,6 +168,37 @@ const SCENARIOS: Scenario[] = [
     preparer: async (page, etat) => {
       await aller(page, `${etat.jouee}/impressions`);
       await expect(page.getByRole('heading', { level: 2, name: 'Impressions' })).toBeVisible({ timeout: 20_000 });
+    },
+  },
+  {
+    nom: 'comptes',
+    format: 'pc',
+    preparer: async (page) => {
+      await aller(page, '/comptes');
+      await expect(page.getByRole('cell', { name: 'Hugo Bernard', exact: true })).toBeVisible({ timeout: 20_000 });
+    },
+  },
+  {
+    nom: 'journal-actions',
+    format: 'pc',
+    preparer: async (page) => {
+      const carte = page.getByRole('region', { name: 'Journal des actions' });
+      await expect(carte.locator('tbody tr').first()).toBeVisible({ timeout: 20_000 });
+      // Une capture de la carte entière : on la raccourcit aux premières lignes en filtrant sur l'administratrice.
+      await carte.getByLabel('Par', { exact: true }).selectOption({ label: 'Claire Martin' });
+      await expect(carte.getByRole('button', { name: /Effacer les filtres/ })).toBeVisible();
+      return carte;
+    },
+  },
+  {
+    nom: 'bandeau-purge',
+    format: 'pc',
+    preparer: async (page, etat) => {
+      await creerManifestationBientotPurgee(etat.club.jeton);
+      await aller(page, '/organisateur');
+      await expect(page.getByText('1 compétition sera purgée d’ici 30 jours.')).toBeVisible({ timeout: 30_000 });
+      await page.getByRole('button', { name: 'Voir' }).click();
+      await expect(page.getByText('Tournoi de printemps').first()).toBeVisible();
     },
   },
   {

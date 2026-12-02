@@ -21,7 +21,7 @@ export const CHAPITRE_DE_LA_PAGE = {
   ecran: null,
   organisateur: CHAPITRE_ACCUEIL,
   motDePasse: CHAPITRE_ACCUEIL,
-  comptes: CHAPITRE_ACCUEIL,
+  comptes: 'comptes-acces',
   profil: CHAPITRE_ACCUEIL,
   creer: 'creer-competition',
   assistantManifestation: 'creer-competition',

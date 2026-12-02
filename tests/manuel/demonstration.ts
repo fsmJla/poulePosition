@@ -4,7 +4,7 @@
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { deriverCle, preparerDemandeInstallation } from '@poule-position/protocole';
+import { deriverCle, preparerCreationCompte, preparerDemandeInstallation } from '@poule-position/protocole';
 
 export const PORT_SERVEUR_MANUEL = 8793;
 export const PORT_APP_MANUEL = 4283;
@@ -52,6 +52,8 @@ export interface ClubDemonstration {
   manifestation: string;
   sabreJeunes: string;
   epee: string;
+  /** Session de l'administratrice, pour les données ajoutées en cours de route (US-214). */
+  jeton: string;
 }
 
 /** Installe l'administratrice et crée la manifestation et les compétitions de démonstration. */
@@ -109,7 +111,39 @@ export async function creerClubDemonstration(): Promise<ClubDemonstration> {
     201,
     'Compétition seule',
   );
-  return { manifestation: manifestation.id, sabreJeunes: ids[0] as string, epee: ids[1] as string };
+  // US-214 : un second compte, organisateur fictif.
+  const { demande } = await preparerCreationCompte({
+    email: 'hugo.bernard@club-demonstration.test',
+    nom: 'Hugo Bernard',
+    role: 'organisateur',
+  });
+  await verifier(await appeler('/comptes', demande, jeton), 201, 'Compte organisateur');
+  return { manifestation: manifestation.id, sabreJeunes: ids[0] as string, epee: ids[1] as string, jeton };
+}
+
+/**
+ * US-214 : une manifestation passée, dont la date de purge tombe dans les 30 jours de la date figée : l'accueil
+ * l'annonce. Côté serveur (date réelle), elle a moins d'un an : la purge automatique ne l'efface pas.
+ */
+export async function creerManifestationBientotPurgee(jeton: string): Promise<void> {
+  const { manifestation } = (await verifier(
+    await appeler(
+      '/manifestations',
+      { nom: 'Tournoi de printemps', debut: '2026-03-21', fin: '2026-03-22', lieu: null, commentaire: null },
+      jeton,
+    ),
+    201,
+    'Manifestation bientôt purgée',
+  )) as { manifestation: { id: string } };
+  await verifier(
+    await appeler(
+      '/competitions',
+      { manifestationId: manifestation.id, nom: 'Sabre', arme: 'sabre', commentaire: null },
+      jeton,
+    ),
+    201,
+    'Compétition bientôt purgée',
+  );
 }
 
 /** Tireuses inventées de l'épreuve de démonstration (nom, prénom, club fictif). */
