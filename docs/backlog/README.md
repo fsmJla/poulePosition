@@ -229,7 +229,13 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-197](US-197-demander-un-acces.md) | Demander un accès par le lien d'invitation et confirmer son e-mail (P2) | E1 | Terminée | US-196, US-018, US-004 |
 | [US-198](US-198-prevenir-administrateurs.md) | Prévenir les administrateurs d'une demande d'accès (P2) | E1 | Terminée | US-197 |
 | [US-199](US-199-accepter-refuser-demande.md) | Accepter ou refuser une demande d'accès (P2) | E1 | Terminée | US-197, US-019 |
-| [US-200](US-200-confidentialite.md) | Informer sur les données personnelles et afficher les mentions légales (P1) | E11 | En cours | US-197 |
+| [US-200](US-200-confidentialite.md) | Informer sur les données personnelles et afficher les mentions légales (P1) | E11 | Terminée | US-197 |
+| [US-201](US-201-purge-automatique.md) | Purger automatiquement les compétitions un an après leur date (P1) | E11 | Prête | US-041, US-042, US-039 |
+| [US-202](US-202-purge-sur-le-pc.md) | Purger aussi les copies d'un PC resté hors ligne (P2) | E11 | Prête | US-201 |
+| [US-203](US-203-annoncer-la-purge.md) | Annoncer la purge 30 jours avant et permettre de purger plus tôt (P2) | E11 | Prête | US-201, US-041, US-042 |
+| [US-204](US-204-purger-comptes-desactives.md) | Supprimer les comptes désactivés depuis un an (P2) | E11 | Prête | US-007, US-201 |
+| [US-205](US-205-journal-des-actions.md) | Enregistrer le journal des actions du club (P2) | E11 | Prête | US-201, US-204 |
+| [US-206](US-206-consulter-journal.md) | Consulter le journal des actions dans « Comptes » (P2) | E11 | Prête | US-205 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.
 
