@@ -180,9 +180,12 @@ export function fichierInscription() {
   return { name: 'inscription.xml', mimeType: 'text/xml', buffer: Buffer.from(xml, 'utf-8') };
 }
 
-/** Ouvre l'application à la date figée, en mode clair, et connecte l'administratrice. */
-export async function connecter(page: Page): Promise<void> {
-  await page.clock.setFixedTime(MAINTENANT);
+/**
+ * Ouvre l'application en mode clair et connecte l'administratrice ; à la date figée pour les captures, à la date du jour
+ * pour les vidéos (US-216), où les onglets suivants doivent retrouver la session.
+ */
+export async function connecter(page: Page, figer = true): Promise<void> {
+  if (figer) await page.clock.setFixedTime(MAINTENANT);
   await page.goto('/connexion');
   await page.getByLabel('E-mail').fill(ADMINISTRATRICE.email);
   await page.getByLabel('Mot de passe', { exact: true }).fill(ADMINISTRATRICE.motDePasse);

@@ -246,7 +246,7 @@ Statuts : `À spécifier` → `Prête` → `En cours` → `En revue` → `Termin
 | [US-213](US-213-chapitres-diffuser-hors-ligne.md) | Rédiger les chapitres « Diffuser et hors ligne » du manuel (P2) | E13 | En revue | US-208, US-210 |
 | [US-214](US-214-chapitres-administrer.md) | Rédiger les chapitres « Administrer » du manuel (P2) | E13 | En revue | US-208, US-210 |
 | [US-215](US-215-guide-arbitre.md) | Consulter le guide de l'arbitre depuis le smartphone (P2) | E13 | En revue | US-208, US-210 |
-| [US-216](US-216-tutoriels-video.md) | Enregistrer les tutoriels vidéo sous-titrés (technique) (P2) | E13 | Prête | US-210 |
+| [US-216](US-216-tutoriels-video.md) | Enregistrer les tutoriels vidéo sous-titrés (technique) (P2) | E13 | En revue | US-210 |
 | [US-217](US-217-videos-dans-manuel.md) | Regarder les tutoriels vidéo dans le manuel (P2) | E13 | Prête | US-208, US-216 |
 
 Le découpage des fonctionnalités en US fines (**étape 4**, exigences §11) se fait Epic par Epic.

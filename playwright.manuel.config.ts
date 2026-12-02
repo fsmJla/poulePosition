@@ -1,4 +1,4 @@
-// Captures du manuel utilisateur (US-210) : `npm run manuel:captures`. Lancé à la main quand l'interface change, jamais
+// Captures du manuel utilisateur (US-210) : `npm run manuel:captures` ; tutoriels vidéo (US-216) : `npm run manuel:videos`. Lancé à la main quand l'interface change, jamais
 // en CI ni contre la preview (quota des Durable Objects). Serveur et application dédiés (ports 8793 et 4283, build dans
 // `app/dist-manuel`), avec un club de démonstration neuf à chaque lancement (CLUB_ID unique) : les captures ne montrent
 // que des données inventées, jamais le club des E2E.
@@ -13,12 +13,16 @@ const club = `demonstration-${Date.now()}`;
 
 export default defineConfig({
   testDir: 'tests/manuel',
-  testMatch: '*.manuel.ts',
   // Les captures partagent le club de démonstration : une à la fois, dans l'ordre.
   workers: 1,
   fullyParallel: false,
   reporter: 'list',
-  timeout: 120_000,
+  timeout: 300_000,
+  projects: [
+    { name: 'captures', testMatch: 'captures.manuel.ts' },
+    // US-216 : actions ralenties, pour qu'on les suive à l'écran.
+    { name: 'videos', testMatch: 'videos.manuel.ts', use: { launchOptions: { slowMo: 250 } } },
+  ],
   use: {
     ...devices['Desktop Chrome'],
     baseURL: `http://localhost:${PORT_APP_MANUEL}`,

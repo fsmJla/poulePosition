@@ -72,6 +72,8 @@
   "app/src/manuel/fr/journal-purge.md": ["manuel"],
   "app/src/manuel/fr/arbitre.md": ["manuel", "guide-arbitre"],
   "app/src/composants/manuel/GuideArbitre.svelte": ["guide-arbitre"],
+  "tests/manuel/videos.manuel.ts": ["manuel-videos"],
+  "tests/manuel/tutoriel.ts": ["manuel-videos"],
   "app/src/pages/AssistantManifestation.svelte": ["assistant", "creer", "manifestation", "adresse-lieu", "plan-lieu"],
   "app/src/pages/GrilleEpreuves.svelte": [
     "annuler-bouton",
