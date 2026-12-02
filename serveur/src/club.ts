@@ -20,6 +20,9 @@ import {
   estVide,
   estVideCompetition,
   estVisibleDuPublic,
+  elementsAPurger,
+  jourDeInstant,
+  type ElementPurge,
   type DonneesCompetition,
   type EpreuvePublique,
   type EpreuveASupprimer,
@@ -53,7 +56,12 @@ import {
 } from '@poule-position/protocole';
 import type { DemandeEcran, Ecran, EcranPublic, ReglagesEcran, VueImposee } from '@poule-position/protocole';
 import type { Env } from './index';
-import { requetesCompetitionsSeules, requetesInversionVocabulaire, type ColonneSql } from './logique';
+import {
+  LIMITE_SUPPRESSION_CONTENU,
+  requetesCompetitionsSeules,
+  requetesInversionVocabulaire,
+  type ColonneSql,
+} from './logique';
 import { ListeEnMemoire, type Lecture } from './liste-en-memoire';
 import { deciderSuppression } from './replication';
 import { StockageFichiers, type ResultatDepot } from './fichiers';
@@ -108,6 +116,10 @@ export type ResultatCompte =
 const COLONNES = `id, email, nom, role, sel, verificateur, actif, temporaire, version_mdp AS versionMdp,
   derniere_connexion AS derniereConnexion, avatar`;
 
+/** US-201 : la purge à un an passe une fois par jour ; un morceau inachevé reprend une minute plus tard. */
+const JOUR_MS = 24 * 60 * 60 * 1000;
+const REPRISE_PURGE_MS = 60 * 1000;
+
 /** CA-4 : journal du Worker, pour repérer un tableau dont le parcours devient coûteux (quota de lignes lues). */
 const signalerLecture = (liste: string) => (lignesLues: number) =>
   console.log(JSON.stringify({ evenement: 'liste_lue', liste, lignesLues }));
@@ -142,6 +154,8 @@ export class Club extends DurableObject<Env> {
     // US-134 : sockets de contrôle des écrans en hibernation ; le ping reçoit son pong sans réveiller l'objet.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(MESSAGE_PING, MESSAGE_PONG));
     this.fichiers = new StockageFichiers(ctx.storage.sql, signalerLecture('fichiers'));
+    // US-201 : l'alarme porte aussi la purge quotidienne ; elle est programmée dès le premier réveil du club.
+    void ctx.blockConcurrencyWhile(async () => this.programmerPurge(await this.prochainePurge()));
     ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS comptes (
         id TEXT PRIMARY KEY,
@@ -531,6 +545,12 @@ export class Club extends DurableObject<Env> {
     this.ctx.storage.sql.exec('DELETE FROM essais_comptes WHERE expire_le <= ?', maintenant);
     this.ctx.storage.sql.exec('DELETE FROM demandes_reinitialisation WHERE expire_le <= ?', maintenant);
     this.ctx.storage.sql.exec('DELETE FROM demandes_acces WHERE confirmee_le IS NULL AND expire_le <= ?', maintenant);
+    let purge = await this.prochainePurge();
+    if (purge <= maintenant) {
+      const { reste } = await this.purger(maintenant);
+      purge = maintenant + (reste ? Math.min(REPRISE_PURGE_MS, this.intervallePurge()) : this.intervallePurge());
+      await this.ctx.storage.put('prochainePurge', purge);
+    }
     const [suivant] = this.ctx.storage.sql
       .exec<{ prochain: number | null }>(
         `SELECT MIN(expire_le) AS prochain FROM (
@@ -538,7 +558,67 @@ export class Club extends DurableObject<Env> {
            UNION ALL SELECT expire_le FROM demandes_acces WHERE confirmee_le IS NULL)`,
       )
       .toArray();
-    if (suivant?.prochain) await this.ctx.storage.setAlarm(suivant.prochain);
+    await this.ctx.storage.setAlarm(Math.min(suivant?.prochain ?? purge, purge));
+  }
+
+  /** US-201 : intervalle entre deux purges (un jour ; plus court dans les tests d'intégration). */
+  private intervallePurge(): number {
+    const intervalle = Number(this.env.INTERVALLE_PURGE_MS);
+    return intervalle > 0 ? intervalle : JOUR_MS;
+  }
+
+  /** US-201 : date de la prochaine purge, fixée au premier réveil du club. */
+  private async prochainePurge(): Promise<number> {
+    const date = await this.ctx.storage.get<number>('prochainePurge');
+    if (date !== undefined) return date;
+    const premiere = Date.now() + this.intervallePurge();
+    await this.ctx.storage.put('prochainePurge', premiere);
+    return premiere;
+  }
+
+  /**
+   * US-201 CA-2 à CA-5 : efface ce dont la date de purge est atteinte, comme une suppression avec contenu (US-041,
+   * US-042), même une épreuve en cours. Au plus `LIMITE_SUPPRESSION_CONTENU` épreuves par passage (sous-requêtes du plan
+   * gratuit, ADR-0020) ; `reste` dit qu'il faut repasser. Les pierres tombales font effacer les copies des PC (US-039).
+   */
+  async purger(maintenant: number): Promise<{ purges: ElementPurge[]; reste: boolean }> {
+    const elements = elementsAPurger(
+      {
+        manifestations: this.listeManifestations.obtenir(),
+        competitions: this.listeCompetitions.obtenir(),
+        epreuves: this.lignesIndex().map(({ id, nom, date, rattachement, modifieeLe }) => ({
+          id,
+          nom,
+          date,
+          rattachement: rattachement ?? null,
+          modifieeLe,
+        })),
+      },
+      jourDeInstant(maintenant),
+    );
+    let budget = LIMITE_SUPPRESSION_CONTENU;
+    const purges: ElementPurge[] = [];
+    for (const element of elements) {
+      const lot = element.epreuves.slice(0, budget);
+      if (lot.length > 0) {
+        const aEffacer = await this.supprimerEpreuves(lot);
+        await Promise.all(aEffacer.map((id) => this.objetEpreuve(id).supprimer()));
+        budget -= lot.length;
+      }
+      if (lot.length < element.epreuves.length) return { purges, reste: true };
+      if (element.sorte === 'manifestation') await this.supprimerManifestationEtCompetitions(element.id);
+      if (element.sorte === 'competition' && this.lireCompetition(element.id))
+        await this.supprimerCompetition(element.id);
+      purges.push(element);
+      console.log(JSON.stringify({ evenement: 'purge', sorte: element.sorte, id: element.id, epreuves: lot.length }));
+      if (budget === 0) return { purges, reste: purges.length < elements.length };
+    }
+    return { purges, reste: false };
+  }
+
+  /** DO d'une épreuve du club (même nom que dans le Worker, ADR-0014). */
+  private objetEpreuve(epreuveId: string) {
+    return this.env.EPREUVES.get(this.env.EPREUVES.idFromName(`epreuve:${this.env.CLUB_ID}:${epreuveId}`));
   }
 
   private lireEssais(email: string): Essais {

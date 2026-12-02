@@ -132,6 +132,8 @@ export interface Env {
   SMTP_MOT_DE_PASSE?: string;
   /** Adresse de l'application de production, pour les liens envoyés par e-mail (US-019). */
   URL_APPLICATION: string;
+  /** US-201 : intervalle entre deux purges, en millisecondes ; absent : un jour. Réglé court par les tests. */
+  INTERVALLE_PURGE_MS?: string;
 }
 
 export default {

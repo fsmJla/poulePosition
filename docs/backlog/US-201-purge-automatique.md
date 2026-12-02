@@ -4,9 +4,9 @@
 - **Fonctionnalité :** purge à 1 an (exigences §4), ADR-0014
 - **Priorité :** P1
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-041, US-042, US-039
-- **Branche / PR :** —
+- **Branche / PR :** us/US-201-purge-automatique
 
 ## Récit
 
@@ -61,7 +61,7 @@ La purge se fait sur le serveur. Un PC hors ligne garde sa copie jusqu'à sa pro
 
 ## Hypothèses
 
-- Le jour de purge se calcule en heure de Paris ; la purge passe chaque nuit vers 3 h.
+- Le jour de purge se calcule en heure de Paris ; la purge passe une fois par jour (24 h après le passage précédent).
 - La purge s'exécute dans l'alarme du DO `Club` (qui purge déjà les demandes expirées), et non dans un DO
   `Competition` par compétition comme l'envisageait l'ADR-0014 : un seul réveil par jour, sur le plan gratuit.
 - Les écrans géants restent (ce sont des réglages, sans donnée personnelle) ; seules leurs références aux épreuves
