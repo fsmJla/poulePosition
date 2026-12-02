@@ -4,9 +4,9 @@
 - **Fonctionnalité :** hors exigences §3 (demande de l'utilisateur du 2026-12-02)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-208, US-210
-- **Branche / PR :** —
+- **Branche / PR :** us/US-212-chapitres-derouler
 
 ## Récit
 
@@ -57,3 +57,4 @@ Chapitres et captures lisibles hors ligne (US-208).
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E13) ; planche 66 et hypothèses validées par l'utilisateur. Prête. |
+| 2026-12-02 | Implémentée sur `us/US-212-chapitres-derouler` : chapitres « Poules », « Saisie sur smartphone », « Tableau » et « Impressions » ; captures `poules-constituer`, `acces-qr` (section seule), `poules-jouees`, `tableau`, `impressions`, sur l’épreuve M15 Dames et une épreuve « Seniors Dames » d’épée importée poules jouées et tableau entamé (journal fabriqué avec les règles du domaine). « Aide » des écrans poules, classement, tableau, impressions et paramètres vers leur chapitre. En revue. |

@@ -4,9 +4,9 @@
 - **Fonctionnalité :** hors exigences §3 (demande de l'utilisateur du 2026-12-02)
 - **Priorité :** P2
 - **Type :** technique
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-208
-- **Branche / PR :** —
+- **Branche / PR :** us/US-210-captures-manuel
 
 ## Récit
 
@@ -58,3 +58,4 @@ Sans objet : outil de développement, lancé en local.
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E13) ; planche 66 et hypothèses validées par l'utilisateur. Prête. |
+| 2026-12-02 | Implémentée sur `us/US-210-captures-manuel` : `npm run manuel:captures` (`playwright.manuel.config.ts`, `tests/manuel/`), serveur et app dédiés (8793 / 4283, `app/dist-manuel`), club de démonstration neuf à chaque lancement (administratrice fictive Claire Martin, domaine `.test`), horloge figée au 06/03/2027, mode clair, WebP converti par Chromium ; première capture `accueil-organisateur` citée dans « Premiers pas ». Deux lancements donnent des fichiers identiques. Captures précachées (webp). En revue. |

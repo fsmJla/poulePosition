@@ -23,6 +23,7 @@
     cheminNouvelleCompetition,
     CHEMIN_NOUVELLE_COMPETITION_SEULE,
     CHEMINS,
+    cheminChapitre,
   } from '../lib/routes';
   import { textes } from '../lib/textes';
 
@@ -76,7 +77,7 @@
   <FilAriane niveaux={filSousAccueil(t.bouton, [], textes.entete.accueil)} {naviguer} />
   <h1>{t.titre}</h1>
   <p class="intro">{t.intro}</p>
-  <p><Lien chemin={CHEMINS.aideOrganisation} {naviguer}>{t.lienAide}</Lien></p>
+  <p><Lien chemin={cheminChapitre('organisation')} {naviguer}>{t.lienAide}</Lien></p>
 
   <div class="cartes" role="group" aria-label={t.cartes}>
     <!-- CA-2 : « Une manifestation » (le plus courant) ouvre l'assistant. -->

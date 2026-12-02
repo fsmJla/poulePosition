@@ -23,12 +23,23 @@
     naviguer: (chemin: string) => void;
     /** US-062 : liste du club, lue au premier usage du champ de recherche. */
     accueil: Accueil;
+    /** US-209 : adresse ouverte par « Aide » : le chapitre du manuel de l'écran courant. */
+    aide?: string;
     locale?: boolean;
     /** US-131 : ouvre la fenêtre « Sauvegarde automatique » ; absent sans l'API du navigateur (entrée grisée). */
     surSauvegarde?: (() => void) | undefined;
   }
 
-  let { compte, surDeconnexion, surOubli, naviguer, accueil, locale = false, surSauvegarde }: Proprietes = $props();
+  let {
+    compte,
+    surDeconnexion,
+    surOubli,
+    naviguer,
+    accueil,
+    aide = CHEMINS.manuel,
+    locale = false,
+    surSauvegarde,
+  }: Proprietes = $props();
 
   const t = textes.organisateur.oublier;
   const te = textes.entete;
@@ -80,7 +91,7 @@
           >
         {/if}
       {/if}
-      <BoutonIcone icone="aide" nom={te.aide} chemin={CHEMINS.aideOrganisation} {naviguer} surMarque />
+      <BoutonIcone icone="aide" nom={te.aide} chemin={aide} {naviguer} surMarque />
       <!-- US-067 : les trois icônes de thème restent visibles sur écran large, sans menu à ouvrir. -->
       <SelecteurTheme surMarque grand />
     {/if}
@@ -89,6 +100,7 @@
       {naviguer}
       {surDeconnexion}
       surOubli={() => (aConfirmer = true)}
+      {aide}
       {etroit}
       {enLigne}
       {surSauvegarde}

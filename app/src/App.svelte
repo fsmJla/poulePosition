@@ -54,7 +54,9 @@
   import Impressions from './pages/Impressions.svelte';
   import Imprimer from './pages/Imprimer.svelte';
   import GrilleEpreuves from './pages/GrilleEpreuves.svelte';
-  import AideOrganisation from './pages/AideOrganisation.svelte';
+  import Manuel from './pages/Manuel.svelte';
+  import GuideArbitre from './composants/manuel/GuideArbitre.svelte';
+  import { cheminAide } from './lib/aide-contextuelle';
   import AssistantManifestation from './pages/AssistantManifestation.svelte';
   import Creer from './pages/Creer.svelte';
   import NouvelleEpreuve from './pages/NouvelleEpreuve.svelte';
@@ -413,6 +415,9 @@
   {:else if route.page === 'confidentialite'}
     <BarreOutils connexion={{ connecte: session !== null, naviguer }} />
     <Confidentialite {naviguer} />
+  {:else if route.page === 'manuel' && !session}
+    <!-- US-215 CA-4 : le guide de l'arbitre, seul chapitre du manuel ouvert sans compte. -->
+    <GuideArbitre {naviguer} />
   {:else if session}
     <!-- Pages réservées : entête commun (US-014) ; action principale tiffany (US-054, app.css). -->
     <div class="pages-connectees">
@@ -422,6 +427,7 @@
         {surOubli}
         {naviguer}
         {accueil}
+        aide={cheminAide(route.page)}
         locale={estLocale(session)}
         surSauvegarde={choisirDossier ? () => (fenetreSauvegarde = true) : undefined}
       />
@@ -487,8 +493,8 @@
         {/key}
       {:else if route.page === 'creer'}
         <Creer {accueil} {naviguer} />
-      {:else if route.page === 'aideOrganisation'}
-        <AideOrganisation {naviguer} />
+      {:else if route.page === 'manuel'}
+        <Manuel chapitre={route.chapitre} {naviguer} />
       {:else if route.page === 'manifestation' && route.manifestationId}
         {#key route.manifestationId}
           <Manifestation

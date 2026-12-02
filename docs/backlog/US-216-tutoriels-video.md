@@ -4,9 +4,9 @@
 - **Fonctionnalité :** hors exigences §3 (demande de l'utilisateur du 2026-12-02)
 - **Priorité :** P2
 - **Type :** technique
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-210
-- **Branche / PR :** —
+- **Branche / PR :** us/US-216-tutoriels-video
 
 ## Récit
 
@@ -61,3 +61,4 @@ Sans objet : outil de développement, lancé en local.
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E13) ; planche 66 et hypothèses validées par l'utilisateur. Prête. |
+| 2026-12-02 | Implémentée sur `us/US-216-tutoriels-video` : `npm run manuel:videos` (projet « videos » de `playwright.manuel.config.ts`, actions ralenties), `tests/manuel/tutoriel.ts` (carton de titre, étapes sous-titrées, WebVTT, recompression VP9 par le ffmpeg de Playwright, refus au-delà de 5 Mo, fichiers remplacés seulement en cas de succès) et six clips : creer-competition, emargement-poules, saisie-table, guide-arbitre (smartphone), tableau, ecran-direct ; 380 à 760 Ko chacun, 3,3 Mo en tout. Écart au CA-2 : les clips durent de 25 à 50 s (pas d’allongement artificiel), à faire trancher à la recette. Test des fichiers : `tests/e2e/manuel-videos.spec.ts`. En revue. |

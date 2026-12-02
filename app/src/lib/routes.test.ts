@@ -3,6 +3,7 @@ import {
   cheminEpreuve,
   cheminFormuleEpreuve,
   cheminEmargementEpreuve,
+  cheminChapitre,
   cheminClassementEpreuve,
   cheminTableauEpreuve,
   cheminImpressionsEpreuve,
@@ -303,14 +304,35 @@ describe('plan de la manifestation (US-049)', () => {
 });
 
 describe('point d’entrée « Créer » (US-046)', () => {
-  it('CA-2 et CA-3 : « /creer » et « /creer/aide » sont des pages réservées aux comptes connectés', () => {
+  it('CA-2 : « /creer » est une page réservée aux comptes connectés', () => {
     expect(CHEMINS.creer).toBe('/creer');
-    expect(CHEMINS.aideOrganisation).toBe('/creer/aide');
     expect(resoudreRoute('/creer', true)).toEqual({ page: 'creer' });
     expect(resoudreRoute('/creer/', true)).toEqual({ page: 'creer' });
-    expect(resoudreRoute('/creer/aide', true)).toEqual({ page: 'aideOrganisation' });
     expect(resoudreRoute('/creer', false)).toEqual({ redirection: CHEMINS.connexion });
-    expect(resoudreRoute('/creer/aide', false)).toEqual({ redirection: CHEMINS.connexion });
+  });
+});
+
+describe('manuel utilisateur (US-208)', () => {
+  it('US-208 CA-1 / CA-2 : « /aide » et « /aide/<chapitre> » ouvrent le manuel, réservé aux comptes connectés', () => {
+    expect(CHEMINS.manuel).toBe('/aide');
+    expect(cheminChapitre('poules')).toBe('/aide/poules');
+    expect(resoudreRoute('/aide', true)).toEqual({ page: 'manuel' });
+    expect(resoudreRoute('/aide/poules', true)).toEqual({ page: 'manuel', chapitre: 'poules' });
+    expect(resoudreRoute('/aide/poules/', true)).toEqual({ page: 'manuel', chapitre: 'poules' });
+    expect(resoudreRoute('/aide/Pas Valide', true)).toEqual({ redirection: CHEMINS.accueil });
+    expect(resoudreRoute('/aide', false)).toEqual({ redirection: CHEMINS.connexion });
+    expect(resoudreRoute('/aide/poules', false)).toEqual({ redirection: CHEMINS.connexion });
+  });
+
+  it('US-215 CA-4 : le guide de l’arbitre s’ouvre sans compte, même au mot de passe temporaire', () => {
+    expect(resoudreRoute('/aide/arbitre', false)).toEqual({ page: 'manuel', chapitre: 'arbitre' });
+    expect(resoudreRoute('/aide/arbitre', true, true)).toEqual({ page: 'manuel', chapitre: 'arbitre' });
+    expect(resoudreRoute('/aide/poules', true, true)).toEqual({ redirection: CHEMINS.motDePasse });
+  });
+
+  it('US-208 CA-3 : l’ancienne adresse « /creer/aide » mène au chapitre « Comment ça s’organise »', () => {
+    expect(resoudreRoute('/creer/aide', true)).toEqual({ redirection: '/aide/organisation' });
+    expect(resoudreRoute('/creer/aide/', false)).toEqual({ redirection: '/aide/organisation' });
   });
 });
 

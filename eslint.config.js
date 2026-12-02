@@ -9,6 +9,7 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/',
       '**/dist/',
+      '**/dist-manuel/',
       '**/.wrangler/',
       'coverage/',
       'playwright-report/',

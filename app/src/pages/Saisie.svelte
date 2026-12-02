@@ -5,6 +5,7 @@
   import { onMount } from 'svelte';
   import AccesArbitre from '../composants/AccesArbitre.svelte';
   import EnteteSaisie from '../composants/EnteteSaisie.svelte';
+  import GuideArbitre from '../composants/manuel/GuideArbitre.svelte';
   import MatchsPiste from '../composants/MatchsPiste.svelte';
   import LectureFeuille from '../composants/LectureFeuille.svelte';
   import QuiEtesVous from '../composants/QuiEtesVous.svelte';
@@ -47,6 +48,8 @@
   let etat = $state<EtatSaisie | null>(null);
   let memoire = $state<MemoireSaisie | null>(null);
   let sansJeton = $state(false);
+  /** US-215 : guide de l'arbitre ouvert par-dessus la saisie, qui reste en place dessous (rien n'est perdu). */
+  let guideOuvert = $state(false);
   let changerPiste = $state(false);
 
   onMount(() => {
@@ -200,7 +203,11 @@
 </script>
 
 <div class="saisie">
-  {#if !enSaisie && !enTableau}<EnteteSaisie epreuve={enTete} table={etat?.table ?? false} />{/if}
+  {#if !enSaisie && !enTableau}<EnteteSaisie
+      epreuve={enTete}
+      table={etat?.table ?? false}
+      aide={() => (guideOuvert = true)}
+    />{/if}
 
   {#if refus}
     <main class="message"><p role="alert">{t.refus[refus]}</p></main>
@@ -335,6 +342,12 @@
       if (photo && demandePhoto) lecture = { ...demandePhoto, photo };
     }}
   />
+
+  {#if guideOuvert}
+    <div class="guide-arbitre" role="dialog" aria-modal="true" aria-label={textes.manuel.guideArbitre}>
+      <GuideArbitre surRetour={() => (guideOuvert = false)} />
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -362,5 +375,14 @@
   .message p {
     margin: 0;
     font-size: 1.0625rem;
+  }
+
+  /* US-215 : le guide de l'arbitre couvre l'écran, au-dessus de la saisie. */
+  .guide-arbitre {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    overflow-y: auto;
+    background: var(--fond);
   }
 </style>

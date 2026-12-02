@@ -4,9 +4,9 @@
 - **Fonctionnalité :** hors exigences §3 (demande de l'utilisateur du 2026-12-02)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-208, US-216
-- **Branche / PR :** —
+- **Branche / PR :** us/US-217-videos-dans-manuel
 
 ## Récit
 
@@ -58,3 +58,4 @@ Vidéos lues en ligne seulement (non précachées, décision du 2026-12-02) ; me
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E13) ; planche 66 et hypothèses validées par l'utilisateur. Prête. |
+| 2026-12-02 | Implémentée sur `us/US-217-videos-dans-manuel` : bloc Markdown `![légende](video:nom?apercu=capture)`, composant `TutorielVideo` (aperçu, contrôles, sous-titres français `default`, jamais de lecture automatique ; sans réseau ou réseau perdu, message de la planche 66 panneau C, le lecteur revient avec le réseau), six vidéos placées dans leurs chapitres, non précachées. En revue. |

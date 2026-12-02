@@ -4,9 +4,9 @@
 - **Fonctionnalité :** hors exigences §3 (demande de l'utilisateur du 2026-12-02)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-208, US-210
-- **Branche / PR :** —
+- **Branche / PR :** us/US-215-guide-arbitre
 
 ## Récit
 
@@ -59,3 +59,4 @@ Le guide fait partie de l'application déjà chargée par le smartphone : il res
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E13) ; planche 66 et hypothèses validées par l'utilisateur. Prête. |
+| 2026-12-02 | Implémentée sur `us/US-215-guide-arbitre` : chapitre « Guide de l’arbitre » (groupe « Arbitres »), composant `GuideArbitre` ouvert par « ? » de l’entête de la saisie, en surimpression (« ‹ Retour à la saisie » le referme sans rien perdre ; pas de « ? » pendant la saisie d’un match, l’entête y étant masqué), et page publique `/aide/arbitre` sans compte (`CHAPITRES_PUBLICS`). Captures `arbitre-matchs` et `arbitre-saisie` sur un téléphone simulé (arbitre fictif Paul Girard). Apostrophes du manuel rendues typographiques (’). Écart : sur 390 px, l’entête de la saisie tronque davantage la marque et l’épreuve avec le « ? ». En revue. |

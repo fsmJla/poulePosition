@@ -34,7 +34,7 @@ test('US-017 CA-2 : le menu montre l’avatar, le nom, l’e-mail, puis les troi
     'Éditer le profil',
     // US-131 : la sauvegarde automatique est un bouton si le navigateur a le sélecteur de dossier, grisée sinon.
     ...((await avecSelecteurDossier(page)) ? ['Sauvegarde automatique…'] : []),
-    ...(etroit(page) ? ['Créer', 'Comment ça s’organise', 'Clair', 'Sombre', 'Auto'] : []),
+    ...(etroit(page) ? ['Créer', 'Aide', 'Clair', 'Sombre', 'Auto'] : []),
     'Se déconnecter',
     'Se déconnecter et oublier cet appareil',
   ]);

@@ -9,9 +9,11 @@
     /** « M13 Dames · Sabre », ou rien tant que la vue n'est pas reçue. */
     epreuve: string | null;
     table: boolean;
+    /** US-215 : ouvre le guide de l'arbitre ; absent, pas de bouton « ? ». */
+    aide?: () => void;
   }
 
-  let { epreuve, table }: Proprietes = $props();
+  let { epreuve, table, aide }: Proprietes = $props();
 
   const t = textes.saisie;
 </script>
@@ -25,6 +27,15 @@
     <span class="point" aria-hidden="true"></span>
     {table ? t.tableConnectee : t.tableDeconnectee}
   </span>
+  {#if aide}
+    <button
+      type="button"
+      class="aide"
+      aria-label={textes.manuel.guideArbitre}
+      title={textes.manuel.guideArbitre}
+      onclick={aide}>?</button
+    >
+  {/if}
   <SelecteurTheme surMarque />
 </header>
 
@@ -91,5 +102,18 @@
 
   .connectee .point {
     background: var(--etat-ok);
+  }
+
+  /* US-215 (planche 66, panneau B1) : « ? » rond, cible de 44 px. */
+  .aide {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 1px solid color-mix(in srgb, var(--sur-marque) 50%, transparent);
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: 700 1rem var(--police-texte);
+    cursor: pointer;
   }
 </style>
