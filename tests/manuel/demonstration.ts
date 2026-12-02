@@ -3,7 +3,7 @@
 // PC pilote des épreuves.
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { deriverCle, preparerDemandeInstallation } from '@poule-position/protocole';
 
 export const PORT_SERVEUR_MANUEL = 8793;
@@ -51,6 +51,7 @@ async function verifier(reponse: Response, attendu: number, quoi: string): Promi
 export interface ClubDemonstration {
   manifestation: string;
   sabreJeunes: string;
+  epee: string;
 }
 
 /** Installe l'administratrice et crée la manifestation et les compétitions de démonstration. */
@@ -108,7 +109,7 @@ export async function creerClubDemonstration(): Promise<ClubDemonstration> {
     201,
     'Compétition seule',
   );
-  return { manifestation: manifestation.id, sabreJeunes: ids[0] as string };
+  return { manifestation: manifestation.id, sabreJeunes: ids[0] as string, epee: ids[1] as string };
 }
 
 /** Tireuses inventées de l'épreuve de démonstration (nom, prénom, club fictif). */
@@ -157,12 +158,14 @@ export async function connecter(page: Page): Promise<void> {
 
 /**
  * US-210 CA-1 : enregistre l'écran en WebP dans `app/public/manuel/captures/<nom>.webp`. Chromium convertit lui-même
- * la capture PNG (aucune dépendance) ; animations et curseur sont coupés (CA-4).
+ * la capture PNG (aucune dépendance) ; animations et curseur sont coupés (CA-4). Avec une cible, seule cette partie de
+ * la page est capturée ; sinon, l'écran depuis le haut de la page.
  */
-export async function capturer(page: Page, nom: string): Promise<void> {
+export async function capturer(page: Page, nom: string, cible?: Locator): Promise<void> {
   await page.mouse.move(0, 0);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const png = await page.screenshot({ animations: 'disabled', caret: 'hide' });
+  const options = { animations: 'disabled', caret: 'hide' } as const;
+  if (!cible) await page.evaluate(() => window.scrollTo(0, 0));
+  const png = cible ? await cible.screenshot(options) : await page.screenshot(options);
   const webp = await page.evaluate(async (base64) => {
     const octets = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const image = await createImageBitmap(new Blob([octets], { type: 'image/png' }));

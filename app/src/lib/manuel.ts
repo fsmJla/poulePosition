@@ -24,6 +24,10 @@ export const ORDRE_CHAPITRES: readonly { id: string; groupe: GroupeManuel; compo
   { id: 'organisation', groupe: 'preparer', composant: 'organisation' },
   { id: 'creer-competition', groupe: 'preparer' },
   { id: 'inscriptions-emargement', groupe: 'preparer' },
+  { id: 'poules', groupe: 'derouler' },
+  { id: 'saisie-smartphone', groupe: 'derouler' },
+  { id: 'tableau', groupe: 'derouler' },
+  { id: 'impressions', groupe: 'derouler' },
 ];
 
 /** Premier chapitre, ouvert par `/aide`. */

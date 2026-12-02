@@ -2,7 +2,7 @@
 // par `npm run manuel:captures` (playwright.manuel.config.ts), sur le club de démonstration, en mode clair.
 // Un seul navigateur pour tous les scénarios, dans l'ordre : il est le PC pilote des épreuves de démonstration, que
 // les scénarios suivants reprennent (inscriptions, puis émargement…).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   capturer,
   connecter,
@@ -13,18 +13,24 @@ import {
   type ClubDemonstration,
   type Format,
 } from './demonstration';
+import { importerEpreuveJouee } from './epreuve-jouee';
 
 interface Etat {
   club: ClubDemonstration;
   /** Adresse de l'épreuve M15 Dames, une fois créée. */
   epreuve?: string;
+  /** US-212 : adresse de l'épreuve « Seniors Dames », importée poules jouées et tableau entamé. */
+  jouee?: string;
 }
 
 interface Scenario {
   nom: string;
   format: Format;
-  /** Amène la page à l'écran à capturer (l'administratrice est connectée). */
-  preparer: (page: Page, etat: Etat) => Promise<void>;
+  /**
+   * Amène la page à l'écran à capturer (l'administratrice est connectée) ; renvoie, s'il le faut, la partie de la
+   * page à capturer seule.
+   */
+  preparer: (page: Page, etat: Etat) => Promise<Locator | void>;
 }
 
 /** Ouvre une adresse sans recharger l'application, comme un lien interne (la session reste ouverte). */
@@ -105,6 +111,53 @@ const SCENARIOS: Scenario[] = [
       await expect(page.getByText('13 présents sur 16')).toBeVisible();
     },
   },
+  {
+    nom: 'poules-constituer',
+    format: 'pc',
+    preparer: async (page) => {
+      await page.getByRole('button', { name: 'Constituer les poules' }).first().click();
+      await expect(page.getByText('Recommandé').first()).toBeVisible({ timeout: 20_000 });
+    },
+  },
+  {
+    nom: 'acces-qr',
+    format: 'pc',
+    preparer: async (page, etat) => {
+      await aller(page, `${etat.epreuve}/parametres`);
+      const titre = page.getByRole('heading', { name: 'Accès par QR code' });
+      await expect(titre).toBeVisible({ timeout: 20_000 });
+      const section = page.locator('section').filter({ has: titre }).first();
+      await expect(section.getByRole('img').first()).toBeVisible({ timeout: 20_000 });
+      return section;
+    },
+  },
+  {
+    nom: 'poules-jouees',
+    format: 'pc',
+    preparer: async (page, etat) => {
+      await aller(page, '/organisateur');
+      await expect(page.getByText('Week-end des Championnats').first()).toBeVisible({ timeout: 20_000 });
+      etat.jouee = await importerEpreuveJouee(page, etat.club.epee);
+      await aller(page, `${etat.jouee}/poules`);
+      await expect(page.getByRole('heading', { level: 2, name: 'Poules' })).toBeVisible({ timeout: 20_000 });
+    },
+  },
+  {
+    nom: 'tableau',
+    format: 'pc',
+    preparer: async (page, etat) => {
+      await aller(page, `${etat.jouee}/tableau`);
+      await expect(page.getByRole('heading', { level: 2, name: 'Tableau' })).toBeVisible({ timeout: 20_000 });
+    },
+  },
+  {
+    nom: 'impressions',
+    format: 'pc',
+    preparer: async (page, etat) => {
+      await aller(page, `${etat.jouee}/impressions`);
+      await expect(page.getByRole('heading', { level: 2, name: 'Impressions' })).toBeVisible({ timeout: 20_000 });
+    },
+  },
 ];
 
 test.describe.configure({ mode: 'serial' });
@@ -125,7 +178,7 @@ test.afterAll(async () => {
 for (const { nom, format, preparer } of SCENARIOS) {
   test(`capture ${nom} (${format})`, async () => {
     await page.setViewportSize(FORMATS[format]);
-    await preparer(page, etat);
-    await capturer(page, nom);
+    const cible = await preparer(page, etat);
+    await capturer(page, nom, cible ?? undefined);
   });
 }

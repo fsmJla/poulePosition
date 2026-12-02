@@ -61,6 +61,10 @@
   "app/src/manuel/fr/premiers-pas.md": ["manuel"],
   "app/src/manuel/fr/creer-competition.md": ["manuel"],
   "app/src/manuel/fr/inscriptions-emargement.md": ["manuel"],
+  "app/src/manuel/fr/poules.md": ["manuel"],
+  "app/src/manuel/fr/saisie-smartphone.md": ["manuel"],
+  "app/src/manuel/fr/tableau.md": ["manuel"],
+  "app/src/manuel/fr/impressions.md": ["manuel"],
   "app/src/pages/AssistantManifestation.svelte": ["assistant", "creer", "manifestation", "adresse-lieu", "plan-lieu"],
   "app/src/pages/GrilleEpreuves.svelte": [
     "annuler-bouton",
