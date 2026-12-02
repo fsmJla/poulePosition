@@ -1234,6 +1234,12 @@ export const textes = {
             'Effacée après 1 heure si l’adresse n’est pas confirmée, et dès son refus. Acceptée, elle devient un compte.',
         },
         {
+          nom: 'Journal des actions',
+          contenu: 'Nom de l’auteur, action (connexion, compte modifié, épreuve supprimée…) et ce sur quoi elle porte.',
+          usage: 'Sécurité : savoir qui a fait quoi sur le club. Seuls les administrateurs le lisent.',
+          duree: 'Un an.',
+        },
+        {
           nom: 'Sécurité',
           contenu: 'Adresse IP et e-mails essayés lors des connexions échouées.',
           usage: 'Bloquer les essais de mots de passe au hasard.',

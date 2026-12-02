@@ -36,6 +36,8 @@ import {
   type Role,
 } from '@poule-position/domaine';
 import type {
+  ActionJournal,
+  LigneJournal,
   EpreuveIndexee,
   DemandeModificationCompetition,
   DemandeModificationManifestation,
@@ -45,6 +47,7 @@ import type {
   ReponsePublique,
 } from '@poule-position/protocole';
 import {
+  TAILLE_PAGE_JOURNAL,
   completerResume,
   ecranPublic,
   encoderBase64Url,
@@ -120,6 +123,13 @@ const COLONNES = `id, email, nom, role, sel, verificateur, actif, temporaire, ve
 /** US-201 : la purge à un an passe une fois par jour ; un morceau inachevé reprend une minute plus tard. */
 const JOUR_MS = 24 * 60 * 60 * 1000;
 const REPRISE_PURGE_MS = 60 * 1000;
+
+/** US-205 CA-2 : action du journal pour chaque sorte d'élément purgé. */
+const ACTION_PURGE = {
+  manifestation: 'purgeManifestation',
+  competition: 'purgeCompetition',
+  epreuve: 'purgeEpreuve',
+} as const satisfies Record<ElementPurge['sorte'], ActionJournal>;
 
 /** CA-4 : journal du Worker, pour repérer un tableau dont le parcours devient coûteux (quota de lignes lues). */
 const signalerLecture = (liste: string) => (lignesLues: number) =>
@@ -254,6 +264,15 @@ export class Club extends DurableObject<Env> {
     ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS ecrans (id TEXT PRIMARY KEY, contenu TEXT NOT NULL)`);
     // US-196 : lien d'invitation du club, une ligne au plus ; jeton NULL quand il est désactivé. Le jeton est gardé en
     // clair, comme celui d'un écran (US-133), pour être réaffiché à l'administrateur.
+    // US-205 : journal des actions du club (qui a fait quoi), gardé un an ; `auteur` NULL pour la purge automatique.
+    ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS journal_actions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        date INTEGER NOT NULL,
+        auteur TEXT,
+        action TEXT NOT NULL,
+        cible TEXT
+      )`);
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS invitation (id INTEGER PRIMARY KEY CHECK (id = 1), jeton TEXT)');
     // US-197 : une demande d'accès par e-mail. Avant confirmation : empreinte du jeton du lien (NULL une fois utilisé),
     // expiration et dates des demandes de l'heure (limite de 3), purgée à l'expiration (ADR-0014). Une fois confirmée
@@ -552,8 +571,10 @@ export class Club extends DurableObject<Env> {
     this.ctx.storage.sql.exec('DELETE FROM demandes_acces WHERE confirmee_le IS NULL AND expire_le <= ?', maintenant);
     let purge = await this.prochainePurge();
     if (purge <= maintenant) {
-      await this.purgerComptes(maintenant);
-      const { reste } = await this.purger(maintenant);
+      for (const { nom } of await this.purgerComptes(maintenant)) await this.noterAction(null, 'purgeCompte', nom);
+      const { purges, reste } = await this.purger(maintenant);
+      for (const { sorte, nom } of purges) await this.noterAction(null, ACTION_PURGE[sorte], nom);
+      this.purgerJournal(maintenant);
       purge = maintenant + (reste ? Math.min(REPRISE_PURGE_MS, this.intervallePurge()) : this.intervallePurge());
       await this.ctx.storage.put('prochainePurge', purge);
     }
@@ -637,6 +658,41 @@ export class Club extends DurableObject<Env> {
       await this.effacerEssaisCompte(email);
     }
     return aSupprimer.map(({ id, nom }) => ({ id, nom }));
+  }
+
+  /** US-205 CA-1 et CA-2 : ajoute une ligne au journal des actions. */
+  async noterAction(auteur: string | null, action: ActionJournal, cible: string | null = null): Promise<void> {
+    this.ctx.storage.sql.exec(
+      'INSERT INTO journal_actions (date, auteur, action, cible) VALUES (?, ?, ?, ?)',
+      Date.now(),
+      auteur,
+      action,
+      cible,
+    );
+  }
+
+  /** US-205 CA-5 : une page du journal, de la plus récente à la plus ancienne, avant la ligne `avant`. */
+  async lireJournal(avant: number | null): Promise<{ lignes: LigneJournal[]; suite: boolean }> {
+    const lignes = this.ctx.storage.sql
+      .exec<{ id: number; date: number; auteur: string | null; action: string; cible: string | null }>(
+        'SELECT id, date, auteur, action, cible FROM journal_actions WHERE id < ? ORDER BY id DESC LIMIT ?',
+        avant ?? Number.MAX_SAFE_INTEGER,
+        TAILLE_PAGE_JOURNAL + 1,
+      )
+      .toArray() as LigneJournal[];
+    return { lignes: lignes.slice(0, TAILLE_PAGE_JOURNAL), suite: lignes.length > TAILLE_PAGE_JOURNAL };
+  }
+
+  /** US-205 CA-4 : efface les lignes du journal de plus d'un an. */
+  private purgerJournal(maintenant: number): void {
+    const seuil = new Date(maintenant);
+    seuil.setUTCFullYear(seuil.getUTCFullYear() - 1);
+    this.ctx.storage.sql.exec('DELETE FROM journal_actions WHERE date < ?', seuil.getTime());
+  }
+
+  /** US-205 : nom d'une manifestation ou d'une compétition, pour le journal ; null si elle n'existe pas. */
+  async nomElement(sorte: 'manifestation' | 'competition', id: string): Promise<string | null> {
+    return (sorte === 'manifestation' ? this.lireManifestation(id) : this.lireCompetition(id))?.nom ?? null;
   }
 
   /** DO d'une épreuve du club (même nom que dans le Worker, ADR-0014). */

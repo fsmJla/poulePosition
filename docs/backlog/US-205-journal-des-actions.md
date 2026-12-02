@@ -4,9 +4,9 @@
 - **Fonctionnalité :** F17 — Journal des actions (exigences §3, §6 « Sécurité »)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-201, US-204
-- **Branche / PR :** —
+- **Branche / PR :** us/US-205-journal-des-actions
 
 ## Récit
 
@@ -19,7 +19,7 @@ Maquette : sans objet (la consultation est l'US-206).
 
 **CA-1 — Actions enregistrées**
 - **Quand** l'une de ces actions réussit sur le serveur : connexion par mot de passe ; compte créé, modifié (nom, rôle),
-  désactivé, réactivé, supprimé ; lien de mot de passe envoyé par un administrateur ; demande d'accès acceptée ou
+  désactivé, réactivé, supprimé ; mot de passe réinitialisé par un administrateur ; demande d'accès acceptée ou
   refusée ; lien d'invitation régénéré ou désactivé ; épreuve, compétition ou manifestation supprimée ; manifestation
   archivée ou désarchivée ; prise de main d'une épreuve
 - **Alors** une ligne est ajoutée : date, compte auteur (nom), action, et sa cible (nom du compte, de l'épreuve…).
