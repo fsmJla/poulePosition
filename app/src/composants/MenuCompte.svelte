@@ -17,6 +17,8 @@
     surDeconnexion: () => void;
     /** US-006 : demande la confirmation de l'oubli de l'appareil (panneau sous l'entête). */
     surOubli: () => void;
+    /** US-209 : adresse ouverte par « Aide » (chapitre de l'écran courant). */
+    aide?: string;
     /** US-054 CA-7 : écran étroit, « Comptes », l'aide et le thème quittent l'entête pour ce menu. */
     etroit?: boolean;
     enLigne?: boolean;
@@ -29,6 +31,7 @@
     naviguer,
     surDeconnexion,
     surOubli,
+    aide = CHEMINS.manuel,
     etroit = false,
     enLigne = true,
     surSauvegarde,
@@ -156,7 +159,7 @@
             </li>
           {/if}
           <li>
-            <a href={CHEMINS.manuel} onclick={versChemin(CHEMINS.manuel)}><Icone nom="aide" />{te.aide}</a>
+            <a href={aide} onclick={versChemin(aide)}><Icone nom="aide" />{te.aide}</a>
           </li>
           <li class="theme" role="group" aria-label={te.theme}>
             {#each CHOIX_THEME as option (option)}

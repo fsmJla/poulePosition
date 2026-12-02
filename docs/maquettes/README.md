@@ -100,7 +100,7 @@ pas d'émoji. Une icône garde **le même sens partout**.
 | Arbre de tableau | Tableau, formule | Avec libellé |
 | Imprimante | Impressions | Avec libellé |
 | Curseurs | Paramètres | Avec libellé |
-| Point d'interrogation | Aide « Comment ça s'organise » | Seule |
+| Point d'interrogation | Aide : le chapitre du manuel de l'écran courant (US-209) | Seule |
 | Soleil | Thème clair (groupe de trois icônes : soleil, lune, écran, toujours visibles sur écran large, US-067) | Seule |
 | Croix | Fermer, quitter un mode | Seule |
 | Flèche gauche | Retour (écran étroit) | Seule |

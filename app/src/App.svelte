@@ -55,6 +55,7 @@
   import Imprimer from './pages/Imprimer.svelte';
   import GrilleEpreuves from './pages/GrilleEpreuves.svelte';
   import Manuel from './pages/Manuel.svelte';
+  import { cheminAide } from './lib/aide-contextuelle';
   import AssistantManifestation from './pages/AssistantManifestation.svelte';
   import Creer from './pages/Creer.svelte';
   import NouvelleEpreuve from './pages/NouvelleEpreuve.svelte';
@@ -422,6 +423,7 @@
         {surOubli}
         {naviguer}
         {accueil}
+        aide={cheminAide(route.page)}
         locale={estLocale(session)}
         surSauvegarde={choisirDossier ? () => (fenetreSauvegarde = true) : undefined}
       />

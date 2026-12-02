@@ -71,7 +71,7 @@ test('US-054 CA-1 : l’entête montre marque, Créer, Comptes, aide, trois icô
   await expect(marque).toHaveAttribute('href', '/organisateur');
   await expect(creer).toHaveAttribute('href', '/creer');
   await expect(comptes).toHaveAttribute('href', '/comptes');
-  await expect(aide(page)).toHaveAttribute('href', '/aide');
+  await expect(aide(page)).toHaveAttribute('href', '/aide/premiers-pas');
 
   // Le même entête sur une autre page réservée.
   await creer.click();
@@ -155,10 +155,11 @@ test('US-054 CA-3 : comptes, profil, « Créer » et l’aide ont leur fil d’A
   await entete(page).getByRole('link', { name: 'Créer', exact: true }).click();
   expect(await niveaux()).toEqual(['Accueil', 'Créer']);
 
-  // US-208 : l'aide est le manuel, « Accueil › Aide ».
+  // US-208 / US-209 : l'aide est le manuel, ouvert sur le chapitre de « Créer ».
   await aide(page).click();
-  expect(await niveaux()).toEqual(['Accueil', 'Aide']);
-  await expect(fil(page).locator('[aria-current="page"]')).toHaveText('Aide');
+  await expect(page).toHaveURL(/\/aide\/organisation$/);
+  expect(await niveaux()).toEqual(['Accueil', 'Aide', 'Comment ça s’organise']);
+  await expect(fil(page).locator('[aria-current="page"]')).toHaveText('Comment ça s’organise');
   await fil(page).getByRole('link', { name: 'Accueil' }).click();
   await expect(page).toHaveURL(/\/organisateur$/);
 });

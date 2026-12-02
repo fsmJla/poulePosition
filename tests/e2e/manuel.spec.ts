@@ -1,6 +1,7 @@
 // US-208 : manuel utilisateur dans l'application (planche 66, panneau A) : sommaire groupé, chapitres, fil d'Ariane,
 // précédent et suivant, ancienne aide « Comment ça s'organise » devenue un chapitre, lecture hors ligne.
 import { expect, test, type Page } from '@playwright/test';
+import { boutonMenuCompte } from './compte';
 import { connecterSimule } from './simulation';
 
 const sommaire = (page: Page) => page.getByRole('navigation', { name: 'Sommaire du manuel' });
@@ -91,4 +92,32 @@ test('US-208 hors ligne : le manuel se lit sans réseau @reel', async ({ page, c
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comment ça s’organise');
   await context.setOffline(false);
+});
+
+/** US-209 : « Aide » de l'entête, ou du menu de compte sur écran étroit. */
+async function ouvrirAide(page: Page) {
+  if (etroit(page) && (page.viewportSize()?.width ?? 1280) < 640) {
+    await boutonMenuCompte(page).click();
+    await page.locator('#menu-compte').getByRole('link', { name: 'Aide', exact: true }).click();
+  } else {
+    await page.getByRole('banner').getByRole('link', { name: 'Aide', exact: true }).click();
+  }
+}
+
+test('US-209 CA-1 / CA-3 : « Aide » ouvre le chapitre de l’écran, et le retour ramène à l’écran', async ({ page }) => {
+  await connecterSimule(page, 'organisateur');
+  await page.goto('/creer');
+  await ouvrirAide(page);
+  await expect(page).toHaveURL(/\/aide\/organisation$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comment ça s’organise');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/creer$/);
+});
+
+test('US-209 CA-2 : depuis un écran sans chapitre dédié, « Aide » ouvre « Premiers pas »', async ({ page }) => {
+  await connecterSimule(page, 'organisateur');
+  await expect(page).toHaveURL(/\/organisateur$/);
+  await ouvrirAide(page);
+  await expect(page).toHaveURL(/\/aide\/premiers-pas$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Premiers pas');
 });

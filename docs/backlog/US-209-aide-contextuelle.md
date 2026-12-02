@@ -4,9 +4,9 @@
 - **Fonctionnalité :** hors exigences §3 (demande de l'utilisateur du 2026-12-02)
 - **Priorité :** P2
 - **Type :** fonctionnelle
-- **Statut :** Prête
+- **Statut :** En revue
 - **Dépend de :** US-208
-- **Branche / PR :** —
+- **Branche / PR :** us/US-209-aide-contextuelle
 
 ## Récit
 
@@ -58,3 +58,4 @@ Identique en ligne et hors ligne (le manuel est local).
 | Date | Événement |
 |---|---|
 | 2026-12-02 | Créée (spécification de l'Epic E13) ; planche 66 et hypothèses validées par l'utilisateur. Prête. |
+| 2026-12-02 | Implémentée sur `us/US-209-aide-contextuelle` : table `CHAPITRE_DE_LA_PAGE` typée sur toutes les pages (une page oubliée ne compile pas), « Aide » de l’entête et du menu de compte vers le chapitre de l’écran (« Premiers pas » par défaut). Vocabulaire d’icônes mis à jour. En revue. |

@@ -56,6 +56,7 @@
   "app/src/composants/manuel/ExempleOrganisation.svelte": ["manuel", "creer"],
   "app/src/composants/manuel/ContenuChapitre.svelte": ["manuel"],
   "app/src/lib/manuel.ts": ["manuel"],
+  "app/src/lib/aide-contextuelle.ts": ["manuel", "entete"],
   "app/src/lib/markdown.ts": ["manuel"],
   "app/src/manuel/fr/premiers-pas.md": ["manuel"],
   "app/src/pages/AssistantManifestation.svelte": ["assistant", "creer", "manifestation", "adresse-lieu", "plan-lieu"],
